@@ -9,6 +9,7 @@ See [docs/design.md](docs/design.md) for the setting and rules.
 npm install
 npm run dev     # play in the browser
 npm test        # rules-engine tests
+npm run sim     # a bot plays whole climbs and reports where runs end
 npm run build   # type-check and build to dist/
 ```
 

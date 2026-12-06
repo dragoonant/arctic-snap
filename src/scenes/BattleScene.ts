@@ -62,7 +62,7 @@ export class BattleScene extends Phaser.Scene {
     this.selCard = null;
     this.selUnit = null;
     this.busy = false;
-    this.logText.setText(stop.encounter.intro ?? `${this.title}: the Tithe wants its toll.`);
+    this.logText.setText(stop.encounter.intro ?? `${this.title}.`);
     this.setInfo();
     this.render();
   }
@@ -132,6 +132,9 @@ export class BattleScene extends Phaser.Scene {
     if (kw.choirShield) parts.push('Choir Shield: a Drone takes its damage for it');
     if (kw.multi) parts.push(`Attacks ${kw.multi} times`);
     if (kw.split) parts.push('Split: breaks into two halves when destroyed');
+    if (kw.ward) parts.push(`Ward ${kw.ward}: attackers take ${kw.ward}, except while its timer is 2 or less`);
+    if (kw.tether) parts.push('Tether: its partner raises it at the end of the turn unless both fall together');
+    if (kw.furnace) parts.push('Furnace: gains 1 Heat each time it is hit');
     if (u.lockOn) parts.push('Locked on: next hit doubled');
     if (u.corrode) parts.push(`Corrode ${u.corrode}`);
     if (u.def.mods?.length) parts.push(`Mods: ${u.def.mods.join(', ')}`);
@@ -215,6 +218,9 @@ export class BattleScene extends Phaser.Scene {
     if (kw.choirShield) tags.push('SHIELD');
     if (kw.multi) tags.push(`x${kw.multi}`);
     if (kw.split) tags.push('SPLIT');
+    if (kw.ward) tags.push(u.timer > 2 ? `WARD ${kw.ward}` : 'WARD DOWN');
+    if (kw.tether) tags.push('TETHER');
+    if (kw.furnace) tags.push('FURNACE');
     if (u.lockOn) tags.push('LOCKED');
     if (u.corrode) tags.push(`CORR ${u.corrode}`);
     if (tags.length) {

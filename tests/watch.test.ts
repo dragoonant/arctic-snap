@@ -27,7 +27,7 @@ describe('the Watch', () => {
     const [boss, ...escorts] = buildCradle(save.watch, parts).waves.at(-1)!.units;
     expect(boss.name).toBe('Last Word');
     expect(boss.power).toBe(KESTREL.power + 1);
-    expect(boss.hull).toBe(KESTREL.hull + 12);
+    expect(boss.hull).toBe(KESTREL.hull + 20);
     expect(boss.boss).toBe(true);
     expect(boss.ace).toBe(false);
     expect(boss.keywords?.riposte).toBe(2);

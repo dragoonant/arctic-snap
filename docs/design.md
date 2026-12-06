@@ -69,9 +69,18 @@ holdfast (recruit), salvage (mods), workshop (upgrade or remove cards), event.
 
 ## Built so far
 
-A climb with any of six pilots: three Wastes fights with a stop between each,
-the Tithe Collector, one more stop, then the Cradle. The middle three bands are
-not built, so the climb goes straight from the Wastes to the Cradle for now.
+A full climb with any of six pilots: four bands, then the Cradle. Each band is
+two fights and a boss, with a stop after each (25 stops in all).
+
+### Bands as built
+
+| Band | Enemies | Boss | Boss rule |
+|---|---|---|---|
+| The Wastes | Tithe raiders, gunners, drones | Tithe Collector | Plating 4: ignores hits under 4 |
+| The Cloud Layer | Vigil acolytes (heal), zealots (Grit), thurifers (Barrage), relic bearers (Plating) | The Reliquary | Ward 2: attackers take 2, except while its timer is 2 or less |
+| The Dead Docks | Dockborn marines, harpooners (Snipe), shieldbearers (Retaliate), deck gunners (Barrage) | Captains Arden and Voss | Tether: the survivor raises the other at half Hull unless both fall in one turn |
+| Orbit | Warden lancers, aegis (Plating), hives (Drones), mortars (Barrage), scopes (Snipe) | Warden Furnace | Gains 1 Heat per hit; at 6 it vents onto your whole squad |
+| The Cradle | Cradle sentinels | The Watch-holder | The previous winner's Watch-form, or Watch Zero |
 
 ### Houses as built
 
@@ -91,14 +100,17 @@ not built, so the climb goes straight from the Wastes to the Cradle for now.
 - Workshop: scrap one card.
 - A wingmate destroyed in a won fight deploys at half Hull in the next one.
 - Winning saves the ace and the two strongest wingmates, mods included. They
-  are the next climb's Cradle boss (+12 Hull, plus the Watch-form; escorts get
-  +3 Hull). The first boss is Watch Zero.
+  are the next climb's Cradle boss (+20 Hull, plus the Watch-form; escorts get
+  +6 Hull). The first boss is Watch Zero.
 - The pilot holding the Watch cannot be picked until someone relieves them.
 - Each relief gives every future ace +1 Hull, up to +5.
 - The save lives in the browser's local storage.
 
-Not built yet: the Cloud layer, Dead Docks and Orbit; events; house-specific
-recruits; real art. Difficulty has only been checked with a simple bot.
+Not built yet: events; house-specific recruits; real art; sound.
+
+Difficulty has only been checked with a simple bot (`npm run sim`), which plays
+whole climbs against Watch Zero and wins about a quarter of them. It has not
+been tuned by human play, and the bot does poorly with Ione and Kestrel.
 
 Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
 Watch rules in `src/core/watch.ts`, content in `src/data/content.ts`, screens

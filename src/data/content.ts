@@ -210,24 +210,39 @@ const BRUISER: UnitDef = {
   color: 0x8c5a5a,
 };
 
-const SCRAP_LINE: Encounter = {
-  name: 'Scrap Line',
-  waves: [
-    { units: [RAIDER, DRONE], delay: 0 },
-    { units: [DRONE, DRONE, RAIDER], delay: 5 },
-  ],
+const foe = (id: string, name: string, color: number, stats: Partial<UnitDef>): UnitDef => ({
+  id,
+  name,
+  color,
+  hull: 5,
+  power: 2,
+  cycle: 3,
+  heatCap: 3,
+  heatPerAttack: 0,
+  ...stats,
+});
+
+type Fight = Extract<Stop, { kind: 'fight' }>;
+
+/** A band is two fights and a boss, with a stop after each. */
+const band = (name: string, first: Encounter, second: Encounter, boss: Encounter): Stop[] => {
+  const fight = (encounter: Encounter, isBoss = false): Fight => ({ kind: 'fight', encounter, boss: isBoss, band: name });
+  const rest: Stop = { kind: 'choice', options: [], band: name };
+  return [fight(first), rest, fight(second), rest, fight(boss, true), rest];
 };
 
-const SNIPERS_NEST: Encounter = {
-  name: "Sniper's Nest",
+const SCRAP_LINE: Encounter = {
+  name: 'Scrap Line',
+  intro: 'Tithe pickets on the scrap line. They want a toll you do not have.',
   waves: [
-    { units: [GUNNER, RAIDER, DRONE], delay: 0 },
-    { units: [GUNNER, RAIDER, RAIDER], delay: 6 },
+    { units: [RAIDER, DRONE], delay: 0 },
+    { units: [DRONE, GUNNER, RAIDER], delay: 5 },
   ],
 };
 
 const WEIGH_STATION: Encounter = {
   name: 'The Weigh Station',
+  intro: 'The Tithe weighs everything that passes. Today that is you.',
   waves: [
     { units: [RAIDER, RAIDER, DRONE], delay: 0 },
     { units: [BRUISER, GUNNER, DRONE], delay: 6 },
@@ -236,6 +251,7 @@ const WEIGH_STATION: Encounter = {
 
 export const TITHE_TOLL: Encounter = {
   name: 'The Toll Road',
+  intro: 'The Tithe Collector blocks the road to the Spire. Small hits will not scratch it.',
   victory: 'THE ROAD IS OPEN',
   waves: [
     { units: [RAIDER, DRONE, DRONE], delay: 0 },
@@ -244,16 +260,126 @@ export const TITHE_TOLL: Encounter = {
   ],
 };
 
-/** The Wastes: three fights with a stop between each, then the boss. */
-export const WASTES: Stop[] = [
-  { kind: 'fight', encounter: SCRAP_LINE },
-  { kind: 'choice', options: [] },
-  { kind: 'fight', encounter: SNIPERS_NEST },
-  { kind: 'choice', options: [] },
-  { kind: 'fight', encounter: WEIGH_STATION },
-  { kind: 'choice', options: [] },
-  { kind: 'fight', encounter: TITHE_TOLL, boss: true },
-];
+export const WASTES: Stop[] = band('The Wastes', SCRAP_LINE, WEIGH_STATION, TITHE_TOLL);
+
+// ---- The Vigil: a cult of the cloud layer that venerates past Watch-holders ----
+
+const ACOLYTE = foe('vigil-acolyte', 'Acolyte', 0xd8d2c0, { hull: 5, power: 1, keywords: { mender: 1 } });
+const ZEALOT = foe('vigil-zealot', 'Zealot', 0xb04a4a, { hull: 6, keywords: { grit: 1 } });
+const THURIFER = foe('vigil-thurifer', 'Thurifer', 0x9a7ab0, { cycle: 4, keywords: { barrage: true } });
+const BEARER = foe('vigil-bearer', 'Relic Bearer', 0xc8b060, { hull: 8, cycle: 4, keywords: { plating: 2 } });
+const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 22, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
+
+const PILGRIM_STAIR: Encounter = {
+  name: 'The Pilgrim Stair',
+  intro: 'Above the clouds, the Vigil keeps the stair. They pray to the ones who never came down.',
+  waves: [
+    { units: [ZEALOT, ACOLYTE], delay: 0 },
+    { units: [BEARER, THURIFER, ACOLYTE], delay: 7 },
+  ],
+};
+
+const HALL_OF_SAINTS: Encounter = {
+  name: 'Hall of Saints',
+  intro: 'Every Watch-holder has a shrine here. The Vigil will not let you add to them.',
+  waves: [
+    { units: [BEARER, ZEALOT, ACOLYTE], delay: 0 },
+    { units: [THURIFER, ZEALOT, ZEALOT, ACOLYTE], delay: 7 },
+  ],
+};
+
+const RELIQUARY_FIGHT: Encounter = {
+  name: 'The Reliquary',
+  intro: 'The Reliquary punishes every blow, except when its timer is at 2 or less.',
+  victory: 'THE SAINTS ARE SILENT',
+  waves: [
+    { units: [ZEALOT, ACOLYTE], delay: 0 },
+    { units: [RELIQUARY, ACOLYTE], delay: 7 },
+  ],
+};
+
+export const CLOUD_LAYER: Stop[] = band('The Cloud Layer', PILGRIM_STAIR, HALL_OF_SAINTS, RELIQUARY_FIGHT);
+
+// ---- The Dockborn: descendants of the Spire's crew, who have never touched ground ----
+
+const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 7 });
+const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { power: 3, cycle: 4, keywords: { snipe: true } });
+const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 10, power: 1, cycle: 4, keywords: { retaliate: 1 } });
+const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 6, cycle: 4, keywords: { barrage: true } });
+const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 13, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
+const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 13, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
+
+const CARGO_RING: Encounter = {
+  name: 'The Cargo Ring',
+  intro: 'The Dockborn have held these docks for generations. To them you are the invader.',
+  waves: [
+    { units: [MARINE, MARINE, HARPOONER], delay: 0 },
+    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE], delay: 7 },
+  ],
+};
+
+const LONG_GANTRY: Encounter = {
+  name: 'The Long Gantry',
+  intro: 'A narrow gantry over nothing at all. The Dockborn fight in formation.',
+  waves: [
+    { units: [SHIELDBEARER, HARPOONER, MARINE], delay: 0 },
+    { units: [DOCK_GUNNER, HARPOONER, SHIELDBEARER, MARINE], delay: 7 },
+  ],
+};
+
+const CAPTAINS_TABLE: Encounter = {
+  name: "The Captains' Table",
+  intro: 'The Twin Captains fight as one. Unless both fall in the same turn, the one standing raises the other.',
+  victory: 'THE DOCKS STAND DOWN',
+  waves: [
+    { units: [MARINE, HARPOONER], delay: 0 },
+    { units: [ARDEN, VOSS], delay: 7 },
+  ],
+};
+
+export const DEAD_DOCKS: Stop[] = band('The Dead Docks', CARGO_RING, LONG_GANTRY, CAPTAINS_TABLE);
+
+// ---- The Wardens: the fleet's own machines ----
+
+const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 8, power: 3 });
+const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 10, cycle: 4, keywords: { plating: 2 } });
+const WARDEN_HIVE = foe('warden-hive', 'Warden Hive', 0x8898c8, { hull: 7, power: 1, keywords: { hangar: true } });
+const MORTAR = foe('warden-mortar', 'Warden Mortar', 0x98887a, { hull: 7, power: 3, cycle: 5, keywords: { barrage: true } });
+const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { power: 3, keywords: { snipe: true } });
+const FURNACE = foe('warden-furnace', 'Warden Furnace', 0xd06030, { hull: 30, power: 2, cycle: 4, heatCap: 6, keywords: { furnace: true, purge: true }, boss: true });
+
+const OUTER_RING: Encounter = {
+  name: 'The Outer Ring',
+  intro: 'No pilots up here. Only the fleet, doing what it was told long ago.',
+  waves: [
+    { units: [LANCER, SCOPE, LANCER], delay: 0 },
+    { units: [AEGIS, WARDEN_HIVE, MORTAR], delay: 7 },
+  ],
+};
+
+const KILL_CORRIDOR: Encounter = {
+  name: 'The Kill Corridor',
+  intro: 'Every gun on the ring can see this corridor.',
+  waves: [
+    { units: [AEGIS, SCOPE, MORTAR], delay: 0 },
+    { units: [LANCER, LANCER, WARDEN_HIVE, AEGIS], delay: 8 },
+  ],
+};
+
+const FURNACE_FIGHT: Encounter = {
+  name: 'The Furnace',
+  intro: 'The Furnace drinks heat from every hit. At 6 it vents onto your whole squad, so make each hit count.',
+  victory: 'THE FLEET FALLS QUIET',
+  waves: [
+    { units: [LANCER, SCOPE], delay: 0 },
+    { units: [FURNACE, WARDEN_HIVE], delay: 8 },
+  ],
+};
+
+export const ORBIT: Stop[] = band('Orbit', OUTER_RING, KILL_CORRIDOR, FURNACE_FIGHT);
+
+/** The whole climb below the Cradle. */
+export const CLIMB: Stop[] = [...WASTES, ...CLOUD_LAYER, ...DEAD_DOCKS, ...ORBIT];
 
 // ---- Rewards ----
 
@@ -440,8 +566,8 @@ export const WATCH_ZERO: UnitDef = {
   id: 'watch-zero',
   name: 'Watch Zero',
   pilot: 'the Founder',
-  hull: 22,
-  power: 4,
+  hull: 40,
+  power: 5,
   cycle: 4,
   heatCap: 6,
   heatPerAttack: 0,
@@ -453,8 +579,8 @@ export const WATCH_ZERO: UnitDef = {
 export const SENTINEL: UnitDef = {
   id: 'cradle-sentinel',
   name: 'Cradle Sentinel',
-  hull: 5,
-  power: 2,
+  hull: 9,
+  power: 3,
   cycle: 3,
   heatCap: 3,
   heatPerAttack: 0,

@@ -102,3 +102,39 @@ describe('The Choir', () => {
     expect(b.allUnits('enemy')[0].def.keywords?.split).toBeUndefined();
   });
 });
+
+describe('band bosses', () => {
+  it('ward punishes attackers except when its timer is 2 or less', () => {
+    const warded = setup([], [unit({ cycle: 9, hull: 30, keywords: { ward: 2 } })], { cycle: 1 });
+    warded.pass();
+    expect(warded.allUnits('player')[0].hull).toBe(8);
+    const open = setup([], [unit({ cycle: 2, power: 0, hull: 30, keywords: { ward: 2 } })], { cycle: 1 });
+    open.pass();
+    expect(open.allUnits('player')[0].hull).toBe(10);
+  });
+
+  it('a tethered unit is raised by its partner unless both fall in the same turn', () => {
+    const twin = (name: string) => unit({ id: name, name, cycle: 99, power: 0, keywords: { tether: 't' } });
+    const one = setup([ord({ damage: 20 })], [twin('A'), twin('B')], { power: 0 });
+    one.playCard(0, { uid: one.allUnits('enemy')[0].uid });
+    expect(one.allUnits('enemy').map((u) => [u.def.name, u.hull]).sort()).toEqual([['A', 5], ['B', 10]]);
+
+    const both = setup([ord({ damage: 20 })], [twin('A'), twin('B')], { power: 20, cycle: 1, keywords: { sweep: true } });
+    both.pass();
+    expect(both.state.result).toBe('won');
+
+    const split = setup([ord({ damage: 20 })], [twin('A'), twin('B')], { power: 20, cycle: 1 });
+    split.playCard(0, { uid: split.state.lanes.enemy[1][0].uid });
+    expect(split.state.result).toBe('won');
+  });
+
+  it('furnace gains Heat from each hit', () => {
+    const b = setup([ord({ damage: 1 }), ord({ damage: 1 })], [unit({ cycle: 99, hull: 30, heatCap: 2, keywords: { furnace: true, purge: true } })], { power: 0 });
+    const foe = b.allUnits('enemy')[0];
+    b.playCard(0, { uid: foe.uid });
+    expect(foe.heat).toBe(1);
+    b.playCard(0, { uid: foe.uid });
+    expect(foe.heat).toBe(0);
+    expect(b.allUnits('player')[0].hull).toBe(8);
+  });
+});

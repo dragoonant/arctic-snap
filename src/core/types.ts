@@ -35,6 +35,12 @@ export interface Keywords {
   multi?: number;
   /** When destroyed, splits into two halves. */
   split?: boolean;
+  /** Deals this much damage back to attackers, except while its Cycle timer is 2 or less. */
+  ward?: number;
+  /** Units sharing a tether name revive each other at the end of the turn unless all fall together. */
+  tether?: string;
+  /** Gains 1 Heat each time it is hit. */
+  furnace?: boolean;
 }
 
 export interface UnitDef {

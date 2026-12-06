@@ -5,8 +5,8 @@ import { CardDef, Encounter, UnitCard, UnitDef } from './types';
 export type NodeKind = 'holdfast' | 'salvage' | 'workshop';
 
 export type Stop =
-  | { kind: 'fight'; encounter: Encounter; boss?: boolean; cradle?: boolean }
-  | { kind: 'choice'; options: NodeKind[] };
+  | { kind: 'fight'; encounter: Encounter; boss?: boolean; cradle?: boolean; band?: string }
+  | { kind: 'choice'; options: NodeKind[]; band?: string };
 
 export interface Mod {
   id: string;
@@ -48,7 +48,7 @@ export class Run {
     this.ace = cloneUnit(content.ace);
     this.deck = content.deck.map(cloneCard);
     this.stops = content.stops.map((stop) =>
-      stop.kind === 'choice' ? { kind: 'choice', options: shuffle([...NODE_KINDS], this.rng).slice(0, 2) } : stop,
+      stop.kind === 'choice' ? { ...stop, options: shuffle([...NODE_KINDS], this.rng).slice(0, 2) } : stop,
     );
   }
 

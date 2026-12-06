@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Mod, NodeKind, Offer, Run, Stop } from '../core/run';
 import { CardDef, UnitDef } from '../core/types';
 import { buildCradle, holderName, perkHull } from '../core/watch';
-import { MODS, ORDNANCE_POOL, PILOTS, PilotInfo, RECRUITS, SENTINEL, WASTES, WATCH_ZERO } from '../data/content';
+import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, PilotInfo, RECRUITS, SENTINEL, WATCH_ZERO } from '../data/content';
 import { loadSave } from '../storage';
 
 const W = 1280;
@@ -27,7 +27,7 @@ export function newRun(pilot: PilotInfo): Run {
   const save = loadSave();
   const cradle = buildCradle(save.watch, { zero: WATCH_ZERO, sentinel: SENTINEL, forms: FORMS });
   const ace = { ...pilot.ace, hull: pilot.ace.hull + perkHull(save) };
-  const stops: Stop[] = [...WASTES, { kind: 'choice', options: [] }, { kind: 'fight', encounter: cradle, boss: true, cradle: true }];
+  const stops: Stop[] = [...CLIMB, { kind: 'fight', encounter: cradle, boss: true, cradle: true, band: 'The Cradle' }];
   return new Run({ ace, deck: pilot.deck, stops, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, Math.floor(Math.random() * 2 ** 31));
 }
 
@@ -124,8 +124,9 @@ export class RunScene extends Phaser.Scene {
     if (!this.run) return this.drawPilots();
     this.put(this.label(W - 24, 16, `${this.registry.get('house') ?? ''}`, 16, '#9fb0c0').setOrigin(1, 0));
     const stop = this.run.current();
-    const atCradle = this.run.status === 'won' || (stop?.kind === 'fight' && stop.cradle);
-    this.put(this.label(W / 2, 28, atCradle ? 'The Cradle' : 'The Wastes', 20, '#ffffff', true).setOrigin(0.5));
+    const bands = [...new Set(this.run.stops.map((s) => s.band ?? ''))];
+    const band = (stop ?? this.run.stops[Math.min(this.run.index, this.run.stops.length - 1)]).band ?? '';
+    this.put(this.label(W / 2, 28, `${band}  (${bands.indexOf(band) + 1} of ${bands.length})`, 20, '#ffffff', true).setOrigin(0.5));
     this.drawTrack(this.run);
     this.drawSquad(this.run);
 
@@ -181,13 +182,16 @@ export class RunScene extends Phaser.Scene {
   }
 
   private drawTrack(run: Run): void {
-    const stops = run.stops;
-    const x0 = 130;
-    const dx = (W - 2 * x0) / (stops.length - 1);
+    const at = run.stops[Math.min(run.index, run.stops.length - 1)];
+    const first = run.stops.findIndex((s) => s.band === at.band);
+    const stops = run.stops.filter((s) => s.band === at.band);
+    const x0 = stops.length > 1 ? 250 : W / 2;
+    const dx = stops.length > 1 ? (W - 2 * x0) / (stops.length - 1) : 0;
     const y = 110;
     this.put(this.add.rectangle(W / 2, y, W - 2 * x0, 4, 0x2c3743));
-    stops.forEach((stop, i) => {
-      const x = x0 + i * dx;
+    stops.forEach((stop, n) => {
+      const i = first + n;
+      const x = x0 + n * dx;
       const done = i < run.index || run.status === 'won';
       const here = i === run.index && run.status === 'active';
       const boss = stop.kind === 'fight' && stop.boss;
@@ -264,31 +268,31 @@ export class RunScene extends Phaser.Scene {
     const scrapping = this.mode.type === 'scrap';
     this.put(this.label(24, 480, `Squad and deck (${run.deck.length} cards)`, 14, '#9fb0c0', true));
 
-    const w = 168;
-    const h = 62;
-    const gap = 8;
-    const perRow = 7;
+    const w = 148;
+    const h = 46;
+    const gap = 6;
+    const perRow = 8;
     const tiles: { card?: CardDef; unit?: UnitDef; index: number }[] = [
       { unit: run.ace, index: -1 },
       ...run.deck.map((card, index) => ({ card, unit: card.kind === 'unit' ? card.unit : undefined, index })),
     ];
     tiles.forEach((tile, i) => {
       const x = 24 + w / 2 + (i % perRow) * (w + gap);
-      const y = 536 + Math.floor(i / perRow) * (h + gap);
+      const y = 528 + Math.floor(i / perRow) * (h + gap);
       const isAce = tile.index === -1;
       const active = (picking && tile.unit !== undefined) || (scrapping && !isAce);
       const color = isAce ? 0x5a2f2a : tile.unit ? 0x2a4152 : 0x3b3550;
       const r = this.put(this.add.rectangle(x, y, w, h, color));
       r.setStrokeStyle(active ? 3 : 1, active ? 0x7ff0ff : 0x0c0f13);
       const name = tile.unit ? tile.unit.name : tile.card!.name;
-      this.put(this.label(x - w / 2 + 8, y - h / 2 + 6, name, 14, '#ffffff', true));
+      this.put(this.label(x - w / 2 + 6, y - h / 2 + 3, name, 13, '#ffffff', true));
       const injured = tile.card?.kind === 'unit' && tile.card.injured;
       const sub = tile.unit
         ? `♥ ${tile.unit.hull} ⚔ ${tile.unit.power} ⏱ ${tile.unit.cycle}${isAce ? '  ACE' : ''}${injured ? '  INJURED' : ''}`
         : 'Ordnance';
-      this.put(this.label(x - w / 2 + 8, y - h / 2 + 26, sub, 12, injured ? '#ff8f8f' : '#c9d3dd'));
+      this.put(this.label(x - w / 2 + 6, y - h / 2 + 19, sub, 11, injured ? '#ff8f8f' : '#c9d3dd'));
       const mods = tile.unit?.mods ?? [];
-      if (mods.length) this.put(this.label(x - w / 2 + 8, y - h / 2 + 42, mods.join(', '), 10, '#f0d9a0'));
+      if (mods.length) this.put(this.label(x - w / 2 + 6, y - h / 2 + 33, mods.join(', '), 9, '#f0d9a0'));
 
       r.setInteractive({ useHandCursor: active });
       r.on('pointerover', () => this.infoText.setText(this.tileInfo(tile.card, tile.unit)));

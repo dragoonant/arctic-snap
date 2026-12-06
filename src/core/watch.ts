@@ -15,8 +15,8 @@ export interface SaveData {
 }
 
 export const PERK_CAP = 5;
-const BOSS_HULL_BONUS = 12;
-const ESCORT_HULL_BONUS = 3;
+const BOSS_HULL_BONUS = 20;
+const ESCORT_HULL_BONUS = 6;
 
 export const emptySave = (): SaveData => ({ watch: null, reliefs: [] });
 

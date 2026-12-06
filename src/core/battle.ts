@@ -57,6 +57,8 @@ export class Battle {
   private events: BattleEvent[] = [];
   private nextUid = 1;
   private rng: Rng;
+  /** Tethered units destroyed this turn, waiting to see if a partner survives. */
+  private fallen: { def: UnitDef; side: Side; lane: number }[] = [];
   /** Ids of player wingmates destroyed in this fight. */
   readonly lostWingmates: string[] = [];
 
@@ -266,14 +268,24 @@ export class Battle {
   }
 
   /** Adds a unit to a lane on its side, at a slot or at the back. Returns false if the side is full. */
-  private spawn(def: UnitDef, side: Side, lane: number, slot?: number): boolean {
+  private spawn(def: UnitDef, side: Side, lane: number, slot?: number, injured = false): boolean {
     const rows = this.state.lanes[side];
     const pick = rows[lane].length < SLOTS ? lane : 1 - lane;
     if (rows[pick].length >= SLOTS) return false;
-    const unit = this.makeUnit(def, side);
+    const unit = this.makeUnit(def, side, injured);
     rows[pick].splice(pick === lane && slot !== undefined ? slot : rows[pick].length, 0, unit);
-    this.emit('deploy', `${def.name} launches.`, [unit.uid]);
+    this.emit('deploy', injured ? `${def.name} is back on its feet.` : `${def.name} launches.`, [unit.uid], injured ? 'REVIVED' : undefined);
     return true;
+  }
+
+  /** A tethered unit that fell this turn returns at half Hull if a partner is still standing. */
+  private reviveTethered(): void {
+    const fallen = this.fallen;
+    this.fallen = [];
+    for (const f of fallen) {
+      const partner = this.allUnits(f.side).some((u) => u.def.keywords?.tether === f.def.keywords?.tether);
+      if (partner) this.spawn(f.def, f.side, f.lane, undefined, true);
+    }
   }
 
   /** A direct hit: Lock-on doubles it and Plating can ignore it. */
@@ -285,6 +297,7 @@ export class Battle {
       target.lockOn = false;
     }
     this.damage(target, dmg, true);
+    if (target.def.keywords?.furnace && this.alive(target)) this.addHeat(target, 1);
   }
 
   private damage(target: Unit, amount: number, platingApplies: boolean): void {
@@ -328,6 +341,7 @@ export class Battle {
       return;
     }
     if (unit.side === 'player' && unit.def.id !== DRONE.id) this.lostWingmates.push(unit.def.id);
+    if (kw.tether) this.fallen.push({ def: unit.def, side: unit.side, lane });
 
     if (kw.split) {
       const { split: _split, ...rest } = kw;
@@ -411,7 +425,8 @@ export class Battle {
     this.emit('attack', `${unit.def.name} attacks for ${dmg}.`, [unit.uid]);
     for (const t of targets) {
       if (!this.alive(t)) continue;
-      const retaliate = t.def.keywords?.retaliate ?? 0;
+      const warded = t.timer > 2 ? (t.def.keywords?.ward ?? 0) : 0;
+      const retaliate = (t.def.keywords?.retaliate ?? 0) + warded;
       const riposte = t.def.keywords?.riposte ?? 0;
       const careless = dmg < unitPower(t, lanes);
       this.hit(t, dmg);
@@ -457,7 +472,11 @@ export class Battle {
   }
 
   private finishAction(): void {
-    if (this.state.result !== 'ongoing' || this.checkWon()) return;
+    if (this.state.result !== 'ongoing') return;
+    if (this.checkWon()) {
+      this.fallen = [];
+      return;
+    }
     this.endTurn(false);
   }
 
@@ -482,6 +501,7 @@ export class Battle {
       }
     }
     if (s.result !== 'ongoing') return;
+    this.reviveTethered();
 
     if (s.waves.length > 0) {
       s.waveTimer -= 1;
