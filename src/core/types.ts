@@ -26,6 +26,8 @@ export interface UnitDef {
   ace?: boolean;
   boss?: boolean;
   color: number;
+  /** Names of mods bolted onto this frame. */
+  mods?: string[];
 }
 
 export interface Effect {
@@ -47,6 +49,8 @@ export interface UnitCard {
   name: string;
   text: string;
   unit: UnitDef;
+  /** Destroyed last fight: deploys at half Hull. */
+  injured?: boolean;
 }
 
 export interface OrdnanceCard {

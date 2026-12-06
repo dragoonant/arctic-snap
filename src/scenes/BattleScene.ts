@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Battle } from '../core/battle';
 import { BattleEvent, CardDef, LANES, Lanes, SLOTS, Side, Unit } from '../core/types';
-import { EMBERLANCE_DECK, KESTREL, TITHE_TOLL } from '../data/content';
+import { Run } from '../core/run';
 
 const W = 1280;
 const CARD_W = 128;
@@ -17,7 +17,10 @@ const STEP_MS = 330;
 type Obj = Phaser.GameObjects.GameObject;
 
 export class BattleScene extends Phaser.Scene {
+  private run!: Run;
   private battle!: Battle;
+  private title = '';
+  private bossFight = false;
   private layer!: Phaser.GameObjects.Container;
   private fx!: Phaser.GameObjects.Container;
   private infoText!: Phaser.GameObjects.Text;
@@ -26,7 +29,6 @@ export class BattleScene extends Phaser.Scene {
   private selUnit: number | null = null;
   private busy = false;
   private pos = new Map<number, { x: number; y: number }>();
-  private seed = 1;
 
   constructor() {
     super('battle');
@@ -42,12 +44,20 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private newBattle(): void {
-    this.battle = new Battle(EMBERLANCE_DECK, KESTREL, TITHE_TOLL, { seed: this.seed++ });
+    this.run = this.registry.get('run') as Run;
+    const stop = this.run.current();
+    if (!stop || stop.kind !== 'fight') {
+      this.scene.start('run');
+      return;
+    }
+    this.title = stop.encounter.name;
+    this.bossFight = stop.boss === true;
+    this.battle = this.run.startBattle();
     if (import.meta.env.DEV) (window as unknown as { battle: Battle }).battle = this.battle;
     this.selCard = null;
     this.selUnit = null;
     this.busy = false;
-    this.logText.setText(`${TITHE_TOLL.name}: the Tithe wants its toll.`);
+    this.logText.setText(`${this.title}: the Tithe wants its toll.`);
     this.setInfo();
     this.render();
   }
@@ -107,6 +117,7 @@ export class BattleScene extends Phaser.Scene {
     if (kw.sweep) parts.push('Sweep: hits both fronts');
     if (u.lockOn) parts.push('Locked on: next hit doubled');
     if (u.corrode) parts.push(`Corrode ${u.corrode}`);
+    if (u.def.mods?.length) parts.push(`Mods: ${u.def.mods.join(', ')}`);
     return parts.join('  |  ');
   }
 
@@ -199,7 +210,7 @@ export class BattleScene extends Phaser.Scene {
     const waveText = wavesLeft > 0 ? `Next wave in ${Math.max(1, s.waveTimer)}  (${wavesLeft} left)` : 'Final wave';
     this.put(this.label(24, 16, 'THE LONG WATCH', 20, '#ffe27a', true));
     this.put(this.label(W / 2, 28, `Turn ${s.turn}   |   ${waveText}`, 18, '#ffffff', true).setOrigin(0.5));
-    this.put(this.label(W - 24, 16, 'Emberlance vs. the Tithe', 16, '#9fb0c0').setOrigin(1, 0));
+    this.put(this.label(W - 24, 16, this.title, 16, '#9fb0c0').setOrigin(1, 0));
 
     const card = s.hand[this.selCard ?? -1];
     const wantsSlot = (card !== undefined && card.kind === 'unit') || this.selUnit !== null;
@@ -255,7 +266,8 @@ export class BattleScene extends Phaser.Scene {
   private cardText(card: CardDef): string {
     if (card.kind === 'ordnance') return card.text;
     const u = card.unit;
-    return `♥ ${u.hull}  ⚔ ${u.power}  ⏱ ${u.cycle}\n${card.text}`;
+    const hull = card.injured ? `${Math.ceil(u.hull / 2)} (injured)` : `${u.hull}`;
+    return `♥ ${hull}  ⚔ ${u.power}  ⏱ ${u.cycle}\n${card.text}`;
   }
 
   private drawButtons(): void {
@@ -276,10 +288,19 @@ export class BattleScene extends Phaser.Scene {
   private drawResult(): void {
     const won = this.battle.state.result === 'won';
     const shade = this.put(this.add.rectangle(W / 2, 284, W, 420, 0x000000, 0.72));
-    this.put(this.label(W / 2, 250, won ? 'THE ROAD IS OPEN' : 'ACE DOWN', 54, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
-    const sub = won ? 'The Tithe scatters. The climb continues.' : 'Last Word falls on the toll road.';
-    this.put(this.label(W / 2, 312, `${sub}  Click to fight again.`, 20, '#ffffff').setOrigin(0.5));
-    this.onClick(shade, () => this.newBattle());
+    const head = !won ? 'ACE DOWN' : this.bossFight ? 'THE ROAD IS OPEN' : 'FIELD CLEAR';
+    this.put(this.label(W / 2, 250, head, 54, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
+    const lost = this.battle.lostWingmates.length;
+    const sub = !won
+      ? 'Last Word falls.'
+      : lost > 0
+        ? `${lost} wingmate${lost > 1 ? 's' : ''} ejected and will be injured next fight.`
+        : 'Everyone made it through.';
+    this.put(this.label(W / 2, 312, `${sub}  Click to continue.`, 20, '#ffffff').setOrigin(0.5));
+    this.onClick(shade, () => {
+      this.run.finishBattle(this.battle);
+      this.scene.start('run');
+    });
   }
 
   // ---- input ----

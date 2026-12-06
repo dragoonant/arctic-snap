@@ -1,4 +1,5 @@
 import { CardDef, Encounter, OrdnanceCard, UnitCard, UnitDef } from '../core/types';
+import type { Mod, Stop } from '../core/run';
 
 // ---- Emberlance: duelists who build heat for big hits ----
 
@@ -183,6 +184,42 @@ const COLLECTOR: UnitDef = {
   color: 0x4c5a66,
 };
 
+const BRUISER: UnitDef = {
+  id: 'tithe-bruiser',
+  name: 'Tithe Bruiser',
+  hull: 8,
+  power: 3,
+  cycle: 4,
+  heatCap: 4,
+  heatPerAttack: 0,
+  keywords: { retaliate: 1 },
+  color: 0x8c5a5a,
+};
+
+const SCRAP_LINE: Encounter = {
+  name: 'Scrap Line',
+  waves: [
+    { units: [RAIDER, DRONE], delay: 0 },
+    { units: [DRONE, DRONE, RAIDER], delay: 5 },
+  ],
+};
+
+const SNIPERS_NEST: Encounter = {
+  name: "Sniper's Nest",
+  waves: [
+    { units: [GUNNER, RAIDER, DRONE], delay: 0 },
+    { units: [GUNNER, RAIDER, RAIDER], delay: 6 },
+  ],
+};
+
+const WEIGH_STATION: Encounter = {
+  name: 'The Weigh Station',
+  waves: [
+    { units: [RAIDER, RAIDER, DRONE], delay: 0 },
+    { units: [BRUISER, GUNNER, DRONE], delay: 6 },
+  ],
+};
+
 export const TITHE_TOLL: Encounter = {
   name: 'The Toll Road',
   waves: [
@@ -191,3 +228,76 @@ export const TITHE_TOLL: Encounter = {
     { units: [COLLECTOR, RAIDER], delay: 7 },
   ],
 };
+
+/** The Wastes: three fights with a stop between each, then the boss. */
+export const WASTES: Stop[] = [
+  { kind: 'fight', encounter: SCRAP_LINE },
+  { kind: 'choice', options: [] },
+  { kind: 'fight', encounter: SNIPERS_NEST },
+  { kind: 'choice', options: [] },
+  { kind: 'fight', encounter: WEIGH_STATION },
+  { kind: 'choice', options: [] },
+  { kind: 'fight', encounter: TITHE_TOLL, boss: true },
+];
+
+// ---- Rewards ----
+
+const recruit = (unit: UnitDef, text: string): UnitCard => unitCard(unit, text);
+const frame = (id: string, name: string, pilot: string, color: number, stats: Partial<UnitDef>): UnitDef => ({
+  id,
+  name,
+  pilot,
+  color,
+  hull: 5,
+  power: 2,
+  cycle: 3,
+  heatCap: 3,
+  heatPerAttack: 0,
+  ...stats,
+});
+
+export const RECRUITS: UnitCard[] = [
+  recruit(frame('bulwark', 'Bulwark', 'Odile', 0x5f7fa3, { hull: 9, power: 1, cycle: 4, keywords: { plating: 2 } }), 'Plating 2. A wall for the front slot.'),
+  recruit(frame('magpie', 'Magpie', 'Ren', 0x4fb3a5, { hull: 4, power: 1, cycle: 2 }), 'Fast. Attacks every 2 turns.'),
+  recruit(frame('longfuse', 'Longfuse', 'Abel', 0xb37a4f, { hull: 4, cycle: 4, keywords: { barrage: true } }), 'Barrage: hits the whole lane.'),
+  recruit(frame('scythe', 'Scythe', 'Wren', 0xa35f8f, { keywords: { sweep: true } }), 'Sweep: hits both front enemies.'),
+  recruit(frame('kiln', 'Kiln', 'Dara', 0xd9683a, { hull: 6, power: 1, heatCap: 5, heatPerAttack: 2 }), 'Gains 2 Heat per attack.'),
+  recruit(frame('thorn', 'Thorn', 'Ib', 0x7a9a4f, { hull: 6, power: 1, keywords: { retaliate: 2 } }), 'Retaliate 2.'),
+];
+
+const ord = (id: string, name: string, text: string, target: OrdnanceCard['target'], effect: OrdnanceCard['effect']): OrdnanceCard => ({
+  kind: 'ordnance',
+  id,
+  name,
+  text,
+  target,
+  effect,
+});
+
+export const ORDNANCE_POOL: OrdnanceCard[] = [
+  SLUG,
+  STOKE,
+  COOLANT,
+  PAINT,
+  JAMMER,
+  OVERCLOCK,
+  ACID,
+  ord('heavy-shell', 'Heavy Shell', 'Deal 5 damage to an enemy.', 'enemy', { damage: 5 }),
+  ord('patch-kit', 'Patch Kit', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 }),
+  ord('scrambler', 'Scrambler', 'Jam: add 3 to an enemy Cycle timer.', 'enemy', { jam: 3 }),
+  ord('thermite', 'Thermite', 'Deal 2 damage and add 2 Heat to an enemy.', 'enemy', { damage: 2, heat: 2 }),
+  ord('marked-shot', 'Marked Shot', 'Deal 2 damage to an enemy, then Lock-on.', 'enemy', { damage: 2, lockOn: true }),
+];
+
+const addKeyword = (u: UnitDef, key: 'plating' | 'retaliate', amount: number): void => {
+  u.keywords = { ...u.keywords, [key]: (u.keywords?.[key] ?? 0) + amount };
+};
+
+export const MODS: Mod[] = [
+  { id: 'frame', name: 'Reinforced Frame', text: '+3 Hull.', apply: (u) => void (u.hull += 3) },
+  { id: 'servos', name: 'Tuned Servos', text: '-1 Cycle (minimum 2).', apply: (u) => void (u.cycle = Math.max(2, u.cycle - 1)) },
+  { id: 'core', name: 'Hot Core', text: '+1 Power.', apply: (u) => void (u.power += 1) },
+  { id: 'sink', name: 'Heat Sink', text: '+2 Heat cap.', apply: (u) => void (u.heatCap += 2) },
+  { id: 'plates', name: 'Reactive Plates', text: '+1 Plating.', apply: (u) => addKeyword(u, 'plating', 1) },
+  { id: 'spite', name: 'Spite Rig', text: '+1 Retaliate.', apply: (u) => addKeyword(u, 'retaliate', 1) },
+];

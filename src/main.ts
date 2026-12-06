@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BattleScene } from './scenes/BattleScene';
+import { RunScene } from './scenes/RunScene';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -8,5 +9,5 @@ new Phaser.Game({
   height: 720,
   backgroundColor: '#151a21',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BattleScene],
+  scene: [RunScene, BattleScene],
 });

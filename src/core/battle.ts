@@ -11,21 +11,11 @@ import {
   Unit,
   UnitDef,
 } from './types';
+import { Rng, mulberry32, shuffle } from './rng';
 
 export interface BattleOptions {
   seed?: number;
   shuffle?: boolean;
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const other = (side: Side): Side => (side === 'player' ? 'enemy' : 'player');
@@ -38,12 +28,14 @@ export class Battle {
   readonly state: BattleState;
   private events: BattleEvent[] = [];
   private nextUid = 1;
-  private rng: () => number;
+  private rng: Rng;
+  /** Ids of player wingmates destroyed in this fight. */
+  readonly lostWingmates: string[] = [];
 
   constructor(deck: CardDef[], ace: UnitDef, encounter: Encounter, opts: BattleOptions = {}) {
     this.rng = mulberry32(opts.seed ?? 1);
     const cards = [...deck];
-    if (opts.shuffle !== false) this.shuffle(cards);
+    if (opts.shuffle !== false) shuffle(cards, this.rng);
     const waves = encounter.waves.map((w) => ({ units: [...w.units], delay: w.delay }));
     this.state = {
       lanes: { player: [[], []], enemy: [[], []] },
@@ -100,7 +92,7 @@ export class Battle {
       if (lane < 0 || lane >= LANES) return false;
       const row = s.lanes.player[lane];
       if (row.length >= SLOTS) return false;
-      const unit = this.makeUnit(card.unit, 'player');
+      const unit = this.makeUnit(card.unit, 'player', card.injured);
       const slot = Math.min(Math.max(target.slot ?? row.length, 0), row.length);
       row.splice(slot, 0, unit);
       s.hand.splice(handIndex, 1);
@@ -163,15 +155,9 @@ export class Battle {
 
   // ---- internals ----
 
-  private shuffle<T>(list: T[]): void {
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rng() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-  }
-
-  private makeUnit(def: UnitDef, side: Side): Unit {
-    return { uid: this.nextUid++, def, side, hull: def.hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0 };
+  private makeUnit(def: UnitDef, side: Side, injured = false): Unit {
+    const hull = injured ? Math.ceil(def.hull / 2) : def.hull;
+    return { uid: this.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0 };
   }
 
   private emit(kind: BattleEvent['kind'], text: string, uids: number[], float?: string): void {
@@ -189,7 +175,7 @@ export class Battle {
         if (s.discard.length === 0) return;
         s.deck = s.discard;
         s.discard = [];
-        this.shuffle(s.deck);
+        shuffle(s.deck, this.rng);
       }
       s.hand.push(s.deck.pop()!);
     }
@@ -256,6 +242,7 @@ export class Battle {
       if (i >= 0) row.splice(i, 1);
     }
     if (unit.def.ace) this.state.result = 'lost';
+    else if (unit.side === 'player') this.lostWingmates.push(unit.def.id);
   }
 
   private neighbours(unit: Unit): Unit[] {

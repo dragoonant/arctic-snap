@@ -53,8 +53,8 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
 - Heat: each point adds 1 Power. At the cap a unit overheats: it vents its heat
   as damage to neighbours, resets to 0 and loses its next action. Enemies have
   heat too.
-- Ejecting (not built yet): a destroyed wingmate is injured for the next fight.
-  Losing the ace ends the run.
+- Ejecting: a destroyed wingmate is injured for the next fight and deploys at
+  half Hull. Losing the ace ends the run.
 
 Keywords: Jam, Overclock, Plating, Retaliate, Lock-on, Corrode, Tether,
 Barrage, Snipe, Sweep.
@@ -69,6 +69,16 @@ holdfast (recruit), salvage (mods), workshop (upgrade or remove cards), event.
 
 ## Built so far
 
-One fight: Kestrel's Emberlance deck against three Tithe waves ending in the
-Tithe Collector. Rules live in `src/core/battle.ts`, content in
-`src/data/content.ts`, the screen in `src/scenes/BattleScene.ts`.
+A full run through the Wastes with House Emberlance: three fights, a stop
+between each, then the Tithe Collector.
+
+- Holdfast: recruit one of three wingmates.
+- Salvage: take a mod (bolted onto one mech) or a piece of ordnance.
+- Workshop: scrap one card.
+- A wingmate destroyed in a won fight deploys at half Hull in the next one.
+
+Not built yet: the other three bands, the other houses, events, the Watch
+snapshot boss, and real art.
+
+Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
+content in `src/data/content.ts`, screens in `src/scenes/`.
