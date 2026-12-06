@@ -105,6 +105,12 @@ export class RunScene extends Phaser.Scene {
       kw.sweep ? 'Sweep' : '',
       kw.riposte ? `Riposte ${kw.riposte}` : '',
       kw.purge ? 'Purge' : '',
+      kw.grit ? `Grit ${kw.grit}` : '',
+      kw.scrapper ? 'Scrapper' : '',
+      kw.hangar ? 'Hangar' : '',
+      kw.harmony ? `Harmony ${kw.harmony}` : '',
+      kw.mender ? `Mender ${kw.mender}` : '',
+      kw.multi ? `Attacks x${kw.multi}` : '',
     ].filter(Boolean);
     return `♥ ${u.hull}  ⚔ ${u.power}  ⏱ ${u.cycle}  Heat cap ${u.heatCap}${tags.length ? `\n${tags.join(', ')}` : ''}`;
   }
@@ -115,8 +121,8 @@ export class RunScene extends Phaser.Scene {
     this.layer.removeAll(true);
     this.infoText.setText('');
     this.put(this.label(24, 16, 'THE LONG WATCH', 20, '#ffe27a', true));
-    this.put(this.label(W - 24, 16, 'House Emberlance', 16, '#9fb0c0').setOrigin(1, 0));
     if (!this.run) return this.drawPilots();
+    this.put(this.label(W - 24, 16, `${this.registry.get('house') ?? ''}`, 16, '#9fb0c0').setOrigin(1, 0));
     const stop = this.run.current();
     const atCradle = this.run.status === 'won' || (stop?.kind === 'fight' && stop.cradle);
     this.put(this.label(W / 2, 28, atCradle ? 'The Cradle' : 'The Wastes', 20, '#ffffff', true).setOrigin(0.5));
@@ -143,24 +149,34 @@ export class RunScene extends Phaser.Scene {
       : 'Watch Zero, the Founder, has held the Watch since the fall. Someone has to climb up and relieve them.';
     this.put(this.label(W / 2, 110, held, 18, '#f0d9a0').setOrigin(0.5));
 
+    const w = 196;
+    const h = 250;
     PILOTS.forEach((pilot, i) => {
-      const x = W / 2 + (i - (PILOTS.length - 1) / 2) * 340;
+      const x = W / 2 + (i - (PILOTS.length - 1) / 2) * (w + 10);
+      const y = 300;
       const away = holder?.id === pilot.ace.id;
-      const body = away
-        ? 'Holding the Watch.\nCannot fly until relieved.'
-        : `${pilot.blurb}\n\n${this.unitLine(pilot.ace)}`;
-      this.panel(x, `${pilot.ace.pilot}`, away ? 'IN THE CRADLE' : `PILOT OF ${pilot.ace.name.toUpperCase()}`, body, away ? 0x2b3138 : 0x5a2f2a, () => {
-        if (away) return;
+      if (i % 2 === 0) this.put(this.label(x + (w + 10) / 2, 152, pilot.house.toUpperCase(), 14, '#ffe27a', true).setOrigin(0.5));
+      const r = this.put(this.add.rectangle(x, y, w, h, away ? 0x2b3138 : 0x5a2f2a));
+      r.setStrokeStyle(3, 0x0c0f13);
+      this.put(this.label(x, y - h / 2 + 12, away ? 'IN THE CRADLE' : pilot.ace.name.toUpperCase(), 11, '#c9d3dd', true).setOrigin(0.5, 0));
+      this.put(this.label(x, y - h / 2 + 30, `${pilot.ace.pilot}`, 20, '#ffffff', true).setOrigin(0.5, 0));
+      const body = away ? 'Holding the Watch.\nCannot fly until relieved.' : `${pilot.blurb}\n\n${this.unitLine(pilot.ace).split('\n')[0]}`;
+      this.put(this.label(x, y - h / 2 + 64, body, 13, '#e6ecf2').setOrigin(0.5, 0).setWordWrapWidth(w - 20).setAlign('center'));
+      this.put(this.label(x, y + h / 2 + 10, `As Watch-holder: ${pilot.formText}`, 11, '#9fb0c0').setOrigin(0.5, 0).setWordWrapWidth(w - 8).setAlign('center'));
+      if (away) return;
+      r.on('pointerover', () => r.setStrokeStyle(4, 0xffe27a));
+      r.on('pointerout', () => r.setStrokeStyle(3, 0x0c0f13));
+      this.onClick(r, () => {
         this.registry.set('run', newRun(pilot));
+        this.registry.set('house', pilot.house);
         this.scene.restart();
       });
-      this.put(this.label(x, 420, `If they win: ${pilot.formText}`, 12, '#9fb0c0').setOrigin(0.5).setWordWrapWidth(300).setAlign('center'));
     });
 
     if (save.reliefs.length > 0) {
       const perk = perkHull(save);
-      this.put(this.label(W / 2, 520, `Relieved and home at the holdfast: ${save.reliefs.join(', ')}`, 16, '#c9d3dd').setOrigin(0.5));
-      this.put(this.label(W / 2, 548, `Their thanks: every ace starts with +${perk} Hull.`, 14, '#7ff0ff').setOrigin(0.5));
+      this.put(this.label(W / 2, 590, `Relieved and home at the holdfast: ${save.reliefs.join(', ')}`, 16, '#c9d3dd').setOrigin(0.5));
+      this.put(this.label(W / 2, 616, `Their thanks: every ace starts with +${perk} Hull.`, 14, '#7ff0ff').setOrigin(0.5));
     }
   }
 

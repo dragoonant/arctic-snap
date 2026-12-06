@@ -3,7 +3,10 @@ import {
   BattleState,
   CardDef,
   Encounter,
+  HAND_MAX,
   HAND_SIZE,
+  Lanes,
+  OrdnanceCard,
   LANES,
   SLOTS,
   Side,
@@ -19,6 +22,31 @@ export interface BattleOptions {
 }
 
 const other = (side: Side): Side => (side === 'player' ? 'enemy' : 'player');
+
+/** Token unit launched by Hangar. */
+export const DRONE: UnitDef = { id: 'drone', name: 'Drone', hull: 2, power: 1, cycle: 2, heatCap: 2, heatPerAttack: 0, color: 0x9fd4c8 };
+
+/** A side keeps at most this many Drones. */
+export const MAX_DRONES = 2;
+
+/** Junk card made by Rustwright effects. */
+export const SCRAP: OrdnanceCard = {
+  kind: 'ordnance',
+  id: 'scrap',
+  name: 'Scrap',
+  text: 'Free. Repair 2 Hull on an ally. Used up.',
+  target: 'ally',
+  effect: { repair: 2 },
+  free: true,
+  exhaust: true,
+};
+
+/** A unit's current attack Power, given the board it stands on. */
+export function unitPower(unit: Unit, lanes: Lanes): number {
+  const harmony = unit.def.keywords?.harmony ?? 0;
+  const drones = harmony > 0 ? lanes[unit.side].flat().filter((u) => u.def.id === DRONE.id && u.uid !== unit.uid).length : 0;
+  return unit.def.power + unit.heat + unit.bonusPower + harmony * drones;
+}
 
 /**
  * Rules engine for one fight. It has no rendering code: the scene calls the
@@ -101,9 +129,13 @@ export class Battle {
       const unit = target.uid === undefined ? undefined : this.findUnit(target.uid);
       if (!unit || !this.canTarget(card, unit)) return false;
       s.hand.splice(handIndex, 1);
-      s.discard.push(card);
+      if (!card.exhaust) s.discard.push(card);
       this.emit('info', `${card.name} on ${unit.def.name}.`, [unit.uid]);
       this.applyEffect(card, unit);
+      if (card.free) {
+        this.checkWon();
+        return true;
+      }
     }
     this.finishAction();
     return true;
@@ -157,7 +189,7 @@ export class Battle {
 
   private makeUnit(def: UnitDef, side: Side, injured = false): Unit {
     const hull = injured ? Math.ceil(def.hull / 2) : def.hull;
-    return { uid: this.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0 };
+    return { uid: this.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0 };
   }
 
   private emit(kind: BattleEvent['kind'], text: string, uids: number[], float?: string): void {
@@ -203,13 +235,45 @@ export class Battle {
       unit.heat = 0;
       this.emit('heat', `${unit.def.name} cools down.`, [unit.uid], 'COOLED');
     }
-    if (e.repair) {
-      const before = unit.hull;
-      unit.hull = Math.min(unit.def.hull, unit.hull + e.repair);
-      if (unit.hull > before) this.emit('status', `${unit.def.name} is repaired.`, [unit.uid], `+${unit.hull - before}`);
+    if (e.repair) this.repair(unit, e.repair);
+    if (e.overclockAllies) {
+      const allies = this.allUnits('player');
+      for (const a of allies) a.timer = Math.max(1, a.timer - e.overclockAllies);
+      this.emit('status', 'The whole squad speeds up.', allies.map((a) => a.uid), `CYCLE -${e.overclockAllies}`);
+    }
+    if (e.gainScrap) this.gainScrap(e.gainScrap);
+    if (e.scrapDamage) {
+      const hand = this.state.hand;
+      const count = hand.filter((c) => c.id === SCRAP.id).length;
+      this.state.hand = hand.filter((c) => c.id !== SCRAP.id);
+      if (count > 0) this.hit(unit, count * e.scrapDamage);
     }
     if (e.damage) this.hit(unit, e.damage);
     if (e.heat && this.alive(unit)) this.addHeat(unit, e.heat);
+  }
+
+  private gainScrap(count: number): void {
+    const hand = this.state.hand;
+    const added = Math.max(0, Math.min(count, HAND_MAX - hand.length));
+    for (let i = 0; i < added; i++) hand.push(SCRAP);
+    if (added > 0) this.emit('info', `You gain ${added} Scrap.`, []);
+  }
+
+  private repair(unit: Unit, amount: number): void {
+    const before = unit.hull;
+    unit.hull = Math.min(unit.def.hull, unit.hull + amount);
+    if (unit.hull > before) this.emit('status', `${unit.def.name} is repaired.`, [unit.uid], `+${unit.hull - before}`);
+  }
+
+  /** Adds a unit to a lane on its side, at a slot or at the back. Returns false if the side is full. */
+  private spawn(def: UnitDef, side: Side, lane: number, slot?: number): boolean {
+    const rows = this.state.lanes[side];
+    const pick = rows[lane].length < SLOTS ? lane : 1 - lane;
+    if (rows[pick].length >= SLOTS) return false;
+    const unit = this.makeUnit(def, side);
+    rows[pick].splice(pick === lane && slot !== undefined ? slot : rows[pick].length, 0, unit);
+    this.emit('deploy', `${def.name} launches.`, [unit.uid]);
+    return true;
   }
 
   /** A direct hit: Lock-on doubles it and Plating can ignore it. */
@@ -225,6 +289,13 @@ export class Battle {
 
   private damage(target: Unit, amount: number, platingApplies: boolean): void {
     if (!this.alive(target) || amount <= 0) return;
+    const kw = target.def.keywords ?? {};
+    const guard = kw.choirShield ? this.allUnits(target.side).find((u) => u.def.id === DRONE.id) : undefined;
+    if (guard) {
+      this.emit('blocked', `A drone takes the hit for ${target.def.name}.`, [target.uid], 'SHIELDED');
+      this.damage(guard, amount, platingApplies);
+      return;
+    }
     const plating = target.def.keywords?.plating ?? 0;
     if (platingApplies && amount < plating) {
       this.emit('blocked', `${target.def.name}'s plating ignores ${amount} damage.`, [target.uid], 'PLATED');
@@ -233,16 +304,44 @@ export class Battle {
     target.hull -= amount;
     this.emit('damage', `${target.def.name} takes ${amount}.`, [target.uid], `-${amount}`);
     if (target.hull <= 0) this.destroy(target);
+    else if (kw.grit) {
+      target.bonusPower += kw.grit;
+      this.emit('status', `${target.def.name} hits back harder.`, [target.uid], `POWER +${kw.grit}`);
+    }
   }
 
   private destroy(unit: Unit): void {
-    this.emit('destroyed', `${unit.def.name} is destroyed.`, [unit.uid], 'DOWN');
-    for (const row of this.state.lanes[unit.side]) {
-      const i = row.findIndex((u) => u.uid === unit.uid);
-      if (i >= 0) row.splice(i, 1);
+    const kw = unit.def.keywords ?? {};
+    if (kw.secondWind && !unit.spent && unit.heat === 0) {
+      unit.spent = true;
+      unit.hull = Math.ceil(unit.def.hull / 2);
+      this.emit('status', `${unit.def.name} gets a second wind.`, [unit.uid], 'SECOND WIND');
+      return;
     }
-    if (unit.def.ace) this.state.result = 'lost';
-    else if (unit.side === 'player') this.lostWingmates.push(unit.def.id);
+    this.emit('destroyed', `${unit.def.name} is destroyed.`, [unit.uid], 'DOWN');
+    const rows = this.state.lanes[unit.side];
+    const lane = rows.findIndex((row) => row.some((u) => u.uid === unit.uid));
+    const slot = rows[lane].findIndex((u) => u.uid === unit.uid);
+    rows[lane].splice(slot, 1);
+    if (unit.def.ace) {
+      this.state.result = 'lost';
+      return;
+    }
+    if (unit.side === 'player' && unit.def.id !== DRONE.id) this.lostWingmates.push(unit.def.id);
+
+    if (kw.split) {
+      const { split: _split, ...rest } = kw;
+      const half = (name: string): UnitDef => ({ ...unit.def, id: `${unit.def.id}-${name.toLowerCase()}`, name, hull: Math.ceil(unit.def.hull / 2), keywords: rest });
+      this.spawn(half('Pip'), unit.side, lane, slot);
+      this.spawn(half('Pop'), unit.side, lane, slot + 1);
+    }
+    for (const foe of this.allUnits(other(unit.side))) {
+      const absorb = foe.def.keywords?.absorb ?? 0;
+      if (absorb <= 0) continue;
+      foe.bonusPower += absorb;
+      this.emit('status', `${foe.def.name} absorbs the wreck.`, [foe.uid], `POWER +${absorb}`);
+      this.repair(foe, 3);
+    }
   }
 
   private neighbours(unit: Unit): Unit[] {
@@ -282,16 +381,39 @@ export class Battle {
   }
 
   private act(unit: Unit): void {
-    const targets = this.pickTargets(unit);
+    const kw = unit.def.keywords ?? {};
     unit.timer = unit.def.cycle;
-    if (targets.length === 0) return;
-    const dmg = unit.def.power + unit.heat;
+    let attacked = false;
+    for (let n = 0; n < (kw.multi ?? 1); n++) {
+      if (!this.alive(unit) || this.state.result !== 'ongoing') break;
+      attacked = this.attack(unit) || attacked;
+    }
+    if (!this.alive(unit) || this.state.result !== 'ongoing') return;
+
+    if (attacked && unit.side === 'player' && kw.scrapper) this.gainScrap(kw.scrapper);
+    if (kw.mender) {
+      for (const ally of this.allUnits(unit.side)) if (ally.uid !== unit.uid) this.repair(ally, kw.mender);
+    }
+    if (kw.hangar) {
+      const lane = this.state.lanes[unit.side].findIndex((row) => row.some((u) => u.uid === unit.uid));
+      const drones = this.allUnits(unit.side).filter((u) => u.def.id === DRONE.id).length;
+      if (drones < MAX_DRONES) this.spawn(DRONE, unit.side, lane);
+    }
+    if (attacked && unit.def.heatPerAttack > 0) this.addHeat(unit, unit.def.heatPerAttack);
+  }
+
+  /** One attack. Returns false if there was nothing to hit. */
+  private attack(unit: Unit): boolean {
+    const targets = this.pickTargets(unit);
+    if (targets.length === 0) return false;
+    const lanes = this.state.lanes;
+    const dmg = unitPower(unit, lanes);
     this.emit('attack', `${unit.def.name} attacks for ${dmg}.`, [unit.uid]);
     for (const t of targets) {
       if (!this.alive(t)) continue;
       const retaliate = t.def.keywords?.retaliate ?? 0;
       const riposte = t.def.keywords?.riposte ?? 0;
-      const careless = dmg < t.def.power + t.heat;
+      const careless = dmg < unitPower(t, lanes);
       this.hit(t, dmg);
       if (retaliate > 0 && this.alive(unit)) this.damage(unit, retaliate, false);
       if (riposte > 0 && careless && this.alive(t) && this.alive(unit)) {
@@ -299,7 +421,7 @@ export class Battle {
         this.damage(unit, riposte, false);
       }
     }
-    if (this.alive(unit) && unit.def.heatPerAttack > 0) this.addHeat(unit, unit.def.heatPerAttack);
+    return true;
   }
 
   private releaseWave(): void {

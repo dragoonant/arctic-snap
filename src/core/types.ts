@@ -15,6 +15,26 @@ export interface Keywords {
   riposte?: number;
   /** Overheating vents onto every opposing unit instead of onto neighbours. */
   purge?: boolean;
+  /** Gains this much Power each time it survives damage. */
+  grit?: number;
+  /** Player units only: adds this many Scrap cards to the hand when it attacks. */
+  scrapper?: number;
+  /** When an opposing unit is destroyed: gains this much Power and repairs 3. */
+  absorb?: number;
+  /** The first time it would be destroyed with no Heat, it returns at half Hull. */
+  secondWind?: boolean;
+  /** Launches a Drone each time it acts, up to the Drone limit. */
+  hangar?: boolean;
+  /** Has this much extra Power for each Drone on its side. */
+  harmony?: number;
+  /** Repairs every other ally by this much each time it acts. */
+  mender?: number;
+  /** While a Drone is on its side, the Drone takes its damage instead. */
+  choirShield?: boolean;
+  /** Attacks this many times each action. */
+  multi?: number;
+  /** When destroyed, splits into two halves. */
+  split?: boolean;
 }
 
 export interface UnitDef {
@@ -43,6 +63,12 @@ export interface Effect {
   overclock?: number;
   lockOn?: boolean;
   corrode?: number;
+  /** Adds this many Scrap cards to the hand. */
+  gainScrap?: number;
+  /** Uses up every Scrap card in hand and deals this much damage for each. */
+  scrapDamage?: number;
+  /** Reduces every ally Cycle timer by this much. */
+  overclockAllies?: number;
 }
 
 export type TargetRule = 'enemy' | 'ally' | 'any';
@@ -64,6 +90,10 @@ export interface OrdnanceCard {
   text: string;
   target: TargetRule;
   effect: Effect;
+  /** Playing it does not use the turn. */
+  free?: boolean;
+  /** Removed from the fight once played. */
+  exhaust?: boolean;
 }
 
 export type CardDef = UnitCard | OrdnanceCard;
@@ -77,6 +107,10 @@ export interface Unit {
   heat: number;
   lockOn: boolean;
   corrode: number;
+  /** Power gained during the fight. */
+  bonusPower: number;
+  /** Second Wind already used. */
+  spent?: boolean;
 }
 
 /** Each side has two lanes; index 0 of a lane is the front slot. */
@@ -132,3 +166,4 @@ export interface Target {
 export const LANES = 2;
 export const SLOTS = 3;
 export const HAND_SIZE = 5;
+export const HAND_MAX = 8;

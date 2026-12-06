@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Battle } from '../core/battle';
+import { Battle, unitPower } from '../core/battle';
 import { BattleEvent, CardDef, LANES, Lanes, SLOTS, Side, Unit } from '../core/types';
 import { Run } from '../core/run';
 import { recordVictory } from '../core/watch';
@@ -31,6 +31,7 @@ export class BattleScene extends Phaser.Scene {
   private selCard: number | null = null;
   private selUnit: number | null = null;
   private busy = false;
+  private viewLanes!: Lanes;
   private pos = new Map<number, { x: number; y: number }>();
 
   constructor() {
@@ -110,7 +111,7 @@ export class BattleScene extends Phaser.Scene {
     const parts = [
       `${u.def.name}${u.def.pilot ? ` (${u.def.pilot})` : ''}`,
       `Hull ${u.hull}/${u.def.hull}`,
-      `Power ${u.def.power}${u.heat ? `+${u.heat}` : ''}`,
+      `Power ${unitPower(u, this.viewLanes)}`,
       `acts in ${u.timer}`,
       `Heat ${u.heat}/${u.def.heatCap}`,
     ];
@@ -121,6 +122,16 @@ export class BattleScene extends Phaser.Scene {
     if (kw.sweep) parts.push('Sweep: hits both fronts');
     if (kw.riposte) parts.push(`Riposte ${kw.riposte}: attackers that hit for less than its Power take ${kw.riposte}`);
     if (kw.purge) parts.push('Purge: its overheat vents onto your whole squad');
+    if (kw.grit) parts.push(`Grit ${kw.grit}: gains Power when it survives damage`);
+    if (kw.scrapper) parts.push('Scrapper: makes Scrap when it attacks');
+    if (kw.absorb) parts.push('Absorb: gains Power and repairs when one of your units falls');
+    if (kw.secondWind) parts.push(u.spent ? 'Second Wind used' : 'Second Wind: returns at half Hull unless it has Heat');
+    if (kw.hangar) parts.push('Hangar: launches a Drone when it acts (up to 2)');
+    if (kw.harmony) parts.push(`Harmony ${kw.harmony}: +Power per Drone`);
+    if (kw.mender) parts.push(`Mender ${kw.mender}: repairs allies when it acts`);
+    if (kw.choirShield) parts.push('Choir Shield: a Drone takes its damage for it');
+    if (kw.multi) parts.push(`Attacks ${kw.multi} times`);
+    if (kw.split) parts.push('Split: breaks into two halves when destroyed');
     if (u.lockOn) parts.push('Locked on: next hit doubled');
     if (u.corrode) parts.push(`Corrode ${u.corrode}`);
     if (u.def.mods?.length) parts.push(`Mods: ${u.def.mods.join(', ')}`);
@@ -181,8 +192,8 @@ export class BattleScene extends Phaser.Scene {
 
     // Hull and power
     this.put(this.label(x - CARD_W / 2 + 8, y + CARD_H / 2 - 26, `♥ ${u.hull}`, 17, '#ff8f8f', true));
-    const pow = u.def.power + u.heat;
-    this.put(this.label(x + CARD_W / 2 - 8, y + CARD_H / 2 - 26, `⚔ ${pow}`, 17, u.heat ? '#ffb36b' : '#9fd4ff', true).setOrigin(1, 0));
+    const pow = unitPower(u, this.viewLanes);
+    this.put(this.label(x + CARD_W / 2 - 8, y + CARD_H / 2 - 26, `⚔ ${pow}`, 17, pow > u.def.power ? '#ffb36b' : '#9fd4ff', true).setOrigin(1, 0));
 
     // Keywords and statuses
     const kw = u.def.keywords ?? {};
@@ -194,6 +205,16 @@ export class BattleScene extends Phaser.Scene {
     if (kw.sweep) tags.push('SWEEP');
     if (kw.riposte) tags.push(`RIPOSTE ${kw.riposte}`);
     if (kw.purge) tags.push('PURGE');
+    if (kw.grit) tags.push(`GRIT ${kw.grit}`);
+    if (kw.scrapper) tags.push('SCRAPPER');
+    if (kw.absorb) tags.push('ABSORB');
+    if (kw.secondWind) tags.push(u.spent ? 'WINDED' : '2ND WIND');
+    if (kw.hangar) tags.push('HANGAR');
+    if (kw.harmony) tags.push(`HARMONY ${kw.harmony}`);
+    if (kw.mender) tags.push(`MENDER ${kw.mender}`);
+    if (kw.choirShield) tags.push('SHIELD');
+    if (kw.multi) tags.push(`x${kw.multi}`);
+    if (kw.split) tags.push('SPLIT');
     if (u.lockOn) tags.push('LOCKED');
     if (u.corrode) tags.push(`CORR ${u.corrode}`);
     if (tags.length) {
@@ -211,6 +232,7 @@ export class BattleScene extends Phaser.Scene {
 
   private render(lanes: Lanes = this.battle.state.lanes): void {
     const s = this.battle.state;
+    this.viewLanes = lanes;
     this.layer.removeAll(true);
     this.pos.clear();
 
@@ -250,9 +272,9 @@ export class BattleScene extends Phaser.Scene {
 
   private drawHand(): void {
     const s = this.battle.state;
-    const w = 152;
+    const w = s.hand.length > 5 ? 108 : 152;
     const h = 150;
-    const gap = 12;
+    const gap = s.hand.length > 5 ? 6 : 12;
     const total = s.hand.length * w + (s.hand.length - 1) * gap;
     const x0 = 80 + (900 - total) / 2 + w / 2;
     s.hand.forEach((card, i) => {
@@ -261,9 +283,9 @@ export class BattleScene extends Phaser.Scene {
       const y = selected ? 612 : 626;
       const r = this.put(this.add.rectangle(x, y, w, h, card.kind === 'unit' ? 0x2a4152 : 0x3b3550));
       r.setStrokeStyle(selected ? 4 : 2, selected ? 0xffe27a : 0x0c0f13);
-      this.put(this.label(x, y - h / 2 + 8, card.name, 15, '#ffffff', true).setOrigin(0.5, 0));
-      this.put(this.label(x, y - h / 2 + 30, card.kind === 'unit' ? 'WINGMATE' : 'ORDNANCE', 10, '#9fb0c0', true).setOrigin(0.5, 0));
-      const body = this.put(this.label(x, y - h / 2 + 50, this.cardText(card), 12, '#dfe6ee').setOrigin(0.5, 0));
+      this.put(this.label(x, y - h / 2 + 8, card.name, w < 150 ? 12 : 15, '#ffffff', true).setOrigin(0.5, 0));
+      this.put(this.label(x, y - h / 2 + 30, card.kind === 'unit' ? 'WINGMATE' : card.free ? 'ORDNANCE · FREE' : 'ORDNANCE', 10, '#9fb0c0', true).setOrigin(0.5, 0));
+      const body = this.put(this.label(x, y - h / 2 + 50, this.cardText(card), w < 150 ? 10 : 12, '#dfe6ee').setOrigin(0.5, 0));
       body.setWordWrapWidth(w - 16).setAlign('center');
       this.onClick(r, () => this.clickCard(i));
     });

@@ -317,9 +317,66 @@ export const MODS: Mod[] = [
   { id: 'spite', name: 'Spite Rig', text: '+1 Retaliate.', apply: (u) => addKeyword(u, 'retaliate', 1) },
 ];
 
+// ---- Rustwrights: junk as fuel, stronger when battered ----
+
+export const MAKO: UnitDef = frame('potluck', 'Potluck', 'Mako', 0xc98a3a, { hull: 9, cycle: 3, heatCap: 4, keywords: { grit: 1 }, ace: true });
+export const BRAM: UnitDef = frame('second-wind', 'Second Wind', 'Old Bram', 0x8c7a5a, { hull: 11, power: 3, cycle: 4, heatCap: 4, keywords: { scrapper: 1 }, ace: true });
+
+const TINKER = frame('tinker', 'Tinker', 'Nell', 0xb5a04a, { power: 1, keywords: { scrapper: 1 } });
+const ANVIL = frame('anvil', 'Anvil', 'Gus', 0x77706a, { hull: 8, power: 1, cycle: 4, keywords: { grit: 1 } });
+const RIVET = frame('rivet', 'Rivet', 'Tam', 0xa86a4a, { hull: 4, keywords: { snipe: true } });
+
+const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up every Scrap in hand: deal 3 damage to an enemy for each.', 'enemy', { scrapDamage: 3 });
+const HAUL = ord('haul', 'Haul', 'Add 3 Scrap to your hand.', 'ally', { gainScrap: 3 });
+const WELD = ord('weld', 'Weld', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 });
+
+export const RUSTWRIGHT_DECK: CardDef[] = [
+  unitCard(TINKER, 'Scrapper 1: adds a Scrap to your hand when it attacks.'),
+  unitCard(ANVIL, 'Grit 1: gains 1 Power each time it survives damage.'),
+  unitCard(RIVET, 'Snipe: hits the rear enemy.'),
+  SLUG,
+  SLUG,
+  SCRAP_CANNON,
+  SCRAP_CANNON,
+  HAUL,
+  HAUL,
+  WELD,
+  PAINT,
+  JAMMER,
+  ACID,
+];
+
+// ---- The Choir: drone swarms and units that sing together ----
+
+export const IONE: UnitDef = frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 9, power: 1, cycle: 3, keywords: { hangar: true, harmony: 1 }, ace: true });
+export const TWINS: UnitDef = frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 10, power: 2, cycle: 4, keywords: { multi: 2 }, ace: true });
+
+const DESCANT = frame('descant', 'Descant', 'Ravi', 0x5ac8b0, { hull: 4, power: 1, keywords: { harmony: 1 } });
+const BELL = frame('bell', 'Bell', 'Osha', 0xd9c86a, { hull: 7, power: 1, cycle: 4, keywords: { mender: 1 } });
+const HIVE = frame('hive', 'Hive', 'Lio', 0x7a8ad0, { hull: 5, power: 1, cycle: 4, keywords: { hangar: true } });
+
+const CRESCENDO = ord('crescendo', 'Crescendo', 'Reduce every ally Cycle timer by 1.', 'ally', { overclockAllies: 1 });
+
+export const CHOIR_DECK: CardDef[] = [
+  unitCard(DESCANT, 'Harmony 1: +1 Power for each Drone on your side.'),
+  unitCard(BELL, 'Mender 1: repairs every other ally by 1 when it acts.'),
+  unitCard(HIVE, 'Hangar: launches a Drone when it acts (up to 2).'),
+  SLUG,
+  SLUG,
+  CRESCENDO,
+  CRESCENDO,
+  OVERCLOCK,
+  PAINT,
+  PAINT,
+  JAMMER,
+  WELD,
+  ACID,
+];
+
 // ---- Pilots and the Cradle ----
 
 export interface PilotInfo {
+  house: string;
   ace: UnitDef;
   deck: CardDef[];
   blurb: string;
@@ -330,6 +387,39 @@ export interface PilotInfo {
 
 export const PILOTS: PilotInfo[] = [
   {
+    house: 'Rustwrights',
+    ace: MAKO,
+    deck: RUSTWRIGHT_DECK,
+    blurb: 'Teenage scrapper raised in a crashed hull. Grit 1: gains Power every time she survives damage.',
+    form: { absorb: 1 },
+    formText: 'Absorb: gains 1 Power and repairs 3 whenever one of your units falls.',
+  },
+  {
+    house: 'Rustwrights',
+    ace: BRAM,
+    deck: RUSTWRIGHT_DECK,
+    blurb: 'The only pilot to climb halfway and turn back. Scrapper 1: makes Scrap when he attacks.',
+    form: { secondWind: true },
+    formText: 'Second Wind: returns at half Hull the first time he falls, unless he has Heat.',
+  },
+  {
+    house: 'The Choir',
+    ace: IONE,
+    deck: CHOIR_DECK,
+    blurb: 'A conductor. Launches a Drone when she acts (up to 2) and gains Power for each one.',
+    form: { choirShield: true },
+    formText: 'Choir Shield: while she has a Drone, it takes her damage for her.',
+  },
+  {
+    house: 'The Choir',
+    ace: TWINS,
+    deck: CHOIR_DECK,
+    blurb: 'Twins in two half-mechs that fight as one. Attacks twice each action.',
+    form: { split: true },
+    formText: 'Split: when destroyed, breaks into Pip and Pop at half Hull each.',
+  },
+  {
+    house: 'Emberlance',
     ace: KESTREL,
     deck: EMBERLANCE_DECK,
     blurb: 'Undefeated arena ace. Hits harder with every attack until she overheats.',
@@ -337,6 +427,7 @@ export const PILOTS: PilotInfo[] = [
     formText: 'Riposte 2: a unit that hits her for less than her Power takes 2.',
   },
   {
+    house: 'Emberlance',
     ace: FALK,
     deck: EMBERLANCE_DECK,
     blurb: 'Dockborn deserter who came down the Spire. Barrage, and gains 2 Heat per attack.',
