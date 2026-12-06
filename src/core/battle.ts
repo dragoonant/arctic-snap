@@ -261,7 +261,7 @@ export class Battle {
       return;
     }
     const vent = unit.heat;
-    const hitList = this.neighbours(unit);
+    const hitList = unit.def.keywords?.purge ? this.allUnits(other(unit.side)) : this.neighbours(unit);
     unit.heat = 0;
     unit.timer += unit.def.cycle;
     this.emit('overheat', `${unit.def.name} overheats and vents ${vent}.`, [unit.uid], 'OVERHEAT');
@@ -290,8 +290,14 @@ export class Battle {
     for (const t of targets) {
       if (!this.alive(t)) continue;
       const retaliate = t.def.keywords?.retaliate ?? 0;
+      const riposte = t.def.keywords?.riposte ?? 0;
+      const careless = dmg < t.def.power + t.heat;
       this.hit(t, dmg);
       if (retaliate > 0 && this.alive(unit)) this.damage(unit, retaliate, false);
+      if (riposte > 0 && careless && this.alive(t) && this.alive(unit)) {
+        this.emit('info', `${t.def.name} ripostes.`, [t.uid], 'RIPOSTE');
+        this.damage(unit, riposte, false);
+      }
     }
     if (this.alive(unit) && unit.def.heatPerAttack > 0) this.addHeat(unit, unit.def.heatPerAttack);
   }

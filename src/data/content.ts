@@ -1,4 +1,4 @@
-import { CardDef, Encounter, OrdnanceCard, UnitCard, UnitDef } from '../core/types';
+import { CardDef, Encounter, Keywords, OrdnanceCard, UnitCard, UnitDef } from '../core/types';
 import type { Mod, Stop } from '../core/run';
 
 // ---- Emberlance: duelists who build heat for big hits ----
@@ -14,6 +14,20 @@ export const KESTREL: UnitDef = {
   heatPerAttack: 1,
   ace: true,
   color: 0xe8553a,
+};
+
+export const FALK: UnitDef = {
+  id: 'homesick',
+  name: 'Homesick',
+  pilot: 'Falk',
+  hull: 12,
+  power: 2,
+  cycle: 4,
+  heatCap: 5,
+  heatPerAttack: 2,
+  keywords: { barrage: true },
+  ace: true,
+  color: 0x4f8fd9,
 };
 
 const FLINT: UnitDef = {
@@ -222,6 +236,7 @@ const WEIGH_STATION: Encounter = {
 
 export const TITHE_TOLL: Encounter = {
   name: 'The Toll Road',
+  victory: 'THE ROAD IS OPEN',
   waves: [
     { units: [RAIDER, DRONE, DRONE], delay: 0 },
     { units: [RAIDER, GUNNER, DRONE], delay: 6 },
@@ -301,3 +316,56 @@ export const MODS: Mod[] = [
   { id: 'plates', name: 'Reactive Plates', text: '+1 Plating.', apply: (u) => addKeyword(u, 'plating', 1) },
   { id: 'spite', name: 'Spite Rig', text: '+1 Retaliate.', apply: (u) => addKeyword(u, 'retaliate', 1) },
 ];
+
+// ---- Pilots and the Cradle ----
+
+export interface PilotInfo {
+  ace: UnitDef;
+  deck: CardDef[];
+  blurb: string;
+  /** The rule this pilot gains as the Watch-holder. */
+  form: Keywords;
+  formText: string;
+}
+
+export const PILOTS: PilotInfo[] = [
+  {
+    ace: KESTREL,
+    deck: EMBERLANCE_DECK,
+    blurb: 'Undefeated arena ace. Hits harder with every attack until she overheats.',
+    form: { riposte: 2 },
+    formText: 'Riposte 2: a unit that hits her for less than her Power takes 2.',
+  },
+  {
+    ace: FALK,
+    deck: EMBERLANCE_DECK,
+    blurb: 'Dockborn deserter who came down the Spire. Barrage, and gains 2 Heat per attack.',
+    form: { purge: true },
+    formText: 'Purge: when he overheats, the vent hits your whole squad.',
+  },
+];
+
+export const WATCH_ZERO: UnitDef = {
+  id: 'watch-zero',
+  name: 'Watch Zero',
+  pilot: 'the Founder',
+  hull: 22,
+  power: 4,
+  cycle: 4,
+  heatCap: 6,
+  heatPerAttack: 0,
+  keywords: { plating: 3, sweep: true },
+  boss: true,
+  color: 0xc9d3dd,
+};
+
+export const SENTINEL: UnitDef = {
+  id: 'cradle-sentinel',
+  name: 'Cradle Sentinel',
+  hull: 5,
+  power: 2,
+  cycle: 3,
+  heatCap: 3,
+  heatPerAttack: 0,
+  color: 0x8fa3b8,
+};

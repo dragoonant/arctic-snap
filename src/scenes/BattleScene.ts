@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { Battle } from '../core/battle';
 import { BattleEvent, CardDef, LANES, Lanes, SLOTS, Side, Unit } from '../core/types';
 import { Run } from '../core/run';
+import { recordVictory } from '../core/watch';
+import { WATCH_ZERO } from '../data/content';
+import { loadSave, storeSave } from '../storage';
 
 const W = 1280;
 const CARD_W = 128;
@@ -20,7 +23,7 @@ export class BattleScene extends Phaser.Scene {
   private run!: Run;
   private battle!: Battle;
   private title = '';
-  private bossFight = false;
+  private victory = 'FIELD CLEAR';
   private layer!: Phaser.GameObjects.Container;
   private fx!: Phaser.GameObjects.Container;
   private infoText!: Phaser.GameObjects.Text;
@@ -40,6 +43,7 @@ export class BattleScene extends Phaser.Scene {
     this.fx = this.add.container(0, 0);
     this.logText = this.label(W / 2, 62, '', 16, '#c9d3dd').setOrigin(0.5);
     this.infoText = this.label(W / 2, 508, '', 15, '#f0d9a0').setOrigin(0.5);
+    this.infoText.setWordWrapWidth(1180).setAlign('center');
     this.newBattle();
   }
 
@@ -51,13 +55,13 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.title = stop.encounter.name;
-    this.bossFight = stop.boss === true;
+    this.victory = stop.encounter.victory ?? 'FIELD CLEAR';
     this.battle = this.run.startBattle();
     if (import.meta.env.DEV) (window as unknown as { battle: Battle }).battle = this.battle;
     this.selCard = null;
     this.selUnit = null;
     this.busy = false;
-    this.logText.setText(`${this.title}: the Tithe wants its toll.`);
+    this.logText.setText(stop.encounter.intro ?? `${this.title}: the Tithe wants its toll.`);
     this.setInfo();
     this.render();
   }
@@ -115,6 +119,8 @@ export class BattleScene extends Phaser.Scene {
     if (kw.snipe) parts.push('Snipe: hits the rear');
     if (kw.barrage) parts.push('Barrage: hits the whole lane');
     if (kw.sweep) parts.push('Sweep: hits both fronts');
+    if (kw.riposte) parts.push(`Riposte ${kw.riposte}: attackers that hit for less than its Power take ${kw.riposte}`);
+    if (kw.purge) parts.push('Purge: its overheat vents onto your whole squad');
     if (u.lockOn) parts.push('Locked on: next hit doubled');
     if (u.corrode) parts.push(`Corrode ${u.corrode}`);
     if (u.def.mods?.length) parts.push(`Mods: ${u.def.mods.join(', ')}`);
@@ -186,6 +192,8 @@ export class BattleScene extends Phaser.Scene {
     if (kw.snipe) tags.push('SNIPE');
     if (kw.barrage) tags.push('BARRAGE');
     if (kw.sweep) tags.push('SWEEP');
+    if (kw.riposte) tags.push(`RIPOSTE ${kw.riposte}`);
+    if (kw.purge) tags.push('PURGE');
     if (u.lockOn) tags.push('LOCKED');
     if (u.corrode) tags.push(`CORR ${u.corrode}`);
     if (tags.length) {
@@ -288,17 +296,22 @@ export class BattleScene extends Phaser.Scene {
   private drawResult(): void {
     const won = this.battle.state.result === 'won';
     const shade = this.put(this.add.rectangle(W / 2, 284, W, 420, 0x000000, 0.72));
-    const head = !won ? 'ACE DOWN' : this.bossFight ? 'THE ROAD IS OPEN' : 'FIELD CLEAR';
+    const head = won ? this.victory : 'ACE DOWN';
     this.put(this.label(W / 2, 250, head, 54, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
     const lost = this.battle.lostWingmates.length;
     const sub = !won
-      ? 'Last Word falls.'
+      ? `${this.run.ace.name} falls.`
       : lost > 0
         ? `${lost} wingmate${lost > 1 ? 's' : ''} ejected and will be injured next fight.`
         : 'Everyone made it through.';
     this.put(this.label(W / 2, 312, `${sub}  Click to continue.`, 20, '#ffffff').setOrigin(0.5));
     this.onClick(shade, () => {
       this.run.finishBattle(this.battle);
+      if (this.run.status === 'won') {
+        const { save, relieved } = recordVictory(loadSave(), this.run, WATCH_ZERO);
+        storeSave(save);
+        this.registry.set('relieved', relieved);
+      }
       this.scene.start('run');
     });
   }

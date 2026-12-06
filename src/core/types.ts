@@ -11,6 +11,10 @@ export interface Keywords {
   snipe?: boolean;
   /** Attacks hit the front enemy of both lanes. */
   sweep?: boolean;
+  /** A unit that attacks this one for less than its current Power takes this much damage. */
+  riposte?: number;
+  /** Overheating vents onto every opposing unit instead of onto neighbours. */
+  purge?: boolean;
 }
 
 export interface UnitDef {
@@ -86,6 +90,10 @@ export interface Wave {
 
 export interface Encounter {
   name: string;
+  /** Line shown when the fight starts. */
+  intro?: string;
+  /** Headline shown when the fight is won. */
+  victory?: string;
   waves: Wave[];
 }
 

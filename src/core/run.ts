@@ -5,7 +5,7 @@ import { CardDef, Encounter, UnitCard, UnitDef } from './types';
 export type NodeKind = 'holdfast' | 'salvage' | 'workshop';
 
 export type Stop =
-  | { kind: 'fight'; encounter: Encounter; boss?: boolean }
+  | { kind: 'fight'; encounter: Encounter; boss?: boolean; cradle?: boolean }
   | { kind: 'choice'; options: NodeKind[] };
 
 export interface Mod {

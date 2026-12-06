@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { Mod, NodeKind, Offer, Run, Stop } from '../core/run';
 import { CardDef, UnitDef } from '../core/types';
-import { EMBERLANCE_DECK, KESTREL, MODS, ORDNANCE_POOL, RECRUITS, WASTES } from '../data/content';
+import { buildCradle, holderName, perkHull } from '../core/watch';
+import { MODS, ORDNANCE_POOL, PILOTS, PilotInfo, RECRUITS, SENTINEL, WASTES, WATCH_ZERO } from '../data/content';
+import { loadSave } from '../storage';
 
 const W = 1280;
 const FONT = 'Trebuchet MS, Verdana, sans-serif';
@@ -18,15 +20,19 @@ const NODE_INFO: Record<NodeKind, { name: string; text: string; color: number }>
   workshop: { name: 'Workshop', text: 'A quiet bay and a cutting torch. Scrap one card from your deck.', color: 0x4a4a6b },
 };
 
-export function newRun(): Run {
-  return new Run(
-    { ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS },
-    Math.floor(Math.random() * 2 ** 31),
-  );
+const FORMS = Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form]));
+
+/** Starts a climb: the Wastes, then the Cradle and whoever holds it. */
+export function newRun(pilot: PilotInfo): Run {
+  const save = loadSave();
+  const cradle = buildCradle(save.watch, { zero: WATCH_ZERO, sentinel: SENTINEL, forms: FORMS });
+  const ace = { ...pilot.ace, hull: pilot.ace.hull + perkHull(save) };
+  const stops: Stop[] = [...WASTES, { kind: 'choice', options: [] }, { kind: 'fight', encounter: cradle, boss: true, cradle: true }];
+  return new Run({ ace, deck: pilot.deck, stops, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, Math.floor(Math.random() * 2 ** 31));
 }
 
 export class RunScene extends Phaser.Scene {
-  private run!: Run;
+  private run?: Run;
   private layer!: Phaser.GameObjects.Container;
   private infoText!: Phaser.GameObjects.Text;
   private mode: Mode = { type: 'map' };
@@ -37,9 +43,8 @@ export class RunScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(0x151a21);
-    if (!this.registry.get('run')) this.registry.set('run', newRun());
-    this.run = this.registry.get('run') as Run;
-    if (import.meta.env.DEV) (window as unknown as { run: Run }).run = this.run;
+    this.run = this.registry.get('run') as Run | undefined;
+    if (import.meta.env.DEV) (window as unknown as { run?: Run }).run = this.run;
     this.mode = { type: 'map' };
     this.layer = this.add.container(0, 0);
     this.infoText = this.label(W / 2, 462, '', 15, '#f0d9a0').setOrigin(0.5);
@@ -98,6 +103,8 @@ export class RunScene extends Phaser.Scene {
       kw.snipe ? 'Snipe' : '',
       kw.barrage ? 'Barrage' : '',
       kw.sweep ? 'Sweep' : '',
+      kw.riposte ? `Riposte ${kw.riposte}` : '',
+      kw.purge ? 'Purge' : '',
     ].filter(Boolean);
     return `♥ ${u.hull}  ⚔ ${u.power}  ⏱ ${u.cycle}  Heat cap ${u.heatCap}${tags.length ? `\n${tags.join(', ')}` : ''}`;
   }
@@ -108,12 +115,15 @@ export class RunScene extends Phaser.Scene {
     this.layer.removeAll(true);
     this.infoText.setText('');
     this.put(this.label(24, 16, 'THE LONG WATCH', 20, '#ffe27a', true));
-    this.put(this.label(W / 2, 28, 'The Wastes', 20, '#ffffff', true).setOrigin(0.5));
     this.put(this.label(W - 24, 16, 'House Emberlance', 16, '#9fb0c0').setOrigin(1, 0));
-    this.drawTrack();
-    this.drawSquad();
+    if (!this.run) return this.drawPilots();
+    const stop = this.run.current();
+    const atCradle = this.run.status === 'won' || (stop?.kind === 'fight' && stop.cradle);
+    this.put(this.label(W / 2, 28, atCradle ? 'The Cradle' : 'The Wastes', 20, '#ffffff', true).setOrigin(0.5));
+    this.drawTrack(this.run);
+    this.drawSquad(this.run);
 
-    if (this.run.status !== 'active') return this.drawEnd();
+    if (this.run.status !== 'active') return this.drawEnd(this.run);
     if (this.mode.type === 'offer') return this.drawOffers(this.mode.kind, this.mode.offers);
     if (this.mode.type === 'mod') return this.drawPrompt(`Choose a mech below for ${this.mode.mod.name} (${this.mode.mod.text})`);
     if (this.mode.type === 'scrap') {
@@ -121,19 +131,49 @@ export class RunScene extends Phaser.Scene {
       this.button(W / 2, 400, 220, 'Leave it', 0x39485a, () => this.finishNode());
       return;
     }
-    this.drawStop(this.run.current()!);
+    this.drawStop(stop!);
   }
 
-  private drawTrack(): void {
-    const stops = this.run.stops;
-    const x0 = 250;
+  private drawPilots(): void {
+    const save = loadSave();
+    const holder = save.watch?.ace;
+    this.put(this.label(W / 2, 28, 'Choose your pilot', 20, '#ffffff', true).setOrigin(0.5));
+    const held = holder
+      ? `${holder.pilot} holds the Watch in ${holder.name}. Someone has to climb up and relieve them.`
+      : 'Watch Zero, the Founder, has held the Watch since the fall. Someone has to climb up and relieve them.';
+    this.put(this.label(W / 2, 110, held, 18, '#f0d9a0').setOrigin(0.5));
+
+    PILOTS.forEach((pilot, i) => {
+      const x = W / 2 + (i - (PILOTS.length - 1) / 2) * 340;
+      const away = holder?.id === pilot.ace.id;
+      const body = away
+        ? 'Holding the Watch.\nCannot fly until relieved.'
+        : `${pilot.blurb}\n\n${this.unitLine(pilot.ace)}`;
+      this.panel(x, `${pilot.ace.pilot}`, away ? 'IN THE CRADLE' : `PILOT OF ${pilot.ace.name.toUpperCase()}`, body, away ? 0x2b3138 : 0x5a2f2a, () => {
+        if (away) return;
+        this.registry.set('run', newRun(pilot));
+        this.scene.restart();
+      });
+      this.put(this.label(x, 420, `If they win: ${pilot.formText}`, 12, '#9fb0c0').setOrigin(0.5).setWordWrapWidth(300).setAlign('center'));
+    });
+
+    if (save.reliefs.length > 0) {
+      const perk = perkHull(save);
+      this.put(this.label(W / 2, 520, `Relieved and home at the holdfast: ${save.reliefs.join(', ')}`, 16, '#c9d3dd').setOrigin(0.5));
+      this.put(this.label(W / 2, 548, `Their thanks: every ace starts with +${perk} Hull.`, 14, '#7ff0ff').setOrigin(0.5));
+    }
+  }
+
+  private drawTrack(run: Run): void {
+    const stops = run.stops;
+    const x0 = 130;
     const dx = (W - 2 * x0) / (stops.length - 1);
     const y = 110;
     this.put(this.add.rectangle(W / 2, y, W - 2 * x0, 4, 0x2c3743));
     stops.forEach((stop, i) => {
       const x = x0 + i * dx;
-      const done = i < this.run.index || this.run.status === 'won';
-      const here = i === this.run.index && this.run.status === 'active';
+      const done = i < run.index || run.status === 'won';
+      const here = i === run.index && run.status === 'active';
       const boss = stop.kind === 'fight' && stop.boss;
       const color = here ? 0xffb02e : done ? 0x2f6b4a : stop.kind === 'fight' ? 0x6b2f33 : 0x39485a;
       const c = this.put(this.add.circle(x, y, boss ? 24 : 18, color));
@@ -153,7 +193,8 @@ export class RunScene extends Phaser.Scene {
     if (stop.kind === 'fight') {
       const foes = [...new Set(stop.encounter.waves.flatMap((w) => w.units.map((u) => u.name)))].join(', ');
       const body = `${stop.encounter.waves.length} waves: ${foes}.`;
-      this.panel(W / 2, stop.encounter.name, stop.boss ? 'BOSS FIGHT' : 'FIGHT', `${body}\n\nClick to launch.`, stop.boss ? 0x6b2f33 : 0x4a3035, () =>
+      const tag = stop.cradle ? `HELD BY ${holderName(loadSave(), WATCH_ZERO).toUpperCase()}` : stop.boss ? 'BOSS FIGHT' : 'FIGHT';
+      this.panel(W / 2, stop.encounter.name, tag, `${body}\n\nClick to launch.`, stop.boss ? 0x6b2f33 : 0x4a3035, () =>
         this.scene.start('battle'),
       );
       return;
@@ -180,38 +221,40 @@ export class RunScene extends Phaser.Scene {
       const card = offer.card;
       const body = card.kind === 'unit' ? `Pilot: ${card.unit.pilot}\n${this.unitLine(card.unit)}\n${card.text}` : card.text;
       this.panel(x, card.name, card.kind === 'unit' ? 'WINGMATE' : 'ORDNANCE', body, card.kind === 'unit' ? 0x2a4152 : 0x3b3550, () => {
-        this.run.addCard(card);
+        this.run?.addCard(card);
         this.finishNode();
       });
     });
     this.button(W / 2, 432, 180, 'Skip', 0x39485a, () => this.finishNode());
   }
 
-  private drawEnd(): void {
-    const won = this.run.status === 'won';
-    this.put(this.label(W / 2, 240, won ? 'THE WASTES ARE BEHIND YOU' : 'THE CLIMB ENDS HERE', 44, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
+  private drawEnd(run: Run): void {
+    const won = run.status === 'won';
+    const pilot = run.ace.pilot;
+    this.put(this.label(W / 2, 220, won ? `${pilot?.toUpperCase()} TAKES THE WATCH` : 'THE CLIMB ENDS HERE', 44, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
+    const relieved = this.registry.get('relieved') as string | undefined;
     const sub = won
-      ? 'The Tithe Collector is scrap. Above the clouds, the Vigil is waiting. (Later bands are not built yet.)'
-      : 'Last Word is down on the road. Another pilot will have to make the climb.';
-    this.put(this.label(W / 2, 300, sub, 18, '#ffffff').setOrigin(0.5));
-    this.button(W / 2, 380, 220, 'New run', 0x2f6b4a, () => {
-      this.registry.set('run', newRun());
+      ? `${relieved ?? 'The last holder'} is relieved and goes home. ${pilot} sits in the Cradle and holds the fleet back.\nNext climb, ${pilot} and this squad will be waiting at the top.`
+      : `${run.ace.name} is down. Another pilot will have to make the climb.`;
+    this.put(this.label(W / 2, 300, sub, 18, '#ffffff').setOrigin(0.5).setAlign('center'));
+    this.button(W / 2, 390, 220, 'New run', 0x2f6b4a, () => {
+      this.registry.remove('run');
       this.scene.restart();
     });
   }
 
-  private drawSquad(): void {
+  private drawSquad(run: Run): void {
     const picking = this.mode.type === 'mod';
     const scrapping = this.mode.type === 'scrap';
-    this.put(this.label(24, 480, `Squad and deck (${this.run.deck.length} cards)`, 14, '#9fb0c0', true));
+    this.put(this.label(24, 480, `Squad and deck (${run.deck.length} cards)`, 14, '#9fb0c0', true));
 
     const w = 168;
     const h = 62;
     const gap = 8;
     const perRow = 7;
     const tiles: { card?: CardDef; unit?: UnitDef; index: number }[] = [
-      { unit: this.run.ace, index: -1 },
-      ...this.run.deck.map((card, index) => ({ card, unit: card.kind === 'unit' ? card.unit : undefined, index })),
+      { unit: run.ace, index: -1 },
+      ...run.deck.map((card, index) => ({ card, unit: card.kind === 'unit' ? card.unit : undefined, index })),
     ];
     tiles.forEach((tile, i) => {
       const x = 24 + w / 2 + (i % perRow) * (w + gap);
@@ -251,22 +294,22 @@ export class RunScene extends Phaser.Scene {
 
   private enterNode(kind: NodeKind): void {
     if (kind === 'workshop') this.mode = { type: 'scrap' };
-    else this.mode = { type: 'offer', kind, offers: this.run.makeOffers(kind) };
+    else this.mode = { type: 'offer', kind, offers: this.run?.makeOffers(kind) ?? [] };
     this.render();
   }
 
   private clickTile(index: number): void {
     if (this.mode.type === 'mod') {
-      if (this.run.applyMod(this.mode.mod, index === -1 ? 'ace' : index)) this.finishNode();
+      if (this.run?.applyMod(this.mode.mod, index === -1 ? 'ace' : index)) this.finishNode();
       return;
     }
     if (this.mode.type === 'scrap' && index >= 0) {
-      if (this.run.removeCard(index)) this.finishNode();
+      if (this.run?.removeCard(index)) this.finishNode();
     }
   }
 
   private finishNode(): void {
-    this.run.advance();
+    this.run?.advance();
     this.mode = { type: 'map' };
     this.render();
   }

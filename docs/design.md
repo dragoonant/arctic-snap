@@ -69,16 +69,27 @@ holdfast (recruit), salvage (mods), workshop (upgrade or remove cards), event.
 
 ## Built so far
 
-A full run through the Wastes with House Emberlance: three fights, a stop
-between each, then the Tithe Collector.
+A climb with House Emberlance: three Wastes fights with a stop between each,
+the Tithe Collector, one more stop, then the Cradle. The middle three bands are
+not built, so the climb goes straight from the Wastes to the Cradle for now.
 
+- Pilots: Kestrel (Last Word) and Falk (Homesick), sharing the Emberlance deck.
 - Holdfast: recruit one of three wingmates.
 - Salvage: take a mod (bolted onto one mech) or a piece of ordnance.
 - Workshop: scrap one card.
 - A wingmate destroyed in a won fight deploys at half Hull in the next one.
+- The Watch: winning saves the ace and the two strongest wingmates, mods
+  included. They are the next climb's Cradle boss (+12 Hull, plus the pilot's
+  Watch-form; escorts get +3 Hull). The first boss is Watch Zero.
+- The pilot holding the Watch cannot be picked until someone relieves them.
+- Each relief gives every future ace +1 Hull, up to +5.
+- Built Watch-forms: Kestrel has Riposte 2 (a unit that hits her for less than
+  her Power takes 2); Falk has Purge (his overheat vents onto your whole squad).
+- The save lives in the browser's local storage.
 
-Not built yet: the other three bands, the other houses, events, the Watch
-snapshot boss, and real art.
+Not built yet: the Cloud layer, Dead Docks and Orbit; the Rustwrights and the
+Choir; events; real art. Difficulty has only been checked with a simple bot.
 
 Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
-content in `src/data/content.ts`, screens in `src/scenes/`.
+Watch rules in `src/core/watch.ts`, content in `src/data/content.ts`, screens
+in `src/scenes/`.
