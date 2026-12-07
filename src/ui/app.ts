@@ -29,6 +29,7 @@ export const nav = {
   fight: (_resumed: boolean): void => {},
   end: (): void => {},
   howto: (): void => {},
+  intro: (_then: 'pilots' | 'title'): void => {},
 };
 
 let current: Screen | null = null;

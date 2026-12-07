@@ -56,6 +56,8 @@ const seed = () => {
   // A fixed seed keeps the climb, and so the bot's fight, the same every run.
   let s = 4242;
   Math.random = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  // The opening scene has its own check below; everywhere else it counts as already seen.
+  try { localStorage.setItem('long-watch-intro', '1'); } catch { /* storage blocked */ }
 };
 
 const errors = [];
@@ -499,6 +501,36 @@ async function main() {
       } else {
         await page.getByRole('button', { name: 'Skip' }).click();
       }
+    }
+
+    // ---------- the opening scene: plays before a first climb, can be skipped and replayed ----------
+    {
+      const op = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+      await op.page.evaluate(() => localStorage.removeItem('long-watch-intro'));
+      await op.page.getByRole('button', { name: 'New climb' }).click();
+      await op.page.waitForSelector('.screen.intro .i-shot.on');
+      check((await op.page.locator('.i-caption p').count()) > 0, 'the opening shows its narration as text');
+      await op.page.waitForTimeout(1800);
+      await shot(op.page, '00-intro-first');
+      for (let i = 0; i < 5; i++) await op.page.keyboard.press('Space');
+      await op.page.waitForTimeout(1800);
+      await shot(op.page, '00-intro-last');
+      await op.page.keyboard.press('Space');
+      await op.page.getByRole('button', { name: 'Choose your pilot' }).click();
+      await op.page.waitForSelector('.pilotcard');
+      check(await op.page.evaluate(() => localStorage.getItem('long-watch-intro') === '1'), 'the opening is remembered as seen');
+      await op.page.getByRole('button', { name: /Back/ }).first().click();
+      await op.page.waitForSelector('.screen.title');
+      await op.page.getByRole('button', { name: 'New climb' }).click();
+      await op.page.waitForSelector('.pilotcard');
+      check((await op.page.locator('.screen.intro').count()) === 0, 'a second New climb goes straight to the pilots');
+      await op.page.getByRole('button', { name: /Back/ }).first().click();
+      await op.page.getByRole('button', { name: 'Watch the opening' }).click();
+      await op.page.waitForSelector('.screen.intro');
+      await op.page.getByRole('button', { name: 'Skip the opening' }).click();
+      await op.page.waitForSelector('.screen.title');
+      check(true, 'the opening replays from the title and Skip returns there');
+      await op.ctx.close();
     }
 
     // ---------- a lost climb: the run-end screen ----------

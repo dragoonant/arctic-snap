@@ -1,0 +1,35 @@
+/* The opening scene: full-bleed pictures with a slow camera move, narration lines along the bottom. */
+.screen.intro{position:fixed;inset:0;background:#0b0907;overflow:hidden;cursor:pointer;color:#f3ead6}
+.i-stage,.i-shade{position:absolute;inset:0}
+.i-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s ease;will-change:transform,opacity;animation:var(--secs,12s) linear both}
+.i-shot.on{opacity:1}
+.i-shot.move-rise{animation-name:i-rise}
+.i-shot.move-out{animation-name:i-out}
+.i-shot.move-in{animation-name:i-in}
+.i-shot.move-left{animation-name:i-left}
+.i-shot.move-fall{animation-name:i-fall}
+@keyframes i-rise{from{transform:scale(1.14) translateY(-5%)}to{transform:scale(1.14) translateY(5%)}}
+@keyframes i-out{from{transform:scale(1.2)}to{transform:scale(1.02)}}
+@keyframes i-in{from{transform:scale(1.02)}to{transform:scale(1.18)}}
+@keyframes i-left{from{transform:scale(1.12) translateX(4%)}to{transform:scale(1.12) translateX(-4%)}}
+@keyframes i-fall{from{transform:scale(1.14) translateY(4%)}to{transform:scale(1.14) translateY(-4%)}}
+.i-shade{background:linear-gradient(180deg,rgba(11,9,7,.55) 0,rgba(11,9,7,0) 16%,rgba(11,9,7,0) 52%,rgba(11,9,7,.82) 82%,rgba(11,9,7,.95) 100%);pointer-events:none;transition:background .9s}
+.intro.ended .i-shade{background:rgba(11,9,7,.72)}
+.i-caption{position:absolute;left:50%;bottom:max(9vh,54px);transform:translateX(-50%);width:min(92vw,980px);text-align:center;pointer-events:none}
+.i-caption p{margin:0 0 .35em;font-family:var(--read);font-weight:600;font-size:clamp(16px,2.5vw,30px);line-height:1.3;text-shadow:0 2px 6px #000,0 0 18px rgba(0,0,0,.8);opacity:0;transform:translateY(8px);transition:opacity .8s ease,transform .8s ease}
+.i-caption p.on{opacity:1;transform:none}
+.i-pips{position:absolute;left:50%;bottom:max(3.2vh,20px);transform:translateX(-50%);display:flex;gap:8px}
+.i-pips i{width:26px;height:4px;background:rgba(243,234,214,.28);border-radius:2px;transition:background .5s}
+.i-pips i.on{background:#e2b21f}
+.i-hint{position:absolute;left:max(2vw,14px);bottom:max(2.6vh,16px);font-family:var(--read);font-size:13px;font-weight:600;opacity:.6}
+.i-skip{position:absolute;right:max(2vw,14px);top:max(2.4vh,14px);cursor:default}
+.intro.ended .i-skip,.intro.ended .i-hint,.intro.ended .i-pips{display:none}
+.i-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,28px);text-align:center;cursor:default;animation:i-card 1.2s ease both}
+.i-card[hidden]{display:none}
+.i-card h1{margin:0;font-size:clamp(40px,9vw,120px);line-height:1;letter-spacing:.06em;color:#f3ead6;text-shadow:0 4px 0 #15110e,0 0 40px rgba(0,0,0,.7)}
+.i-kicker{font-family:var(--read);font-weight:800;letter-spacing:.3em;text-transform:uppercase;font-size:clamp(12px,1.6vw,18px);color:#e2b21f}
+@keyframes i-card{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (max-width:700px){.i-hint{display:none}.i-caption{bottom:max(8vh,46px)}}
+.reduce .i-shot{animation:none;transition:none}
+.reduce .i-caption p{transition:none;transform:none}
+.reduce .i-card{animation:none}

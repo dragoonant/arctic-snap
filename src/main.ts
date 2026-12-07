@@ -18,6 +18,7 @@ import { mapScreen } from './ui/screens/map';
 import { fightScreen } from './ui/screens/fight';
 import { endScreen } from './ui/screens/end';
 import { howtoScreen } from './ui/screens/howto';
+import { introScreen } from './ui/screens/intro';
 
 // KB rule 24 fallback for browsers that ignore the CSS: no text selection or context menu outside form fields.
 const typing = (target: EventTarget | null): boolean =>
@@ -67,6 +68,7 @@ nav.map = () => {
 nav.fight = (resumed) => (playMusic(stopMusic(stop())), void show(fightScreen(resumed)));
 nav.end = () => (endMusic(), void show(endScreen()));
 nav.howto = () => void show(howtoScreen());
+nav.intro = (then) => (playMusic('intro', false), void show(introScreen(then)));
 
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && closeTop()) ev.preventDefault();

@@ -126,6 +126,18 @@ export function playSfx(id: Sfx, gain = 1): void {
   void el.play().catch(() => undefined);
 }
 
+/** Plays one narration file at the effects level after a short delay; returns a function that stops it. */
+export function playVoice(url: string, delayMs = 0): () => void {
+  if (!unlocked || !url || sfxLevel() === 0) return () => undefined;
+  const el = new Audio(url);
+  el.volume = sfxLevel();
+  const t = window.setTimeout(() => void el.play().catch(() => undefined), delayMs);
+  return () => {
+    window.clearTimeout(t);
+    el.pause();
+  };
+}
+
 /** Fetches the sound files in the background so a later band's music or a rare effect is already cached. */
 function warm(): void {
   const urls = [...Object.values(TAKES).flat(), ...Object.values(MUSIC)].filter((u) => !u.startsWith('data:'));

@@ -13,6 +13,7 @@ import { spireMural } from '../mural';
 import { bandNames } from '../bands';
 import { CLIMB } from '../../data/content';
 import { problemLine } from './common';
+import { INTRO_KEY, introSeen } from './intro';
 
 const STRIPES = ['#e2b21f', '#2fa79a', '#c8402c', '#9c4b2b', '#15110e'];
 
@@ -92,17 +93,19 @@ export function titleScreen(): Screen {
     );
   }
 
+  // The opening plays once, before the first climb; the title can replay it.
+  const begin = (): void => (introSeen() ? nav.pilots() : nav.intro('pilots'));
   const newClimb = (): void => {
     if (saved.ok || !saved.missing) {
       openSlate({
         title: 'This replaces your saved climb',
         body: h('p', { text: 'Starting a new climb throws away the climb you saved. Your Watch roster stays.' }),
         buttons: [
-          { label: 'Start a new climb', color: 'var(--red)', onClick: () => nav.pilots() },
+          { label: 'Start a new climb', color: 'var(--red)', onClick: () => begin() },
           { label: 'Keep my saved climb' },
         ],
       });
-    } else nav.pilots();
+    } else begin();
   };
 
   const el = h(
@@ -134,7 +137,7 @@ export function titleScreen(): Screen {
           button('Settings', () => openSettings(), { cls: 'pale' }),
         ),
       ),
-      h('div', { class: 'credit' }, h('span', { text: `Relief no. ${save.reliefs.length + 1}` }), plate('pl', {}, h('span', { class: 'st', text: 'a game by evilgouki' }))),
+      h('div', { class: 'credit' }, button('Watch the opening', () => nav.intro('title'), { cls: 'small pale' }), plate('pl', {}, h('span', { class: 'st', text: 'a game by evilgouki' }))),
     ),
   );
   return { el };
@@ -186,6 +189,7 @@ function confirmDelete(): void {
           try {
             localStorage.removeItem(RUN_KEY);
             localStorage.removeItem(WATCH_KEY);
+            localStorage.removeItem(INTRO_KEY);
             localStorage.removeItem('the-long-watch/save-v1');
           } catch {
             // Nothing stored if storage is blocked.

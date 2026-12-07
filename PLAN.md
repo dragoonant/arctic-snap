@@ -21,6 +21,8 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | D13 | Pilots | Every pilot adds stat bonuses to their mech and has one named skill the player triggers on a cooldown; pilots stay with their own mech | owner, 2026-12-07 | question UI |
 | D14 | Own identity | Keep lanes and countdown timers; add one card type per house that no other house has (Rustwrights: Rigs bolted onto mechs; the Choir: Hymns that stay in effect for several turns; Emberlance: Stances that change how a mech fights), plus D13. One card per turn stays | owner, 2026-12-07 | question UI |
 | D15 | Difficulty | Not tuned until the mechanic changes are in | owner, 2026-12-07 | "Leave difficulty for now since you're making mechanic changes. We'll balance after those are completed" |
+| D16 | Balance target | A simple bot wins about 1 climb in 10 with every pilot (6% to 16%), deaths spread over the climb, the Wastes teach rather than wall | default, 2026-12-07 | the option recommended when asked; the owner said "Go ahead with the balance pass" without naming a number, so this can be changed |
+| D17 | Introduction scene | A directed opening scene that sets the stage, shown before the first climb and replayable from the title | owner, 2026-12-07 | "direct a introduction scene that sets the stage for the game" |
 | D8 | Save key | `long-watch-save` (run in progress), `long-watch-watch` (who holds the Watch); the current key `the-long-watch/save-v1` is migrated in M1 | default | rule 22: every Pages game shares one origin |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -71,6 +73,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | done: 21 pilots, each a stat bonus and a cooldown skill; the Watch-holder boss uses its skill | 2026-12-07 |
 | M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | done: 6 Rigs, 5 Hymns, 6 Stances; decks reworked; salvage offers generic plus own house | 2026-12-07 |
 | M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | next, when the owner says so. Bot wins of 40 after M7: Mako 30, Old Bram 28, Pip and Pop 20, Ione 7, Falk 4, Kestrel 3; Emberlance dies at the Toll Road | |
+| M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | in progress | |
 | M9 | URL and KB | Pages live (needs the repo public and a merge to `main`); `the-long-watch.md` and gotchas in tabletop-kb | | |
 
 
