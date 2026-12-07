@@ -1,6 +1,6 @@
 # Presentation concept (rule 21 worksheet)
 
-Draft, awaiting the owner's yes (`PLAN.md` Q2). A template supplies the structure, never the skin.
+Approved by the owner on 2026-12-07 after a three-way audition (`docs/audition/`); the reference mock-up is `docs/audition/a-duty-board/`. A template supplies the structure, never the skin.
 
 ## 1. One-line concept
 **Holdfast duty board.** The whole game is the hangar wall of a patched-up holdfast: a hand-painted duty roster that lists who holds the Watch and who has been relieved, with mech cards as stencilled steel plates hung on rails and the climb drawn as a chalk line up the Spire.
@@ -22,7 +22,7 @@ Draft, awaiting the owner's yes (`PLAN.md` Q2). A template supplies the structur
 | Title screen | The duty roster: the current Watch-holder at the top, every relieved pilot below with the date |
 | HUD | Lamp rows for Heat, a stencilled numeral for the Cycle timer, a supply hoist for Resupply |
 | Event feed / log | A drawer: the watch log, written as dated log lines |
-| Unit cards | Mech plate with the pilot's ink portrait clipped to a corner |
+| Unit cards | Mech plate with the pilot's portrait (Korean webcomic style, D9) clipped to a corner |
 | Prompts and modals | Chalkboard slates |
 | Transitions | A hangar shutter rolling down and up |
 | Music and voice | Not decided (M4) |
@@ -33,4 +33,4 @@ Rule 30 layout, rule 31 drag, rule 32 inspect in place, rule 33 card grids with 
 
 ## 5. Checks before the first playable ships
 - [ ] Title, pilot select and a mid-fight screenshot beside Magitek Wars' and Grand Sortie's; none could be mistaken for another.
-- [ ] Owner's yes recorded in `PLAN.md` with the date.
+- [x] Owner's yes recorded in `PLAN.md` with the date (2026-12-07).
