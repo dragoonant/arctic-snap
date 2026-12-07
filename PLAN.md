@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M1 done 2026-12-07 (engine contract, autosave and Continue). The game plays end to end with stand-in art; rules 28-35 are owed in M2, after the owner picks one of three looks.
+**Status:** M2 done 2026-12-07: duty-board screens on the real engine with all 42 mech pictures and six pilot portraits. Audio (M4) and the public URL (waiting on the repo being made public) are next.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -37,16 +37,16 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | 11 Privacy | Commits are authored as Claude; nothing names the owner |
 | 12, 20 Questions in the UI, never block | In use |
 | 19 KB entry each milestone | Owed: no `the-long-watch.md` in tabletop-kb yet |
-| 21 Own look and feel | Concept approved (A, duty board); screens owed in M2 |
+| 21 Own look and feel | Met: duty-board screens built from the approved mock-up |
 | 22 Save and Continue | Met: autosave after every action, Continue names what it reopens, bad saves say why; checked in a browser across a restart |
 | 24 No text selection on a long press | Met in CSS and listeners; no e2e gate yet |
-| 28 Fill the window | Owed: fixed 1280 x 720 canvas, letterboxed |
-| 29 No pixel-look interface | Met in principle (smooth text and shapes); needs bundled typefaces |
-| 30 Battle screen layout | Owed: hand is not between clickable piles; the log is one line, not a drawer |
-| 31 Drag to play | Owed: click to arm, click to target only |
-| 32 Inspect in place | Owed: unit details show in a text line |
-| 33 Card picks as cards with a confirm | Owed: rewards are panels with one click and no confirm; scrapping a card has no confirm |
-| 34 Log-driven effects | Partly: events drive floating numbers and a flash; no strikes, shatters or banners |
+| 28 Fill the window | Met in M2; checked by `npm run e2e` at five window sizes |
+| 29 No pixel-look interface | Met: bundled stencil and sans typefaces |
+| 30 Battle screen layout | Met in M2; checked by `npm run e2e` at five window sizes |
+| 31 Drag to play | Met in M2; checked by `npm run e2e` at five window sizes |
+| 32 Inspect in place | Met in M2; checked by `npm run e2e` at five window sizes |
+| 33 Card picks as cards with a confirm | Met in M2; checked by `npm run e2e` at five window sizes |
+| 34 Log-driven effects | Met in first form (strikes, numbers, blocked hits, vents, banners); owner has not judged the feel yet |
 | 3D 29 Own the genre | Met: original names and setting |
 | 3D 30 Balance claims need a sim | Met: `npm run sim` |
 | Engine contract (3D recipe step 3) | Met for fights and runs: plain-JSON state with the RNG inside, `Battle.fromState`, `Run.fromJSON`, `legalActions`, `whyNot`; sim checks invariants and a save round trip each climb |
@@ -59,7 +59,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | P0 | Prototype: fights, run, the Watch, three houses, four bands | Plays end to end locally | done | 2026-12-06 |
 | K0 | Kickoff against the KBs | `PLAN.md`, `STATUS.md`, `CLAUDE.md`, concept draft, KB submodule, rule 24 | done | 2026-12-06 |
 | M1 | Engine contract and saves | Plain-JSON state with the RNG inside it; `legalActions` and `whyNot`; autosave and Continue (rule 22); sim invariants and a save round trip | done | 2026-12-07 |
-| M2 | Screens rebuilt to rules 28-34 under the approved concept | Battle, map and reward screens pass the rule walk at 1280 x 720, 1920 x 1080, 2560 x 1080 and a phone both ways; how-to-play and keyword help | | |
+| M2 | Screens rebuilt to rules 28-34 under the approved concept | Battle, map and reward screens pass the rule walk at 1280 x 720, 1920 x 1080, 2560 x 1080 and a phone both ways; how-to-play and keyword help | done; still short: no tap-to-move for units (drag only), fight log not kept across a reload, victory screen not yet seen in a browser | 2026-12-07 |
 | M3 | Art | Style audition picked by the owner; every mech, pilot and card has a plate; contact sheets reviewed | | |
 | M4 | Audio | Music states, effects with several takes, `sounds.html`; "not verified by ear" until the owner listens | | |
 | M5 | On a URL, KB entry | Playable link; `the-long-watch.md` in tabletop-kb | | |

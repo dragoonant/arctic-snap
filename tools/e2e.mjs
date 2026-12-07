@@ -1,0 +1,440 @@
+// End-to-end check in a real browser: plays the first fight with real pointer events,
+// takes a reward, reloads mid-fight, and checks every screen at five window sizes.
+// Run with `npm run e2e` (builds, serves with `vite preview`). Set E2E_URL to use a server that is already up.
+// Needs the Playwright that is already installed on this machine; it is not a project dependency.
+import { createRequire } from 'node:module';
+import { spawn, execSync } from 'node:child_process';
+import net from 'node:net';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const SHOTS = process.env.SHOTS_DIR ?? path.join(os.tmpdir(), 'long-watch-shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const failures = [];
+const notes = [];
+const check = (ok, what) => {
+  if (ok) notes.push(`ok   ${what}`);
+  else {
+    failures.push(what);
+    notes.push(`FAIL ${what}`);
+  }
+};
+
+async function freePort(from = 5322) {
+  for (let port = from; port < from + 8; port++) {
+    const free = await new Promise((resolve) => {
+      const s = net.createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true))).listen(port);
+    });
+    if (free) return port;
+  }
+  throw new Error('no free port');
+}
+
+let server = null;
+async function startServer() {
+  if (process.env.E2E_URL) return process.env.E2E_URL;
+  execSync('npm run build', { stdio: 'ignore' });
+  const port = await freePort();
+  server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: 'ignore' });
+  const url = `http://localhost:${port}/`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(url)).ok) return url;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('preview server did not start');
+}
+
+const seed = () => {
+  // A fixed seed keeps the climb, and so the bot's fight, the same every run.
+  let s = 4242;
+  Math.random = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+};
+
+const errors = [];
+async function newPage(browser, url, viewport, scale = 1, extra = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, ...extra });
+  await ctx.addInitScript(seed);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`${viewport.width}x${viewport.height}: ${e}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`${viewport.width}x${viewport.height} console: ${m.text()}`);
+  });
+  await page.goto(url);
+  await page.waitForSelector('.screen.title');
+  return { ctx, page };
+}
+
+const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+const centre = async (loc) => {
+  const b = await loc.boundingBox();
+  if (!b) throw new Error('no box');
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+async function drag(page, from, to) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) await page.mouse.move(from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps);
+  await page.mouse.up();
+}
+
+const idle = (page) => page.waitForFunction(() => !document.querySelector('.fight.busy'), null, { timeout: 30000 });
+
+async function startClimb(page) {
+  await page.getByRole('button', { name: 'New climb' }).click();
+  await page.waitForSelector('.pilotcard');
+  await page.locator('.pilotcard').first().click();
+}
+async function launch(page) {
+  await page.getByRole('button', { name: /Climb as Mako/ }).click();
+  await page.waitForSelector('.screen.map');
+  await page.getByRole('button', { name: /^Launch/ }).click();
+  await page.waitForSelector('.screen.fight');
+  await page.waitForTimeout(400);
+}
+
+/** What the fight screen shows, as plain data. */
+const readFight = (page) =>
+  page.evaluate(() => ({
+    turnText: document.querySelector('.where p')?.textContent ?? '',
+    units: [...document.querySelectorAll('.unit')].map((u) => `${u.dataset.side}:${u.dataset.name}:${u.dataset.hull}:${u.dataset.timer}`),
+    hand: [...document.querySelectorAll('.hang')].map((h) => h.getAttribute('aria-label')),
+    piles: [...document.querySelectorAll('.pile')].map((p) => p.getAttribute('aria-label')),
+    resupply: document.querySelector('.hoist')?.getAttribute('aria-label'),
+  }));
+
+async function playFirstFight(page, first = { dragged: false, moved: false }) {
+  let hold = 0;
+  for (let turn = 0; turn < 60; turn++) {
+    await idle(page);
+    if (await page.locator('.slate.win').count()) return true;
+    if (await page.locator('.slate.loss').count()) return false;
+    const hand = page.locator('.hang');
+    const n = await hand.count();
+    const kinds = [];
+    for (let i = 0; i < n; i++) kinds.push({ i, mech: (await hand.nth(i).locator('.card.mech').count()) > 0, name: (await hand.nth(i).locator('h4').innerText()).toLowerCase() });
+    const enemies = page.locator('.unit.foe');
+    const eCount = await enemies.count();
+    const openSlots = page.locator('.slot[data-side="player"]');
+    const mech = kinds.find((k) => k.mech);
+    const dmg = kinds.find((k) => /slug|cannon|shell|thermite|marked/.test(k.name) && !k.mech);
+    // Deploy a wingmate first, with a real drag the first time.
+    if (mech && (await openSlots.count()) > 0) {
+      const slot = openSlots.nth(0);
+      if (!first.dragged) {
+        const slotBox = await centre(slot);
+        await drag(page, await centre(hand.nth(mech.i)), slotBox);
+        first.dragged = true;
+      } else {
+        await hand.nth(mech.i).click();
+        await slot.click();
+      }
+      continue;
+    }
+    if (dmg && eCount > 0) {
+      // Aim at the weakest enemy.
+      let best = 0;
+      let bestHull = 1e9;
+      for (let e = 0; e < eCount; e++) {
+        const hull = Number(await enemies.nth(e).getAttribute('data-hull'));
+        if (hull < bestHull) {
+          bestHull = hull;
+          best = e;
+        }
+      }
+      if (!first.dragOrd) {
+        first.dragOrd = true;
+        await drag(page, await centre(hand.nth(dmg.i)), await centre(enemies.nth(best)));
+      } else {
+        await hand.nth(dmg.i).click();
+        await enemies.nth(best).click();
+      }
+      if (first.tapSkip === undefined) {
+        first.tapSkip = true;
+        await page.waitForTimeout(120);
+        await page.mouse.click(640, 360); // a tap while the events play speeds them up
+      }
+      continue;
+    }
+    if (!first.moved && (await page.locator('.unit.ally').count()) > 1) {
+      first.moved = true;
+      const unit = page.locator('.unit.ally').first();
+      const slot = openSlots.nth(0);
+      if (await slot.count()) {
+        await drag(page, await centre(unit), await centre(slot));
+        await idle(page);
+        continue;
+      }
+    }
+    // Nothing useful: resupply when it is free, else hold.
+    const charged = await page.locator('.hoist.charged').count();
+    if (charged) await page.locator('.hoist').click();
+    else {
+      hold++;
+      await page.getByRole('button', { name: /Hold/ }).click();
+    }
+  }
+  return false;
+}
+
+async function overflow(page) {
+  return page.evaluate(() => {
+    const d = document.documentElement;
+    const over = [];
+    document.querySelectorAll('.fight .unit,.fight .hang,.fight .btn,.fight .pile,.fight .hoist,.fight .logbtn,.fight .reinf').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1)) over.push(`${el.className.toString().slice(0, 30)} ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`);
+    });
+    return { sw: d.scrollWidth, sh: d.scrollHeight, bw: document.body.scrollWidth, bh: document.body.scrollHeight, iw: innerWidth, ih: innerHeight, over };
+  });
+}
+
+const SIZES = [
+  [1280, 720],
+  [1920, 1080],
+  [2560, 1080],
+  [390, 844],
+  [844, 390],
+];
+
+async function main() {
+  const url = await startServer();
+  const browser = await chromium.launch();
+  try {
+    // ---------- the main run at 1280 x 720 ----------
+    const { page } = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+    check(await page.locator('text=Watch Zero').first().isVisible(), 'title names Watch Zero when nobody holds the Watch');
+    check((await page.getByRole('button', { name: /Continue/ }).count()) === 0, 'no Continue without a save');
+    await shot(page, '01-title');
+    await page.getByRole('button', { name: 'New climb' }).click();
+    await page.waitForSelector('.pilotcard');
+    check((await page.locator('.pilotcard').count()) === 6, 'six pilots to pick from');
+    await page.locator('.pilotcard').first().click();
+    check(await page.getByRole('button', { name: 'Climb as Mako' }).isVisible(), 'confirm button names the pilot');
+    await shot(page, '02-pilot-select');
+    await page.getByRole('button', { name: 'Climb as Mako' }).click();
+    await page.waitForSelector('.screen.map');
+    await shot(page, '03-map');
+    await page.getByRole('button', { name: /^Launch/ }).click();
+    await page.waitForSelector('.screen.fight');
+    await page.waitForTimeout(500);
+
+    // inspect: a unit and a hand card, in place
+    await page.locator('.unit.ally').first().click();
+    await page.waitForSelector('.inspect');
+    check((await page.locator('.inspect-lines li').count()) >= 4, 'inspect on a unit lists its terms');
+    await shot(page, '06-inspect');
+    await page.keyboard.press('Escape');
+    check((await page.locator('.inspect').count()) === 0, 'Escape closes inspect');
+    await page.locator('.hang .lens').first().click();
+    await page.waitForSelector('.inspect');
+    check(true, 'inspect on a hand card opens');
+    await page.mouse.click(8, 8);
+    check((await page.locator('.inspect').count()) === 0, 'tapping away closes inspect');
+
+    // piles and log
+    await page.locator('.pile.draw').click();
+    await page.waitForSelector('.slate .tile');
+    check((await page.locator('.slate .tile').count()) > 0, 'draw pile opens as a grid of cards');
+    await page.keyboard.press('Escape');
+    await page.locator('.pile.discard').click();
+    await page.waitForSelector('.slate');
+    await page.keyboard.press('Escape');
+    await page.locator('.logbtn').click();
+    await page.waitForSelector('.logdrawer');
+    check((await page.locator('.logdrawer li').count()) >= 1, 'log drawer opens with lines');
+    await page.keyboard.press('Escape');
+    await page.locator('.reinf').click();
+    await page.waitForSelector('.slate');
+    await page.keyboard.press('Escape');
+
+    // rule 24: a 600 ms press on a card selects nothing
+    const card = page.locator('.hang').first();
+    const cb = await centre(card);
+    await page.mouse.move(cb.x, cb.y);
+    await page.mouse.down();
+    await page.waitForTimeout(600);
+    const sel = await page.evaluate(() => String(window.getSelection()));
+    await page.mouse.up();
+    check(sel === '', 'a 600 ms press on a card selects no text');
+    await page.keyboard.press('Escape');
+
+    // a refused drop returns the card and says why
+    const hold0 = await readFight(page);
+    const ordCard = page.locator('.hang:has(.card.ord)').first();
+    if (await ordCard.count()) {
+      const slot = page.locator('.slot[data-side="player"]').first();
+      await drag(page, await centre(ordCard), await centre(slot));
+      check((await page.locator('.toast').count()) > 0, 'dropping an ordnance card on an empty slot shows the engine reason');
+      await page.waitForFunction(() => !document.querySelector('.drag-ghost'));
+      const same = await readFight(page);
+      check(JSON.stringify(same.hand) === JSON.stringify(hold0.hand), `a refused drop leaves the hand as it was${JSON.stringify(same.hand) === JSON.stringify(hold0.hand) ? '' : ` ${JSON.stringify(hold0.hand)} -> ${JSON.stringify(same.hand)}`}`);
+    }
+
+    const won = await playFirstFight(page);
+    check(won, 'the first fight is won through real pointer input');
+    if (!won) await shot(page, 'x-fight-lost');
+
+    // mid-fight reload on a second run (the first is already over)
+    const mid = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+    await startClimb(mid.page);
+    await launch(mid.page);
+    // play a few turns
+    const probe = { dragged: true, dragOrd: true, tapSkip: true, moved: true };
+    for (let i = 0; i < 3; i++) {
+      await idle(mid.page);
+      const hand = mid.page.locator('.hang');
+      const mechIdx = await mid.page.evaluate(() => [...document.querySelectorAll('.hang')].findIndex((h) => h.querySelector('.card.mech')));
+      if (mechIdx >= 0 && (await mid.page.locator('.slot[data-side="player"]').count())) {
+        await hand.nth(mechIdx).click();
+        await mid.page.locator('.slot[data-side="player"]').first().click();
+      } else await mid.page.getByRole('button', { name: /Hold/ }).click();
+    }
+    await idle(mid.page);
+    await mid.page.waitForTimeout(300);
+    await shot(mid.page, '05-mid-fight');
+    const before = await readFight(mid.page);
+    const saveBefore = await mid.page.evaluate(() => localStorage.getItem('long-watch-save'));
+    await mid.page.reload();
+    await mid.page.waitForSelector('.screen.title');
+    const cont = mid.page.getByRole('button', { name: /Continue/ });
+    check(await cont.isVisible(), 'Continue appears after a reload');
+    const label = await cont.getAttribute('aria-label');
+    check(/Mako/.test(label) && /turn \d+/.test(label) && /Saved/.test(label), `Continue names pilot, fight and time (${label?.replace(/\n/g, ' ')})`);
+    await shot(mid.page, '01b-title-continue');
+    await cont.click();
+    await mid.page.waitForSelector('.screen.fight');
+    await mid.page.waitForTimeout(500);
+    const after = await readFight(mid.page);
+    check(JSON.stringify(before.units) === JSON.stringify(after.units) && JSON.stringify(before.hand) === JSON.stringify(after.hand) && before.turnText === after.turnText && JSON.stringify(before.piles) === JSON.stringify(after.piles), 'Continue reopens the same board, hand, piles and turn');
+    const saveAfter = await mid.page.evaluate(() => localStorage.getItem('long-watch-save'));
+    check(JSON.parse(saveBefore).battle.turn === JSON.parse(saveAfter).battle.turn, 'save is unchanged by reopening');
+    // a bad save shows its reason and a Discard button
+    await mid.page.evaluate(() => localStorage.setItem('long-watch-save', '{not json'));
+    await mid.page.reload();
+    await mid.page.waitForSelector('.badsave');
+    check(await mid.page.getByRole('button', { name: 'Discard it' }).isVisible(), 'a bad save shows a reason and Discard');
+    await mid.ctx.close();
+
+    // ---------- reward through the card grid (on the run that won) ----------
+    if (won) {
+      await page.getByRole('button', { name: 'Climb on' }).click();
+      await page.waitForSelector('.screen.map');
+      await page.locator('.choice').first().click();
+      await page.waitForSelector('.stage-pick');
+      const tile = page.locator('.stage-pick .tile').first();
+      if (await tile.count()) {
+        await tile.click();
+        const confirm = page.locator('.confirm-host .btn');
+        const text = (await confirm.innerText()).trim();
+        check(/^(Recruit|Take) /i.test(text), `pick asks to confirm with a named button (${text})`);
+        await shot(page, '04-reward-pick');
+        await confirm.click();
+        await page.waitForSelector('.screen.map');
+        await page.getByRole('button', { name: /^Launch/ }).waitFor({ timeout: 5000 }).catch(() => undefined);
+        check(await page.getByRole('button', { name: /^Launch/ }).isVisible(), 'after the pick the map shows the next fight');
+      } else {
+        await page.getByRole('button', { name: 'Skip' }).click();
+      }
+    }
+
+    // ---------- a lost climb: the run-end screen ----------
+    const lost = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+    await startClimb(lost.page);
+    await launch(lost.page);
+    for (let i = 0; i < 80; i++) {
+      await idle(lost.page);
+      if (await lost.page.locator('.slate.loss').count()) break;
+      await lost.page.getByRole('button', { name: /Hold/ }).click();
+    }
+    check((await lost.page.locator('.slate.loss').count()) > 0, 'holding every turn loses the ace');
+    await lost.page.getByRole('button', { name: /See where the climb ended/ }).click();
+    await lost.page.waitForSelector('.screen.end');
+    await lost.page.waitForTimeout(400);
+    await shot(lost.page, '07-run-end');
+    await lost.page.getByRole('button', { name: 'Back to the roster' }).click();
+    await lost.page.waitForSelector('.screen.title');
+    check((await lost.page.getByRole('button', { name: /Continue/ }).count()) === 0, 'a finished climb leaves nothing to continue');
+    await lost.ctx.close();
+
+    // ---------- phone, mid-fight ----------
+    const ph = await newPage(browser, url, { width: 390, height: 844 }, 2, { hasTouch: true, isMobile: true });
+    await startClimb(ph.page);
+    await launch(ph.page);
+    await ph.page.waitForTimeout(2800);
+    await shot(ph.page, '08-mid-fight-phone');
+    await ph.ctx.close();
+
+    // ---------- every screen at five sizes: no scrollbars, nothing cut off ----------
+    for (const [w, h] of SIZES) {
+      const v = await newPage(browser, url, { width: w, height: h }, 1, w < 900 ? { hasTouch: true } : {});
+      const tag = `${w}x${h}`;
+      const bad = [];
+      const look = async (name) => {
+        const o = await overflow(v.page);
+        if (o.sw > o.iw || o.sh > o.ih || o.bw > o.iw || o.bh > o.ih || o.over.length) bad.push(`${name}: ${JSON.stringify(o)}`);
+      };
+      await look('title');
+      await shot(v.page, `z-${tag}-title`);
+      await v.page.getByRole('button', { name: 'How to play' }).click();
+      await v.page.waitForSelector('.howto');
+      await look('howto');
+      await v.page.getByRole('button', { name: 'Back' }).click();
+      await v.page.waitForSelector('.screen.title');
+      await v.page.getByRole('button', { name: 'Settings' }).click();
+      await v.page.waitForSelector('.slate');
+      await look('settings');
+      await v.page.keyboard.press('Escape');
+      await startClimb(v.page);
+      await look('pilots');
+      await shot(v.page, `z-${tag}-pilots`);
+      await v.page.getByRole('button', { name: /Climb as Mako/ }).click();
+      await v.page.waitForSelector('.screen.map');
+      await look('map');
+      await shot(v.page, `z-${tag}-map`);
+      await v.page.getByRole('button', { name: /^Launch/ }).click();
+      await v.page.waitForSelector('.screen.fight');
+      await v.page.waitForTimeout(2800);
+      await look('fight');
+      await shot(v.page, `z-${tag}-fight`);
+      // inspect and a pile at this size
+      await v.page.locator('.unit.ally').first().click();
+      await v.page.waitForSelector('.inspect');
+      const ib = await v.page.locator('.inspect').boundingBox();
+      if (ib.x < -1 || ib.y < -1 || ib.x + ib.width > w + 1 || ib.y + ib.height > h + 1) bad.push(`inspect off screen ${JSON.stringify(ib)}`);
+      await shot(v.page, `z-${tag}-inspect`);
+      await v.page.keyboard.press('Escape');
+      await v.page.locator('.pile.draw').click();
+      await v.page.waitForSelector('.slate .tile');
+      const sb = await v.page.locator('.slate.panel').boundingBox();
+      if (sb.x < -1 || sb.y < -1 || sb.x + sb.width > w + 1 || sb.y + sb.height > h + 1) bad.push(`pile slate off screen ${JSON.stringify(sb)}`);
+      await v.page.keyboard.press('Escape');
+      check(bad.length === 0, `${tag}: no page scroll and nothing cut off${bad.length ? ' ' + bad.join(' | ') : ''}`);
+      await v.ctx.close();
+    }
+
+    check(errors.length === 0, `no page errors or console errors${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
+  } finally {
+    await browser.close();
+    if (server) server.kill();
+  }
+  console.log(notes.join('\n'));
+  console.log(failures.length ? `\nE2E FAILED: ${failures.length} check(s)` : '\nE2E PASSED');
+  console.log(`screenshots: ${SHOTS}`);
+  process.exit(failures.length ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  if (server) server.kill();
+  process.exit(1);
+});

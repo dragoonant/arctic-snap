@@ -166,7 +166,7 @@ export function fightScreen(resumed: boolean): Screen {
 
   function renderLogBtn(): void {
     const last = log[log.length - 1];
-    logBtn.replaceChildren(h('i', { class: 'paint' }), h('i', { class: 'pull' }), h('h5', { class: 'st' }, 'The watch log ', h('i', { text: '▲' })), last ? h('div', { class: 'ln' }, h('time', { text: `Turn ${last.turn}` }), last.text) : null);
+    logBtn.replaceChildren(h('i', { class: 'paint' }), h('i', { class: 'pull' }), h('h5', { class: 'st' }, 'The watch log ', h('i', { text: '▲' })), ...(last ? [h('div', { class: 'ln' }, h('time', { text: `Turn ${last.turn}` }), h('span', { text: last.text }))] : []));
   }
 
   function renderAll(): void {
@@ -358,7 +358,7 @@ export function fightScreen(resumed: boolean): Screen {
     const f = u ? forecast(battle, handIndex, uid) : null;
     if (!u || !f) return hideForecast();
     const parts = forecastParts(f, u);
-    forecastEl.replaceChildren(h('b', { text: parts.head }), ...parts.lines.map((l) => h('span', {}, l.text, l.strong ? h('em', { text: l.strong }) : null)));
+    forecastEl.replaceChildren(h('b', { text: parts.head }), ...parts.lines.map((l) => h('span', {}, l.text, l.strong ? h('em', { text: l.strong }) : '')));
     forecastEl.style.display = 'block';
     const hostR = el.getBoundingClientRect();
     const r = target.getBoundingClientRect();
@@ -672,7 +672,7 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   async function showBanner(title: string, sub = '', ms = 1000, block = true): Promise<void> {
-    banner.replaceChildren(h('b', { class: 'st', text: title }), sub ? h('span', { text: sub }) : null);
+    banner.replaceChildren(h('b', { class: 'st', text: title }), ...(sub ? [h('span', { text: sub })] : []));
     banner.classList.remove('show');
     void banner.offsetWidth;
     banner.classList.add('show');

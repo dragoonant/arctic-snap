@@ -8,7 +8,7 @@ import './ui/ui.css';
 import { applySettings } from './ui/settings';
 import { closeTop } from './ui/layers';
 import { ensureSprite } from './ui/plates';
-import { nav, show } from './ui/app';
+import { nav, show, state } from './ui/app';
 import { titleScreen } from './ui/screens/title';
 import { pilotScreen } from './ui/screens/pilots';
 import { mapScreen } from './ui/screens/map';
@@ -30,7 +30,7 @@ ensureSprite();
 
 nav.title = () => void show(titleScreen());
 nav.pilots = () => void show(pilotScreen());
-nav.map = () => void show(mapScreen());
+nav.map = () => void show(state.run && state.run.status !== 'active' ? endScreen() : mapScreen());
 nav.fight = (resumed) => void show(fightScreen(resumed));
 nav.end = () => void show(endScreen());
 nav.howto = () => void show(howtoScreen());
@@ -40,3 +40,5 @@ document.addEventListener('keydown', (ev) => {
 });
 
 nav.title();
+
+if (import.meta.env.DEV) Object.defineProperty(window, 'run', { get: () => state.run, configurable: true });

@@ -12,11 +12,11 @@ const M={
  'tinker':RU+'A small repair machine with a welding torch arm, a toolbox strapped to the back and a magnet crane arm.',
  'anvil':RU+'A blacksmith machine in dark iron grey with a huge flat-topped head shaped like an anvil and a heavy hammer.',
  'rivet':RU+'A slim machine with a long rivet gun built into the right arm and a targeting monocle lens.',
- 'duet':'Magenta-violet and bone white paint. A two-headed machine: two matching round heads side by side on one wide torso, each with its own visor, two pairs of small arms.',
+ 'duet':'Magenta-violet and bone white paint. This machine has TWO heads: two identical round helmet heads mounted side by side on top of one extra-wide shared torso, like twins joined at the shoulders, each head with its own dark visor. Four arms.',
  'descant':CH+'A slender machine with a bright mint-green tuning fork antenna on the head and a small speaker horn on the chest.',
  'bell':CH+'A machine in warm brass yellow whose head is shaped like a large bell, carrying a repair spray tank on the back.',
  'hive':CH+'A blue-violet carrier with a honeycomb rack of launch tubes on the back and one small round drone hovering above it.',
- 'drone':'One small round flying drone the size of a helmet, pale teal shell, one lens, four small rotors, hovering above cracked concrete with a small shadow beneath it. Not a walking machine.',
+ 'drone':'One small round flying drone the size of a helmet, pale teal shell, one lens, four small rotors, floating in the centre of the picture with a small soft shadow below it. Not a walking machine. Even plain background with no horizon line.',
  'bulwark':'Slate blue slab armour, extremely wide, with a double-thick riveted front plate like a bank vault door and tiny eye slits.',
  'longfuse':'Burnt orange and soot-black paint, a long mortar tube on the right shoulder with a dangling fuse cord and a crate of shells on the back.',
  'scythe':'Plum purple and steel paint, a huge curved harvesting blade mounted along the right arm, a hooded head plate.',
@@ -24,11 +24,11 @@ const M={
  'scrap-drone':TI+'A crude walking scrap automaton with no pilot, built from a rusted oil drum with one flickering lamp for an eye and pincer hands.',
  'tithe-gunner':TI+'A sharpshooter with a long scavenged rifle, a ragged sun cloak and a scope taped to the head.',
  'tithe-bruiser':TI+'A brawler with oversized spiked iron fists, chains wrapped around the forearms and a dented jaw plate.',
- 'vigil-acolyte':VI+'A small attendant machine carrying a repair censer on a chain, head bowed.',
+ 'vigil-acolyte':VI+'A small attendant machine holding a brass repair censer on a chain in one fist, head tilted down. Only the one machine is in the picture, nothing else beside it.',
  'vigil-zealot':VI+'A frenzied fighter with red painted hand prints across the chest and a pair of short maces.',
  'vigil-thurifer':VI+'A machine swinging a large smoking incense burner on a long chain, with a violet stole cloth.',
- 'vigil-bearer':VI+'A heavy carrier with a glass relic case bolted to its back holding an old machine part, thick gold front plates.',
- 'vigil-reliquary':VI+'A towering shrine machine: an ornate golden cabinet torso with closed doors, a halo ring of candles behind the head, calm mask face, larger and more imposing than a normal machine.',
+ 'vigil-bearer':VI+'A heavy carrier with a large closed brass-bound chest strapped to its back and thick gold front plates. Only the one machine is in the picture, no people.',
+ 'vigil-reliquary':VI+'A towering shrine machine: an ornate golden cabinet torso with closed doors, a ring of candles behind the head, and a smooth blank white metal mask with two narrow dark slits instead of a face. A machine, not a person. Larger and more imposing than a normal machine.',
  'dock-harpooner':DO+'A machine with a long harpoon launcher on the right arm and a cable reel on the hip.',
  'dock-shield':DO+'A machine carrying a section of ship hull as a huge curved shield, barnacle-like rust on it.',
  'dock-gunner':DO+'A machine with a twin-barrel deck gun mounted on the left shoulder and ammunition belts across the chest, violet cap paint on the head.',
@@ -47,7 +47,7 @@ for(const [n,p] of Object.entries(M)){
   if(fs.existsSync(`mechs/${n}.png`))continue;
   const prompt=n==='drone'?'Ink and flat colour illustration. '+p+Z:A+p+Z;
   try{
-  const r=await (await fetch(B+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:'klein',prompt,aspect:'1:1',megapixels:1,batch:1,seed:4107})})).json();
+  const r=await (await fetch(B+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:'klein',prompt,aspect:'1:1',megapixels:1,batch:1,seed:(globalThis.SEED||4107)})})).json();
   let j;for(let i=0;i<150;i++){await new Promise(r=>setTimeout(r,2000));j=await (await fetch(B+'/api/jobs/'+r.id)).json();if(['done','error','failed'].includes(j.status))break;}
   console.log(n,j.status);
   if(j.images)fs.writeFileSync(`mechs/${n}.png`,Buffer.from(await (await fetch(`${B}/files/${r.id}/${j.images[0]}`)).arrayBuffer()));

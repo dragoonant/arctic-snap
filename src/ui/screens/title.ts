@@ -3,9 +3,9 @@ import { button, h, plate } from '../dom';
 import { WATCH_ZERO, PILOTS } from '../../data/content';
 import { holderName } from '../../core/watch';
 import { describeSave, openSave, readSave } from '../../session';
-import { RUN_KEY, WATCH_KEY, clearRun, loadSave, storageProblem } from '../../storage';
-import { SETTINGS_KEY, forgetSettings, settings, updateSettings } from '../settings';
-import { artEl, hex } from '../plates';
+import { RUN_KEY, WATCH_KEY, clearRun, loadSave } from '../../storage';
+import { forgetSettings, settings, updateSettings } from '../settings';
+import { artEl } from '../plates';
 import { mechArt, pilotArt } from '../art';
 import { openSlate } from '../layers';
 import { spireMural } from '../mural';
@@ -136,8 +136,6 @@ export function titleScreen(): Screen {
       h('div', { class: 'credit' }, h('span', { text: `Relief no. ${save.reliefs.length + 1}` }), plate('pl', {}, h('span', { class: 'st', text: 'a game by evilgouki' }))),
     ),
   );
-  void storageProblem;
-  void hex;
   return { el };
 }
 
@@ -185,7 +183,6 @@ function confirmDelete(): void {
             // Nothing stored if storage is blocked.
           }
           forgetSettings();
-          void SETTINGS_KEY;
           nav.title();
         },
       },

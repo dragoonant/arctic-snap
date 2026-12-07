@@ -1,12 +1,12 @@
 import { Screen, nav, state } from '../app';
 import { button, h, plate } from '../dom';
-import { Mod, NodeKind, Offer, Run, Stop } from '../../core/run';
+import { Mod, NodeKind, Offer, Stop } from '../../core/run';
 import { CardDef, UnitDef } from '../../core/types';
 import { holderName } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
 import { clearRun, loadSave } from '../../storage';
-import { artEl, cardFace, groupCards, hex, modFace, unitFace } from '../plates';
+import { artEl, cardFace, groupCards, modFace, unitFace } from '../plates';
 import { inspectCard, inspectDef, inspectRaw } from '../inspect';
 import { spireMural } from '../mural';
 import { bandNames, place } from '../bands';
@@ -172,10 +172,6 @@ export function mapScreen(): Screen {
     showOffers(kind, offers);
   }
 
-  function backToChoice(): void {
-    if (stop) showStop(stop);
-  }
-
   function showOffers(kind: NodeKind, offers: Offer[]): void {
     const items: PickItem[] = offers.map((o, i) => {
       if (o.type === 'mod') {
@@ -278,7 +274,7 @@ export function mapScreen(): Screen {
   };
 
   if (stop) showStop(stop);
-  const mural = spireMural(names.map((n) => ({ label: n })), at.bandIndex, { left: 'The Spire', right: `Band ${at.bandIndex + 1} of ${at.bands}` }, true);
+  const mural = spireMural(names.map((n) => ({ label: n })), at.bandIndex, { left: 'The Spire', right: `Band ${at.bandIndex + 1} of ${at.bands}` }, true, true);
 
   const el = h(
     'div',

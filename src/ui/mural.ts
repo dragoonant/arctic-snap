@@ -15,7 +15,7 @@ const PTS: [number, number][] = [
 ];
 
 /** The Spire with a chalk line up it. Nodes below `here` are done, `here` is lit, the rest are dashed. */
-export function spireMural(nodes: MuralNode[], here: number, caption: { left: string; right: string }, showYou: boolean): HTMLElement {
+export function spireMural(nodes: MuralNode[], here: number, caption: { left: string; right: string }, showYou: boolean, compact = false): HTMLElement {
   const pts = nodes.length === PTS.length ? PTS : PTS.slice(0, nodes.length);
   const seg = (i: number): string => {
     const [x0, y0] = pts[i];
@@ -35,11 +35,15 @@ export function spireMural(nodes: MuralNode[], here: number, caption: { left: st
   const labels = nodes
     .map((n, i) => {
       const [x, y] = pts[i];
-      const side = i % 2 === 0 ? 1 : 1;
-      return `<text x="${x + 44 * side}" y="${y - 2}" font-size="28" fill="#f3efe3" letter-spacing="3" font-family="Saira Stencil One,sans-serif">${n.label.toUpperCase()}</text>${n.sub ? `<text x="${x + 44 * side}" y="${y + 30}" font-size="22" fill="#f2a929" font-weight="700" font-family="Barlow,sans-serif">${n.sub}</text>` : ''}`;
+      const words = n.label.replace(/^The /i, '').toUpperCase().split(' ');
+      const lines = compact && words.length > 1 ? [words[0], words.slice(1).join(' ')] : [words.join(' ')];
+      const fill = compact && i === here && showYou ? '#f2a929' : '#f3efe3';
+      const size = compact ? 22 : 24;
+      const text = lines.map((l, k) => `<text x="${x + 44}" y="${y + (k - (lines.length - 1) / 2) * 26 + 8}" font-size="${size}" fill="${fill}" letter-spacing="${compact ? 1 : 2}" font-family="Saira Stencil One,sans-serif">${l}</text>`).join('');
+      return text + (n.sub ? `<text x="${x + 44}" y="${y + 38}" font-size="22" fill="#f2a929" font-weight="700" font-family="Barlow,sans-serif">${n.sub}</text>` : '');
     })
     .join('');
-  const you = showYou && here >= 0 && here < pts.length ? `<g stroke="#f2a929" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${pts[here][0] - 48} ${pts[here][1]} h-40 m16 -16 l-16 16 l16 16"/></g><text x="${pts[here][0] - 100}" y="${pts[here][1] - 30}" font-size="34" fill="#f2a929" text-anchor="end" font-family="Saira Stencil One,sans-serif">YOU</text>` : '';
+  const you = !compact && showYou && here >= 0 && here < pts.length ? `<g stroke="#f2a929" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${pts[here][0] - 48} ${pts[here][1]} h-40 m16 -16 l-16 16 l16 16"/></g><text x="${pts[here][0] - 100}" y="${pts[here][1] - 30}" font-size="34" fill="#f2a929" text-anchor="end" font-family="Saira Stencil One,sans-serif">YOU</text>` : '';
   const art = svg(`<svg viewBox="0 0 1344 768" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The Spire with a chalk line up it">
     <defs><filter id="ch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="9"/></filter><filter id="tone"><feColorMatrix type="saturate" values=".75"/></filter></defs>
     <image href="${SPIRE_ART}" x="0" y="0" width="1344" height="768" filter="url(#tone)"/>

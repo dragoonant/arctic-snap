@@ -105,7 +105,7 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
     {
       class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}`,
       style: `--house:${hex(def.color)}`,
-      dataset: { uid: u.uid, side: u.side },
+      dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name },
       tabindex: '0',
       role: 'button',
       'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${def.hull}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${opts.injured ? ' Injured.' : ''}`,
@@ -177,9 +177,9 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
     h(
       'div',
       { class: 'stats' },
-      h('span', {}, h('b', { text: String(hull) }), 'Hull'),
-      h('span', {}, h('b', { text: String(def.power) }), 'Power'),
-      h('span', {}, h('b', { text: String(def.cycle) }), 'Cycle'),
+      h('span', {}, h('b', { text: String(hull) }), h('i', { text: 'Hull' })),
+      h('span', {}, h('b', { text: String(def.power) }), h('i', { text: 'Power' })),
+      h('span', {}, h('b', { text: String(def.cycle) }), h('i', { text: 'Cycle' })),
     ),
     chips.length || mods.length ? h('div', { class: 'kw' }, chips, mods) : null,
     o.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,

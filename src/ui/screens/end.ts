@@ -45,6 +45,6 @@ export function endScreen(): Screen {
   }
   const names = [...bandNames(run.stops)];
   const at = place(run);
-  const el = h('div', { class: `screen end${won ? ' won' : ' lost'}` }, spireMural(names.map((n) => ({ label: n })), won ? names.length - 1 : at.bandIndex, { left: 'The Spire', right: won ? 'The Cradle is yours' : `Fell in ${at.band}` }, true), body);
+  const el = h('div', { class: `screen end${won ? ' won' : ' lost'}` }, spireMural(names.map((n) => ({ label: n })), won ? names.length - 1 : at.bandIndex, { left: 'The Spire', right: won ? 'The Cradle is yours' : `Fell in ${at.band}` }, true, true), body);
   return { el };
 }

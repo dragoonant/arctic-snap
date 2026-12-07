@@ -1,31 +1,14 @@
-import potluck from '../assets/art/potluck.jpg';
-import lastword from '../assets/art/lastword.jpg';
-import cantor from '../assets/art/cantor.jpg';
-import collector from '../assets/art/collector.jpg';
-import raider from '../assets/art/raider.jpg';
-import mako from '../assets/art/mako.jpg';
-import kestrel from '../assets/art/kestrel.jpg';
 import spire from '../assets/art/spire.jpg';
 
 /**
- * Pictures by unit id. To add a picture later, import it and add one line here;
- * every screen asks this file and falls back to the drawn stand-in when an id is missing.
+ * Pictures by unit id: drop `<unit id>.jpg` into assets/art/mechs (or pilots, keyed by the
+ * ace's unit id) and it is picked up. Screens fall back to the drawn stand-in when an id is missing.
  */
-export const MECH_ART: Record<string, string> = {
-  potluck,
-  'last-word': lastword,
-  cantor,
-  'tithe-collector': collector,
-  'tithe-raider': raider,
-  // Watch Zero reuses the heavy dark frame until it has its own picture.
-  'watch-zero': collector,
-};
+const byId = (files: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(files).map(([path, url]) => [path.replace(/^.*\/|\.jpg$/g, ''), url]));
 
-/** Pilot portraits, keyed by the ace's unit id. */
-export const PILOT_ART: Record<string, string> = {
-  potluck: mako,
-  'last-word': kestrel,
-};
+export const MECH_ART = byId(import.meta.glob<string>('../assets/art/mechs/*.jpg', { eager: true, import: 'default' }));
+export const PILOT_ART = byId(import.meta.glob<string>('../assets/art/pilots/*.jpg', { eager: true, import: 'default' }));
 
 export const SPIRE_ART = spire;
 
