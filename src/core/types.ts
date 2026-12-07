@@ -139,6 +139,14 @@ export interface Encounter {
 
 export type BattleResult = 'ongoing' | 'won' | 'lost';
 
+/** A tethered unit that fell this turn, waiting to see if a partner survives. */
+export interface FallenUnit {
+  def: UnitDef;
+  side: Side;
+  lane: number;
+}
+
+/** Plain JSON only: survives JSON.stringify and JSON.parse unchanged. */
 export interface BattleState {
   lanes: Lanes;
   deck: CardDef[];
@@ -151,6 +159,12 @@ export interface BattleState {
   waves: Wave[];
   waveTimer: number;
   result: BattleResult;
+  /** Integer RNG state (mulberry32). */
+  rng: number;
+  nextUid: number;
+  fallen: FallenUnit[];
+  /** Ids of player wingmates destroyed in this fight. */
+  lostWingmates: string[];
 }
 
 export interface BattleEvent {
@@ -168,6 +182,12 @@ export interface Target {
   lane?: number;
   slot?: number;
 }
+
+export type Action =
+  | { type: 'play'; hand: number; target: Target }
+  | { type: 'move'; uid: number; lane: number; slot: number }
+  | { type: 'resupply' }
+  | { type: 'pass' };
 
 export const LANES = 2;
 export const SLOTS = 3;

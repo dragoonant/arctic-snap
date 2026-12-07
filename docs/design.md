@@ -1,7 +1,7 @@
 # The Long Watch: design bible
 
 A roguelike deck-builder about mecha pilots climbing a ruined orbital elevator.
-Post-apocalyptic but warm. Cards show chunky SD mechs; pilots appear as
+Post-apocalyptic but warm. Cards show mechs drawn about 2 to 2.5 head-heights tall with large heads; pilots appear as
 manga-style portrait cut-ins.
 
 ## Premise

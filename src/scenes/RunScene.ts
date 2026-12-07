@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { Mod, NodeKind, Offer, Run, Stop } from '../core/run';
 import { CardDef, UnitDef } from '../core/types';
-import { buildCradle, holderName, perkHull } from '../core/watch';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, PilotInfo, RECRUITS, SENTINEL, WATCH_ZERO } from '../data/content';
-import { loadSave } from '../storage';
+import { holderName, perkHull } from '../core/watch';
+import { PILOTS, PilotInfo, WATCH_ZERO } from '../data/content';
+import { autosave, newRun, openSave, readSave } from '../session';
+import { clearRun, loadSave, storageProblem } from '../storage';
 
 const W = 1280;
 const FONT = 'Trebuchet MS, Verdana, sans-serif';
@@ -20,22 +21,13 @@ const NODE_INFO: Record<NodeKind, { name: string; text: string; color: number }>
   workshop: { name: 'Workshop', text: 'A quiet bay and a cutting torch. Scrap one card from your deck.', color: 0x4a4a6b },
 };
 
-const FORMS = Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form]));
-
-/** Starts a climb: the Wastes, then the Cradle and whoever holds it. */
-export function newRun(pilot: PilotInfo): Run {
-  const save = loadSave();
-  const cradle = buildCradle(save.watch, { zero: WATCH_ZERO, sentinel: SENTINEL, forms: FORMS });
-  const ace = { ...pilot.ace, hull: pilot.ace.hull + perkHull(save) };
-  const stops: Stop[] = [...CLIMB, { kind: 'fight', encounter: cradle, boss: true, cradle: true, band: 'The Cradle' }];
-  return new Run({ ace, deck: pilot.deck, stops, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, Math.floor(Math.random() * 2 ** 31));
-}
-
 export class RunScene extends Phaser.Scene {
   private run?: Run;
   private layer!: Phaser.GameObjects.Container;
   private infoText!: Phaser.GameObjects.Text;
   private mode: Mode = { type: 'map' };
+  /** A pilot waiting on "This replaces your saved climb". */
+  private confirming?: PilotInfo;
 
   constructor() {
     super('run');
@@ -46,6 +38,7 @@ export class RunScene extends Phaser.Scene {
     this.run = this.registry.get('run') as Run | undefined;
     if (import.meta.env.DEV) (window as unknown as { run?: Run }).run = this.run;
     this.mode = { type: 'map' };
+    this.confirming = undefined;
     this.layer = this.add.container(0, 0);
     this.infoText = this.label(W / 2, 462, '', 15, '#f0d9a0').setOrigin(0.5);
     this.render();
@@ -121,6 +114,8 @@ export class RunScene extends Phaser.Scene {
     this.layer.removeAll(true);
     this.infoText.setText('');
     this.put(this.label(24, 16, 'THE LONG WATCH', 20, '#ffe27a', true));
+    const trouble = storageProblem();
+    if (trouble) this.put(this.label(W / 2, 54, trouble, 14, '#ff8f8f', true).setOrigin(0.5));
     if (!this.run) return this.drawPilots();
     this.put(this.label(W - 24, 16, `${this.registry.get('house') ?? ''}`, 16, '#9fb0c0').setOrigin(1, 0));
     const stop = this.run.current();
@@ -144,6 +139,8 @@ export class RunScene extends Phaser.Scene {
   private drawPilots(): void {
     const save = loadSave();
     const holder = save.watch?.ace;
+    const saved = readSave();
+    if (this.confirming) return this.drawConfirm(this.confirming);
     this.put(this.label(W / 2, 28, 'Choose your pilot', 20, '#ffffff', true).setOrigin(0.5));
     const held = holder
       ? `${holder.pilot} holds the Watch in ${holder.name}. Someone has to climb up and relieve them.`
@@ -168,17 +165,62 @@ export class RunScene extends Phaser.Scene {
       r.on('pointerover', () => r.setStrokeStyle(4, 0xffe27a));
       r.on('pointerout', () => r.setStrokeStyle(3, 0x0c0f13));
       this.onClick(r, () => {
-        this.registry.set('run', newRun(pilot));
-        this.registry.set('house', pilot.house);
-        this.scene.restart();
+        if (saved.ok || !saved.missing) {
+          this.confirming = pilot;
+          this.render();
+        } else this.begin(pilot);
       });
     });
 
+    if (saved.ok) {
+      const r = this.put(this.add.rectangle(W / 2, 528, 560, 66, 0x2f6b4a));
+      r.setStrokeStyle(3, 0x0c0f13);
+      this.put(this.label(W / 2, 528, `Continue\n${saved.label}`, 13, '#ffffff', true).setOrigin(0.5).setAlign('center'));
+      this.onClick(r, () => this.resume());
+    } else if (!saved.missing) {
+      this.put(this.label(W / 2, 520, `Your saved climb cannot be opened: ${saved.reason}`, 15, '#ff8f8f', true).setOrigin(0.5));
+      this.button(W / 2, 556, 220, 'Discard it', 0x6b2f33, () => {
+        clearRun();
+        this.render();
+      });
+    }
+
     if (save.reliefs.length > 0) {
       const perk = perkHull(save);
-      this.put(this.label(W / 2, 590, `Relieved and home at the holdfast: ${save.reliefs.join(', ')}`, 16, '#c9d3dd').setOrigin(0.5));
-      this.put(this.label(W / 2, 616, `Their thanks: every ace starts with +${perk} Hull.`, 14, '#7ff0ff').setOrigin(0.5));
+      this.put(this.label(W / 2, 600, `Relieved and home at the holdfast: ${save.reliefs.join(', ')}`, 16, '#c9d3dd').setOrigin(0.5));
+      this.put(this.label(W / 2, 624, `Their thanks: every ace starts with +${perk} Hull.`, 14, '#7ff0ff').setOrigin(0.5));
     }
+  }
+
+  private drawConfirm(pilot: PilotInfo): void {
+    this.put(this.label(W / 2, 270, 'This replaces your saved climb.', 30, '#ffe27a', true).setOrigin(0.5));
+    this.put(this.label(W / 2, 320, `Start a new climb as ${pilot.ace.pilot}? The climb you saved is discarded.`, 18, '#ffffff').setOrigin(0.5));
+    this.button(W / 2 - 150, 400, 260, 'Start the new climb', 0x6b2f33, () => this.begin(pilot));
+    this.button(W / 2 + 150, 400, 260, 'Keep my saved climb', 0x39485a, () => {
+      this.confirming = undefined;
+      this.render();
+    });
+  }
+
+  private begin(pilot: PilotInfo): void {
+    const run = newRun(pilot);
+    clearRun();
+    this.registry.set('run', run);
+    this.registry.set('house', pilot.house);
+    autosave(run, null);
+    this.scene.restart();
+  }
+
+  private resume(): void {
+    const saved = readSave();
+    if (!saved.ok) return this.render();
+    const { run, battle, house } = openSave(saved.save);
+    this.registry.set('run', run);
+    this.registry.set('house', house);
+    if (battle) {
+      this.registry.set('resume', battle.state);
+      this.scene.start('battle');
+    } else this.scene.restart();
   }
 
   private drawTrack(run: Run): void {
@@ -249,6 +291,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private drawEnd(run: Run): void {
+    clearRun(); // A finished climb leaves nothing to continue.
     const won = run.status === 'won';
     const pilot = run.ace.pilot;
     this.put(this.label(W / 2, 220, won ? `${pilot?.toUpperCase()} TAKES THE WATCH` : 'THE CLIMB ENDS HERE', 44, won ? '#ffe27a' : '#ff6b5a', true).setOrigin(0.5));
@@ -330,6 +373,10 @@ export class RunScene extends Phaser.Scene {
 
   private finishNode(): void {
     this.run?.advance();
+    if (this.run) {
+      if (this.run.status === 'active') autosave(this.run, null);
+      else clearRun();
+    }
     this.mode = { type: 'map' };
     this.render();
   }

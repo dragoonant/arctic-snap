@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** kickoff against the knowledge bases, 2026-12-06. The game plays end to end with stand-in art; it does not yet meet rules 22 and 28-35.
+**Status:** M1 done 2026-12-07 (engine contract, autosave and Continue). The game plays end to end with stand-in art; rules 28-35 are owed in M2, after the owner picks one of three looks.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -19,10 +19,10 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 ## 2. Open questions (each with a default; never blocks work)
 | # | Question | Recommended default (in use) | Asked | Answer |
 |---|---|---|---|---|
-| Q1 | Mech proportions on the cards | Large heads, about 2 to 2.5 head-heights, as asked at kickoff, described by measurement only (rule 23) | 2026-12-06, batch 1 | |
-| Q2 | Presentation concept (rule 21) | "Holdfast duty board": see `docs/presentation-concept.md` | 2026-12-06, batch 1 | |
-| Q3 | Hosting | A private claude.ai Artifact for playtests (3D rule 28); Pages needs the repo made public | 2026-12-06, batch 1 | |
-| Q4 | Where art and sound are made | The GPU PC studios over Tailscale (this session has the three connection variables); GPU work is announced first (rule 10) | 2026-12-06, batch 1 | |
+| Q1 | Mech proportions on the cards | Large heads, about 2 to 2.5 head-heights, as asked at kickoff, described by measurement only (rule 23) | 2026-12-06, batch 1 | **Large heads**, owner, 2026-12-07 |
+| Q2 | Presentation concept (rule 21) | "Holdfast duty board": see `docs/presentation-concept.md` | 2026-12-06, batch 1 | **Audition all three** (duty board, cockpit canopy, watch logbook): title and mid-fight mock-ups of each, owner picks from screenshots; owner, 2026-12-07 |
+| Q3 | Hosting | A private claude.ai Artifact for playtests (3D rule 28); Pages needs the repo made public | 2026-12-06, batch 1 | **Public GitHub Pages**, owner, 2026-12-07. Waiting on the owner making the repo public; the deploy workflow is prepared meanwhile |
+| Q4 | Where art and sound are made | The GPU PC studios over Tailscale (this session has the three connection variables); GPU work is announced first (rule 10) | 2026-12-06, batch 1 | **GPU PC studios**, owner, 2026-12-07 |
 | Q5 | Working title | Keep "The Long Watch"; not yet checked against existing products (card-games.md section 9) | not yet asked | |
 | Q6 | Pilot dialogue register | Not written yet; needs a register taken from the genre before any voice is recorded (grand-sortie entry) | not yet asked | |
 
@@ -30,13 +30,13 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | Rule | State |
 |---|---|
 | 1 Playable first | Plays locally; no URL yet (Q3) |
-| 8 No native tooltips, numbers from the engine, never assume a choice | Partly: the screens compute nothing themselves except through `unitPower`; no `legalActions` or `whyNot` yet |
+| 8 No native tooltips, numbers from the engine, never assume a choice | Engine side met: `legalActions`, `whyNot`, `apply`; the screens use them from M2 |
 | 9, 35 Audio judged by ear, several takes | No audio yet |
 | 11 Privacy | Commits are authored as Claude; nothing names the owner |
 | 12, 20 Questions in the UI, never block | In use |
 | 19 KB entry each milestone | Owed: no `the-long-watch.md` in tabletop-kb yet |
-| 21 Own look and feel | Owed: concept drafted, awaiting the owner's yes (Q2) |
-| 22 Save and Continue | Owed: only the Watch-holder is saved; a run in progress is lost on reload |
+| 21 Own look and feel | Owed: three concepts being mocked up for the owner to choose (Q2) |
+| 22 Save and Continue | Met: autosave after every action, Continue names what it reopens, bad saves say why; checked in a browser across a restart |
 | 24 No text selection on a long press | Met in CSS and listeners; no e2e gate yet |
 | 28 Fill the window | Owed: fixed 1280 x 720 canvas, letterboxed |
 | 29 No pixel-look interface | Met in principle (smooth text and shapes); needs bundled typefaces |
@@ -47,7 +47,7 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | 34 Log-driven effects | Partly: events drive floating numbers and a flash; no strikes, shatters or banners |
 | 3D 29 Own the genre | Met: original names and setting |
 | 3D 30 Balance claims need a sim | Met: `npm run sim` |
-| Engine contract (3D recipe step 3) | Owed: `Battle` is a mutable class with the RNG outside the state; needs plain-JSON state, `legalActions`, `whyNot` |
+| Engine contract (3D recipe step 3) | Met for fights and runs: plain-JSON state with the RNG inside, `Battle.fromState`, `Run.fromJSON`, `legalActions`, `whyNot`; sim checks invariants and a save round trip each climb |
 
 Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not apply.
 
@@ -56,7 +56,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 |---|---|---|---|---|
 | P0 | Prototype: fights, run, the Watch, three houses, four bands | Plays end to end locally | done | 2026-12-06 |
 | K0 | Kickoff against the KBs | `PLAN.md`, `STATUS.md`, `CLAUDE.md`, concept draft, KB submodule, rule 24 | done | 2026-12-06 |
-| M1 | Engine contract and saves | Plain-JSON state with the RNG inside it; `legalActions` and `whyNot`; autosave and Continue (rule 22); sim invariants and a save round trip | next | |
+| M1 | Engine contract and saves | Plain-JSON state with the RNG inside it; `legalActions` and `whyNot`; autosave and Continue (rule 22); sim invariants and a save round trip | done | 2026-12-07 |
 | M2 | Screens rebuilt to rules 28-34 under the approved concept | Battle, map and reward screens pass the rule walk at 1280 x 720, 1920 x 1080, 2560 x 1080 and a phone both ways; how-to-play and keyword help | | |
 | M3 | Art | Style audition picked by the owner; every mech, pilot and card has a plate; contact sheets reviewed | | |
 | M4 | Audio | Music states, effects with several takes, `sounds.html`; "not verified by ear" until the owner listens | | |

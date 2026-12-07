@@ -9,9 +9,26 @@ import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } fr
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
 const RUNS = 40;
 
+let steps = 0;
+
+/** Throws on a rules violation; runs after every bot step. */
+function check(b: Battle): void {
+  steps++;
+  const s = b.state;
+  if (s.result === 'ongoing' && b.legalActions().length === 0) throw new Error('legalActions is empty while the fight is on');
+  for (const side of ['player', 'enemy'] as const) {
+    for (const lane of s.lanes[side]) {
+      if (lane.length > 3) throw new Error(`a ${side} lane holds ${lane.length} units`);
+      for (const u of lane) if (!(u.hull > 0 && u.hull <= u.def.hull)) throw new Error(`${u.def.name} has hull ${u.hull} of ${u.def.hull}`);
+    }
+  }
+  if (steps % 10 === 0 && JSON.stringify(Battle.fromState(JSON.parse(JSON.stringify(s))).state) !== JSON.stringify(s)) throw new Error('state changed across a JSON round trip');
+}
+
 function playFight(b: Battle): void {
   let guard = 0;
   while (b.state.result === 'ongoing' && guard++ < 800) {
+    check(b);
     const s = b.state;
     const foes = b.allUnits('enemy');
     const boss = foes.find((u) => u.def.boss);
@@ -57,6 +74,7 @@ function playFight(b: Battle): void {
       else b.pass();
     }
   }
+  check(b);
 }
 
 const deaths = new Map<string, number>();

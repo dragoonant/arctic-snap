@@ -1,4 +1,5 @@
 import {
+  Action,
   BattleEvent,
   BattleState,
   CardDef,
@@ -14,7 +15,7 @@ import {
   Unit,
   UnitDef,
 } from './types';
-import { Rng, mulberry32, shuffle } from './rng';
+import { nextRand, shuffle } from './rng';
 
 export interface BattleOptions {
   seed?: number;
@@ -55,17 +56,11 @@ export function unitPower(unit: Unit, lanes: Lanes): number {
 export class Battle {
   readonly state: BattleState;
   private events: BattleEvent[] = [];
-  private nextUid = 1;
-  private rng: Rng;
-  /** Tethered units destroyed this turn, waiting to see if a partner survives. */
-  private fallen: { def: UnitDef; side: Side; lane: number }[] = [];
-  /** Ids of player wingmates destroyed in this fight. */
-  readonly lostWingmates: string[] = [];
 
   constructor(deck: CardDef[], ace: UnitDef, encounter: Encounter, opts: BattleOptions = {}) {
-    this.rng = mulberry32(opts.seed ?? 1);
+    const rng = { rng: (opts.seed ?? 1) >>> 0 };
     const cards = [...deck];
-    if (opts.shuffle !== false) shuffle(cards, this.rng);
+    if (opts.shuffle !== false) shuffle(cards, () => nextRand(rng));
     const waves = encounter.waves.map((w) => ({ units: [...w.units], delay: w.delay }));
     this.state = {
       lanes: { player: [[], []], enemy: [[], []] },
@@ -79,12 +74,31 @@ export class Battle {
       waves,
       waveTimer: 0,
       result: 'ongoing',
+      rng: rng.rng,
+      nextUid: 1,
+      fallen: [],
+      lostWingmates: [],
     };
     this.state.lanes.player[0].push(this.makeUnit(ace, 'player'));
     this.releaseWave();
     this.placePending();
     this.draw();
     this.events = [];
+  }
+
+  /** Rebuilds a fight from `JSON.parse(JSON.stringify(battle.state))`. Throws if the data is damaged. */
+  static fromState(raw: BattleState): Battle {
+    checkState(raw);
+    // Skips the constructor on purpose: it would deal a fresh fight.
+    const b = Object.create(Battle.prototype) as { state: BattleState; events: BattleEvent[] };
+    b.state = structuredClone(raw);
+    b.events = [];
+    return b as unknown as Battle;
+  }
+
+  /** Ids of player wingmates destroyed in this fight. */
+  get lostWingmates(): string[] {
+    return this.state.lostWingmates;
   }
 
   /** Returns the events produced since the last call and clears them. */
@@ -187,11 +201,102 @@ export class Battle {
     return true;
   }
 
+  /** Every action the player may take now. Pass is always among them while the fight is on. */
+  legalActions(): Action[] {
+    const s = this.state;
+    if (s.result !== 'ongoing') return [];
+    const out: Action[] = [];
+    s.hand.forEach((card, hand) => {
+      if (card.kind === 'unit') {
+        for (let lane = 0; lane < LANES; lane++) {
+          const len = s.lanes.player[lane].length;
+          for (let slot = 0; len < SLOTS && slot <= len; slot++) out.push({ type: 'play', hand, target: { lane, slot } });
+        }
+      } else {
+        for (const u of this.allUnits()) if (this.canTarget(card, u)) out.push({ type: 'play', hand, target: { uid: u.uid } });
+      }
+    });
+    for (const u of this.allUnits('player')) {
+      for (let lane = 0; lane < LANES; lane++) {
+        // Occupied slots swap; the first empty slot stands for "move to the back".
+        for (let slot = 0; slot <= s.lanes.player[lane].length && slot < SLOTS; slot++) {
+          const move: Action = { type: 'move', uid: u.uid, lane, slot };
+          const row = s.lanes.player[lane];
+          const noop = row[slot]?.uid === u.uid || (slot === row.length && row[row.length - 1]?.uid === u.uid);
+          if (!noop && this.whyNot(move) === null) out.push(move);
+        }
+      }
+    }
+    out.push({ type: 'resupply' }, { type: 'pass' });
+    return out;
+  }
+
+  /** A short plain-English reason the action is refused, or null if it is legal. Never throws. */
+  whyNot(action: Action): string | null {
+    const s = this.state;
+    if (typeof action !== 'object' || action === null) return 'That is not an action.';
+    if (s.result !== 'ongoing') return 'The fight is over.';
+    const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+    switch (action.type) {
+      case 'pass':
+      case 'resupply':
+        return null;
+      case 'play': {
+        const card = isInt(action.hand) ? s.hand[action.hand] : undefined;
+        if (!card) return 'There is no card there.';
+        const t = action.target;
+        if (typeof t !== 'object' || t === null) return card.kind === 'unit' ? 'Pick a lane.' : 'Pick a target.';
+        if (card.kind === 'unit') {
+          if (!isInt(t.lane) || t.lane < 0 || t.lane >= LANES) return 'Pick a lane.';
+          if (t.slot !== undefined && !isInt(t.slot)) return 'Pick a slot.';
+          return s.lanes.player[t.lane].length >= SLOTS ? 'That lane is full.' : null;
+        }
+        if (t.uid === undefined) return card.target === 'enemy' ? 'Pick an enemy.' : card.target === 'ally' ? 'Pick one of your units.' : 'Pick a target.';
+        const unit = this.findUnit(t.uid);
+        if (!unit) return 'That unit is not on the board.';
+        if (!this.canTarget(card, unit)) return card.target === 'enemy' ? 'Pick an enemy.' : 'Pick one of your units.';
+        return null;
+      }
+      case 'move': {
+        const lanes = s.lanes.player;
+        const from = lanes.findIndex((row) => row.some((u) => u.uid === action.uid));
+        if (from < 0) return 'Pick one of your units.';
+        if (!isInt(action.lane) || action.lane < 0 || action.lane >= LANES) return 'Pick a lane.';
+        if (!isInt(action.slot) || action.slot < 0 || action.slot >= SLOTS) return 'Pick a slot.';
+        const occupant = lanes[action.lane][action.slot];
+        if (occupant?.uid === action.uid) return 'It is already there.';
+        if (!occupant && from !== action.lane && lanes[action.lane].length >= SLOTS) return 'That lane is full.';
+        return null;
+      }
+      default:
+        return 'That is not an action.';
+    }
+  }
+
+  /** Routes an action to the matching method. Returns false, and changes nothing, if it is refused. */
+  apply(action: Action): boolean {
+    if (this.whyNot(action) !== null) return false;
+    switch (action.type) {
+      case 'play':
+        return this.playCard(action.hand, action.target);
+      case 'move':
+        return this.moveUnit(action.uid, action.lane, action.slot);
+      case 'resupply':
+        return this.resupply();
+      default:
+        return this.pass();
+    }
+  }
+
   // ---- internals ----
+
+  private rand(): number {
+    return nextRand(this.state);
+  }
 
   private makeUnit(def: UnitDef, side: Side, injured = false): Unit {
     const hull = injured ? Math.ceil(def.hull / 2) : def.hull;
-    return { uid: this.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0 };
+    return { uid: this.state.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0 };
   }
 
   private emit(kind: BattleEvent['kind'], text: string, uids: number[], float?: string): void {
@@ -209,7 +314,7 @@ export class Battle {
         if (s.discard.length === 0) return;
         s.deck = s.discard;
         s.discard = [];
-        shuffle(s.deck, this.rng);
+        shuffle(s.deck, () => this.rand());
       }
       s.hand.push(s.deck.pop()!);
     }
@@ -280,8 +385,8 @@ export class Battle {
 
   /** A tethered unit that fell this turn returns at half Hull if a partner is still standing. */
   private reviveTethered(): void {
-    const fallen = this.fallen;
-    this.fallen = [];
+    const fallen = this.state.fallen;
+    this.state.fallen = [];
     for (const f of fallen) {
       const partner = this.allUnits(f.side).some((u) => u.def.keywords?.tether === f.def.keywords?.tether);
       if (partner) this.spawn(f.def, f.side, f.lane, undefined, true);
@@ -340,8 +445,8 @@ export class Battle {
       this.state.result = 'lost';
       return;
     }
-    if (unit.side === 'player' && unit.def.id !== DRONE.id) this.lostWingmates.push(unit.def.id);
-    if (kw.tether) this.fallen.push({ def: unit.def, side: unit.side, lane });
+    if (unit.side === 'player' && unit.def.id !== DRONE.id) this.state.lostWingmates.push(unit.def.id);
+    if (kw.tether) this.state.fallen.push({ def: unit.def, side: unit.side, lane });
 
     if (kw.split) {
       const { split: _split, ...rest } = kw;
@@ -474,7 +579,7 @@ export class Battle {
   private finishAction(): void {
     if (this.state.result !== 'ongoing') return;
     if (this.checkWon()) {
-      this.fallen = [];
+      this.state.fallen = [];
       return;
     }
     this.endTurn(false);
@@ -514,4 +619,24 @@ export class Battle {
     s.resupply = Math.min(s.resupplyMax, s.resupply + 1);
     s.turn += 1;
   }
+}
+
+/** Throws if a saved fight is missing pieces the engine relies on. */
+function checkState(s: BattleState): void {
+  const bad = (why: string): never => {
+    throw new Error(`The saved fight is damaged (${why}).`);
+  };
+  if (typeof s !== 'object' || s === null) return bad('not an object');
+  for (const side of ['player', 'enemy'] as const) {
+    const rows = s.lanes?.[side];
+    if (!Array.isArray(rows) || rows.length !== LANES) bad(`${side} lanes`);
+    for (const row of rows) if (!Array.isArray(row) || row.length > SLOTS) bad(`${side} lane`);
+  }
+  for (const key of ['deck', 'hand', 'discard', 'pending', 'waves', 'fallen', 'lostWingmates'] as const) {
+    if (!Array.isArray(s[key])) bad(key);
+  }
+  for (const key of ['resupply', 'resupplyMax', 'turn', 'waveTimer', 'rng', 'nextUid'] as const) {
+    if (typeof s[key] !== 'number' || !Number.isFinite(s[key])) bad(key);
+  }
+  if (!['ongoing', 'won', 'lost'].includes(s.result)) bad('result');
 }

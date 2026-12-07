@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { Battle, unitPower } from '../core/battle';
-import { BattleEvent, CardDef, LANES, Lanes, SLOTS, Side, Unit } from '../core/types';
+import { BattleEvent, BattleState, CardDef, LANES, Lanes, SLOTS, Side, Unit } from '../core/types';
 import { Run } from '../core/run';
 import { recordVictory } from '../core/watch';
 import { WATCH_ZERO } from '../data/content';
-import { loadSave, storeSave } from '../storage';
+import { autosave } from '../session';
+import { clearRun, loadSave, storageProblem, storeSave } from '../storage';
 
 const W = 1280;
 const CARD_W = 128;
@@ -57,12 +58,15 @@ export class BattleScene extends Phaser.Scene {
     }
     this.title = stop.encounter.name;
     this.victory = stop.encounter.victory ?? 'FIELD CLEAR';
-    this.battle = this.run.startBattle();
+    const resumed = this.registry.get('resume') as BattleState | undefined;
+    this.registry.remove('resume');
+    this.battle = resumed ? Battle.fromState(resumed) : this.run.startBattle();
+    if (!resumed) autosave(this.run, this.battle);
     if (import.meta.env.DEV) (window as unknown as { battle: Battle }).battle = this.battle;
     this.selCard = null;
     this.selUnit = null;
     this.busy = false;
-    this.logText.setText(stop.encounter.intro ?? `${this.title}.`);
+    this.logText.setText(resumed ? `${this.title}, turn ${this.battle.state.turn}.` : (stop.encounter.intro ?? `${this.title}.`));
     this.setInfo();
     this.render();
   }
@@ -247,6 +251,8 @@ export class BattleScene extends Phaser.Scene {
     this.put(this.label(24, 16, 'THE LONG WATCH', 20, '#ffe27a', true));
     this.put(this.label(W / 2, 28, `Turn ${s.turn}   |   ${waveText}`, 18, '#ffffff', true).setOrigin(0.5));
     this.put(this.label(W - 24, 16, this.title, 16, '#9fb0c0').setOrigin(1, 0));
+    const trouble = storageProblem();
+    if (trouble) this.put(this.label(W / 2, 80, trouble, 14, '#ff8f8f', true).setOrigin(0.5));
 
     const card = s.hand[this.selCard ?? -1];
     const wantsSlot = (card !== undefined && card.kind === 'unit') || this.selUnit !== null;
@@ -340,6 +346,8 @@ export class BattleScene extends Phaser.Scene {
         storeSave(save);
         this.registry.set('relieved', relieved);
       }
+      if (this.run.status === 'active') autosave(this.run, null);
+      else clearRun();
       this.scene.start('run');
     });
   }
@@ -380,7 +388,7 @@ export class BattleScene extends Phaser.Scene {
       this.selUnit = null;
     } else {
       const where = this.locate(uid);
-      if (where) this.battle.moveUnit(this.selUnit, where.lane, where.slot);
+      if (where && this.battle.moveUnit(this.selUnit, where.lane, where.slot)) autosave(this.run, this.battle);
       this.selUnit = null;
     }
     this.setInfo();
@@ -394,7 +402,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     if (this.selUnit !== null) {
-      this.battle.moveUnit(this.selUnit, lane, slot);
+      if (this.battle.moveUnit(this.selUnit, lane, slot)) autosave(this.run, this.battle);
       this.selUnit = null;
       this.setInfo();
       this.render();
@@ -415,6 +423,7 @@ export class BattleScene extends Phaser.Scene {
   private act(fn: () => boolean): void {
     if (this.busy) return;
     if (!fn()) return;
+    autosave(this.run, this.battle);
     this.selCard = null;
     this.selUnit = null;
     this.playback(this.battle.takeEvents());
