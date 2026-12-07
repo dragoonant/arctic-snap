@@ -1,0 +1,874 @@
+import { Screen, nav, state } from '../app';
+import { button, h, sleep } from '../dom';
+import { Battle, unitPower } from '../../core/battle';
+import { Forecast, forecast } from '../../core/forecast';
+import { Action, BattleEvent, Lanes, LANES, SLOTS, Unit } from '../../core/types';
+import { recordVictory } from '../../core/watch';
+import { WATCH_ZERO } from '../../data/content';
+import { autosave } from '../../session';
+import { clearRun, loadSave, storeSave } from '../../storage';
+import { cardFace, groupCards, hoistSvg, unitPlate, artEl } from '../plates';
+import { inspectCard, inspectDef, inspectUnit } from '../inspect';
+import { openSlate, toast, pushLayer } from '../layers';
+import { Fx, Pt, createFx } from '../fx';
+import { settings, stepMs } from '../settings';
+import { bandTrack, problemLine } from './common';
+import { place } from '../bands';
+
+const DRAG_MOUSE = 6;
+const DRAG_TOUCH = 10;
+
+interface Press {
+  kind: 'card' | 'unit';
+  id: number;
+  el: HTMLElement;
+  x: number;
+  y: number;
+  type: string;
+  dragging: boolean;
+  ghost?: HTMLElement;
+}
+
+export function fightScreen(resumed: boolean): Screen {
+  const run = state.run!;
+  const battle = state.battle as Battle;
+  const stop = run.current();
+  if (!stop || stop.kind !== 'fight') throw new Error('No fight at this stop.');
+  const encounter = stop.encounter;
+  if (import.meta.env.DEV) (window as unknown as { battle: Battle }).battle = battle;
+
+  let viewLanes: Lanes | null = null;
+  let busy = false;
+  let skip = false;
+  let armed: number | null = null;
+  let press: Press | null = null;
+  let fx: Fx | null = null;
+  let destroyed = false;
+  const log: { turn: number; text: string }[] = [];
+  let plates = new Map<number, HTMLElement>();
+  let lastRects = new Map<number, DOMRect>();
+  let lastNodes = new Map<number, HTMLElement>();
+  let drawer: { list: HTMLElement; close: () => void } | null = null;
+
+  const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
+  const isInjured = (u: Unit): boolean => u.side === 'player' && !u.def.ace && run.deck.some((c) => c.kind === 'unit' && c.id === u.def.id && c.injured === true);
+
+  // ---- skeleton ----
+  const turnEl = h('p', {});
+  const waveEl = h('button', { class: 'reinf slate', type: 'button', onclick: () => showWaves() });
+  const board = h('main', { class: 'board' });
+  const hint = h('div', { class: 'hint', role: 'status' });
+  const banner = h('div', { class: 'banner', 'aria-live': 'polite' });
+  const hoistBtn = h('button', { class: 'hoist', type: 'button', onclick: () => doResupply() });
+  const drawBtn = h('button', { class: 'pile draw', type: 'button', onclick: () => showPile('draw') });
+  const discardBtn = h('button', { class: 'pile discard', type: 'button', onclick: () => showPile('discard') });
+  const handEl = h('div', { class: 'hand', role: 'group', 'aria-label': 'Your hand' });
+  const holdBtn = button([h('b', { text: 'Hold' }), h('span', { text: 'End turn' })], () => perform({ type: 'pass' }), { aria: 'Hold: end the turn', wrapCls: 'hold' });
+  const logBtn = h('button', { class: 'logbtn plate', type: 'button', 'aria-label': 'Open the watch log', onclick: () => openLog() });
+  const fxHost = h('div', { class: 'fxhost', 'aria-hidden': 'true' });
+  const floats = h('div', { class: 'floats', 'aria-hidden': 'true' });
+  const forecastEl = h('div', { class: 'forecast slate', role: 'status' });
+  forecastEl.style.display = 'none';
+
+  const where = place(run);
+  const el = h(
+    'div',
+    { class: 'screen fight' },
+    h('header', { class: 'top' }, h('div', { class: 'where' }, h('h1', { class: 'st st-big', text: encounter.name }), turnEl), h('div', { class: 'climb' }, bandTrack(run), h('div', { class: 'cap' }, 'Climb', h('b', { class: 'st', text: `Stop ${where.stop} of ${where.stops}` }))), waveEl),
+    problemLine(),
+    board,
+    h('footer', { class: 'zone' }, h('div', { class: 'rail d' }), hoistBtn, drawBtn, handEl, discardBtn, holdBtn, logBtn),
+    hint,
+    fxHost,
+    floats,
+    forecastEl,
+    banner,
+  );
+
+  // ---- rendering ----
+  function slotEl(side: 'player' | 'enemy', lane: number, slot: number): HTMLElement {
+    const mine = side === 'player';
+    return h('button', { class: `slot s${slot}`, type: 'button', dataset: { side, lane, slot }, 'aria-label': `${mine ? 'Your' : 'Enemy'} open slot, lane ${lane + 1}, slot ${slot + 1}`, onclick: () => tapSlot(side, lane, slot) }, h('i', { class: 'hook' }), 'Open slot');
+  }
+
+  function renderBoard(): void {
+    const lanes = lanesNow();
+    // Keep a copy of each plate so a destroyed unit can still shatter where it stood.
+    lastRects = new Map();
+    lastNodes = new Map();
+    const hostRect = el.getBoundingClientRect();
+    for (const [uid, node] of plates) {
+      const r = node.getBoundingClientRect();
+      lastRects.set(uid, new DOMRect(r.left - hostRect.left, r.top - hostRect.top, r.width, r.height));
+      lastNodes.set(uid, node.cloneNode(true) as HTMLElement);
+    }
+    plates = new Map();
+    const cell = (side: 'player' | 'enemy', lane: number, slot: number): HTMLElement => {
+      const u = lanes[side][lane][slot];
+      if (!u) return slotEl(side, lane, slot);
+      const p = unitPlate(u, lanes, { injured: isInjured(u) });
+      plates.set(u.uid, p);
+      return p;
+    };
+    const rows: HTMLElement[] = [];
+    for (let lane = 0; lane < LANES; lane++) {
+      const mine = [2, 1, 0].filter((s) => s < SLOTS).map((s) => cell('player', lane, s));
+      const theirs = [0, 1, 2].filter((s) => s < SLOTS).map((s) => cell('enemy', lane, s));
+      rows.push(h('section', { class: `side lane${lane + 1}p`, 'aria-label': `Your lane ${lane + 1}` }, h('div', { class: 'rail' }), mine));
+      rows.push(h('section', { class: `side lane${lane + 1}e`, 'aria-label': `Enemy lane ${lane + 1}` }, h('div', { class: 'rail' }), theirs));
+    }
+    board.replaceChildren(h('div', { class: 'gut', 'aria-hidden': 'true' }), ...rows);
+    turnEl.replaceChildren(h('b', { text: where.band }), ` · Turn ${battle.state.turn}`, h('span', { class: 'm', text: `Stop ${where.stop} of ${where.stops}` }));
+  }
+
+  function waveInfo(): { n: string; label: string; text: string } {
+    const s = battle.state;
+    if (s.waves.length > 0) {
+      const n = Math.max(1, s.waveTimer);
+      return { n: String(n), label: 'Next wave', text: `Reinforcements in ${n} ${n === 1 ? 'turn' : 'turns'}` };
+    }
+    if (s.pending.length > 0) return { n: String(s.pending.length), label: 'Waiting', text: 'Waiting for a free slot' };
+    return { n: String(battle.allUnits('enemy').length), label: 'Final wave', text: 'Enemies left on the field' };
+  }
+
+  function renderWave(): void {
+    const w = waveInfo();
+    waveEl.replaceChildren(h('b', { class: 'n st', text: w.n }), h('span', {}, h('b', { text: w.label }), w.text));
+    waveEl.setAttribute('aria-label', `${w.label}: ${w.text}. Open to see what is coming.`);
+  }
+
+  function renderZone(): void {
+    const s = battle.state;
+    const charged = s.resupply >= s.resupplyMax;
+    hoistBtn.className = `hoist${charged ? ' charged' : ''}`;
+    hoistBtn.setAttribute('aria-label', `Resupply, charge ${s.resupply} of ${s.resupplyMax}. ${charged ? 'Free: redraws your hand.' : 'Redraws your hand but uses the turn.'}`);
+    hoistBtn.replaceChildren(hoistSvg(s.resupply, s.resupplyMax), h('div', { class: 'row' }, h('span', { text: 'Resupply' }), h('b', { class: 'st' }, String(s.resupply), h('small', { text: `/${s.resupplyMax}` })), h('em', { text: charged ? 'Free' : 'Uses turn' })));
+    const pile = (btn: HTMLElement, n: number, label: string): void => {
+      btn.replaceChildren(h('span', { class: 's plate' }, h('span', { class: 'paint' })), h('span', { class: 's plate' }, h('span', { class: 'paint' })), h('span', { class: 'top-card plate' }, h('span', { class: 'paint' }, h('i', { class: 'stripe' })), h('b', { class: 'st', text: String(n) }), h('span', { text: label })), h('span', { class: 'tap', text: 'View pile' }));
+      btn.setAttribute('aria-label', `${label} pile, ${n} ${n === 1 ? 'card' : 'cards'}. Open to see them.`);
+    };
+    pile(drawBtn, s.deck.length, 'Draw');
+    pile(discardBtn, s.discard.length, 'Discard');
+    renderHand();
+    renderLogBtn();
+  }
+
+  function renderHand(): void {
+    handEl.replaceChildren(
+      h('div', { class: 'rail' }),
+      ...battle.state.hand.map((card, i) => {
+        const face = cardFace(card, { injured: card.kind === 'unit' && card.injured });
+        const lens = h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${card.name}`, text: '?', onclick: (ev: Event) => { ev.stopPropagation(); inspectCard(face, card, { injured: card.kind === 'unit' && card.injured }); }, onpointerdown: (ev: Event) => ev.stopPropagation() });
+        return h('div', { class: `hang${armed === i ? ' armed' : ''}`, dataset: { hand: i }, role: 'button', tabindex: '0', 'aria-pressed': String(armed === i), 'aria-label': `${card.name}. ${card.text}` }, h('i', { class: 'hook' }), face, lens);
+      }),
+    );
+  }
+
+  function renderLogBtn(): void {
+    const last = log[log.length - 1];
+    logBtn.replaceChildren(h('i', { class: 'paint' }), h('i', { class: 'pull' }), h('h5', { class: 'st' }, 'The watch log ', h('i', { text: '▲' })), last ? h('div', { class: 'ln' }, h('time', { text: `Turn ${last.turn}` }), last.text) : null);
+  }
+
+  function renderAll(): void {
+    renderBoard();
+    renderWave();
+    renderZone();
+    setTargets(armed);
+  }
+
+  function say(text: string, turn = battle.state.turn): void {
+    log.push({ turn, text });
+    if (drawer) drawer.list.append(logLine(log[log.length - 1]));
+    if (drawer) drawer.list.scrollTop = drawer.list.scrollHeight;
+  }
+  const logLine = (l: { turn: number; text: string }): HTMLElement => h('li', {}, h('time', { text: `Turn ${l.turn}` }), l.text);
+
+  function openLog(): void {
+    if (drawer) return;
+    const list = h('ol', { class: 'log-list' }, log.map(logLine));
+    const panel = h('aside', { class: 'logdrawer plate', role: 'dialog', 'aria-label': 'The watch log' }, h('div', { class: 'paint' }), h('header', {}, h('h2', { class: 'st', text: 'The watch log' }), h('button', { class: 'inspect-x', type: 'button', text: 'Close', onclick: () => close() })), list);
+    const wrap = h('div', { class: 'drawer-wrap' }, panel);
+    let release = (): void => {};
+    const close = (): void => {
+      drawer = null;
+      release();
+      renderLogBtn();
+    };
+    release = pushLayer(wrap, close);
+    drawer = { list, close };
+    list.scrollTop = list.scrollHeight;
+    (panel.querySelector('button') as HTMLElement).focus({ preventScroll: true });
+  }
+
+  // ---- piles and waves ----
+  function showPile(which: 'draw' | 'discard'): void {
+    const s = battle.state;
+    const cards = which === 'draw' ? groupCards(s.deck) : s.discard.map((card) => ({ card, count: 1 }));
+    const title = which === 'draw' ? `Draw pile (${s.deck.length})` : `Discard pile (${s.discard.length})`;
+    const sub = which === 'draw' ? 'Sorted by type and name, so the draw order stays hidden.' : 'In the order they were played, oldest first.';
+    const grid = h(
+      'div',
+      { class: 'grid scroller' },
+      cards.map(({ card, count }) => {
+        const injured = card.kind === 'unit' && card.injured;
+        const face = cardFace(card, { count, injured });
+        return h('button', { class: 'tile', type: 'button', 'aria-label': `${card.name}${count > 1 ? `, ${count} copies` : ''}. Inspect.`, onclick: () => inspectCard(face, card, { injured }) }, face);
+      }),
+    );
+    openSlate({ title, cls: 'wide', body: [h('p', { class: 'sub', text: sub }), cards.length ? grid : h('p', { class: 'empty', text: 'No cards in this pile.' })], buttons: [{ label: 'Close' }] });
+  }
+
+  function showWaves(): void {
+    const s = battle.state;
+    const rows: HTMLElement[] = [];
+    const chip = (def: import('../../core/types').UnitDef, n: number): HTMLElement => {
+      const c = h('button', { class: 'foechip', type: 'button', 'aria-label': `${def.name}${n > 1 ? ` times ${n}` : ''}. Inspect.`, onclick: () => inspectDef(c, def) }, artEl(def, false), h('span', { text: `${def.name}${n > 1 ? ` ×${n}` : ''}` }));
+      return c;
+    };
+    const group = (defs: import('../../core/types').UnitDef[]): HTMLElement => {
+      const m = new Map<string, { def: import('../../core/types').UnitDef; n: number }>();
+      for (const d of defs) m.set(d.id, { def: d, n: (m.get(d.id)?.n ?? 0) + 1 });
+      return h('div', { class: 'foes' }, [...m.values()].map((x) => chip(x.def, x.n)));
+    };
+    if (s.pending.length) rows.push(h('div', { class: 'wave-row' }, h('span', { class: 'lbl st', text: 'Waiting for a free slot' }), group(s.pending)));
+    let turns = Math.max(1, s.waveTimer);
+    s.waves.forEach((w, i) => {
+      if (i > 0) turns += w.delay;
+      rows.push(h('div', { class: 'wave-row' }, h('span', { class: 'lbl st', text: `In about ${turns} ${turns === 1 ? 'turn' : 'turns'}${i === s.waves.length - 1 ? ' (last wave)' : ''}` }), group(w.units)));
+    });
+    openSlate({
+      title: 'What is coming',
+      body: [h('p', { class: 'sub', text: s.waves.length ? 'A wave also arrives at once if the field is empty.' : 'No more waves. Clear the field to win.' }), ...rows],
+      buttons: [{ label: 'Close' }],
+    });
+  }
+
+  function doResupply(): void {
+    if (busy) return;
+    const s = battle.state;
+    if (s.resupply >= s.resupplyMax) return void perform({ type: 'resupply' });
+    openSlate({
+      title: 'Resupply now?',
+      body: h('p', { text: `The hoist is only at ${s.resupply} of ${s.resupplyMax}. You will redraw your hand, but it uses this turn. Wait until it is full and Resupply is free.` }),
+      buttons: [{ label: 'Resupply and end turn', onClick: () => perform({ type: 'resupply' }) }, { label: 'Not yet' }],
+    });
+  }
+
+  // ---- targets, forecast ----
+  function chipText(f: Forecast): string {
+    if (f.lethal) return 'Destroys';
+    if (f.blockedBy) return 'Blocked';
+    if (f.shielded) return 'Shielded';
+    if (f.damage) return `-${f.damage}`;
+    if (f.repair) return `+${f.repair} Hull`;
+    if (f.heat) return `+${f.heat} Heat`;
+    if (f.cools) return 'Cools';
+    if (f.jam) return `Cycle +${f.jam}`;
+    if (f.overclock) return `Cycle -${f.overclock}`;
+    if (f.squadSpeedUp) return `Cycle -${f.squadSpeedUp}`;
+    if (f.corrode) return `Corrode ${f.corrode}`;
+    if (f.lockOn) return 'Lock-on';
+    if (f.scrapGained) return `+${f.scrapGained} Scrap`;
+    return 'No effect';
+  }
+
+  function forecastParts(f: Forecast, u: Unit): { head: string; lines: { text: string; strong?: string }[] } {
+    const lines: { text: string; strong?: string }[] = [];
+    let head = '';
+    const add = (t: string): void => {
+      if (!head) head = t;
+      else lines.push({ text: t });
+    };
+    if (f.raw > 0) {
+      head = `${f.raw} damage`;
+      if (f.blockedBy) lines.push({ text: 'blocked by ', strong: `Plating ${f.blockedBy}` });
+      else if (f.shielded) lines.push({ text: 'a Drone takes the hit instead' });
+      else {
+        if (f.doubled) lines.push({ text: 'doubled by Lock-on' });
+        if (f.lethal) lines.push({ text: 'destroys ', strong: u.def.name });
+        else if (f.secondWind) lines.push({ text: 'Second Wind brings it back' });
+        else lines.push({ text: `${u.hull - f.damage} Hull left` });
+      }
+    }
+    if (f.repair > 0) add(`Repair ${f.repair}`);
+    else if (!head && u.hull >= u.def.hull && battle.state.hand.length) {
+      /* a repair card on a full-Hull unit falls through below */
+    }
+    if (f.cools) add('Heat removed');
+    if (f.heat) {
+      add(`+${f.heat} Heat`);
+      if (f.overheat) lines.push({ text: 'it overheats and vents' });
+    }
+    if (f.jam) add(`Cycle +${f.jam}`);
+    if (f.overclock) add(`Cycle -${f.overclock}`);
+    if (f.squadSpeedUp) add(`Whole squad Cycle -${f.squadSpeedUp}`);
+    if (f.corrode) add(`Corrode ${f.corrode}`);
+    if (f.lockOn && f.raw === 0) add('Lock-on');
+    if (f.scrapGained) add(`+${f.scrapGained} Scrap`);
+    if (!head) head = 'No effect';
+    return { head, lines };
+  }
+
+  function clearTargets(): void {
+    el.querySelectorAll('.legal,.legal-ins,.over,.fchip').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over')));
+    el.classList.remove('targeting');
+    hint.classList.remove('on');
+    hideForecast();
+  }
+
+  /** Lights up what a card can be played on, using only the engine's own answers. */
+  function setTargets(handIndex: number | null): void {
+    clearTargets();
+    if (handIndex === null || busy) return;
+    const card = battle.state.hand[handIndex];
+    if (!card) return;
+    el.classList.add('targeting');
+    const actions = battle.legalActions().filter((a): a is Extract<Action, { type: 'play' }> => a.type === 'play' && a.hand === handIndex);
+    if (card.kind === 'ordnance') {
+      for (const a of actions) {
+        const p = a.target.uid !== undefined ? plates.get(a.target.uid) : undefined;
+        if (!p) continue;
+        p.classList.add('legal');
+        const f = forecast(battle, handIndex, a.target.uid!);
+        if (f) p.append(h('span', { class: `fchip${f.blockedBy || f.shielded ? ' dull' : ''}`, text: chipText(f) }));
+      }
+      hint.textContent = `${card.name}: pick ${card.target === 'enemy' ? 'an enemy' : card.target === 'ally' ? 'one of your units' : 'any unit'}`;
+    } else {
+      const open = new Set(actions.map((a) => `${a.target.lane}:${a.target.slot}`));
+      for (let lane = 0; lane < LANES; lane++) {
+        for (let slot = 0; slot < SLOTS; slot++) {
+          if (!battle.state.lanes.player[lane] || !open.has(`${lane}:${Math.min(slot, battle.state.lanes.player[lane].length)}`)) continue;
+          const u = battle.state.lanes.player[lane][slot];
+          if (u) plates.get(u.uid)?.classList.add('legal-ins');
+          else el.querySelector(`.slot[data-side="player"][data-lane="${lane}"][data-slot="${slot}"]`)?.classList.add('legal');
+        }
+      }
+      hint.textContent = actions.length ? `${card.name}: pick an open slot (or drop it on a unit to deploy in front of it)` : battle.whyNot({ type: 'play', hand: handIndex, target: { lane: 0 } }) ?? '';
+    }
+    hint.classList.add('on');
+  }
+
+  function hideForecast(): void {
+    forecastEl.style.display = 'none';
+  }
+
+  function showForecast(target: HTMLElement, handIndex: number): void {
+    const uid = Number(target.dataset.uid);
+    const u = battle.findUnit(uid);
+    const f = u ? forecast(battle, handIndex, uid) : null;
+    if (!u || !f) return hideForecast();
+    const parts = forecastParts(f, u);
+    forecastEl.replaceChildren(h('b', { text: parts.head }), ...parts.lines.map((l) => h('span', {}, l.text, l.strong ? h('em', { text: l.strong }) : null)));
+    forecastEl.style.display = 'block';
+    const hostR = el.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    const w = forecastEl.offsetWidth;
+    const hgt = forecastEl.offsetHeight;
+    let left = r.left < hostR.left + hostR.width / 2 ? r.right + 6 : r.left - w - 6;
+    left = Math.max(hostR.left + 4, Math.min(hostR.right - w - 4, left));
+    let top = r.top + 10;
+    top = Math.max(hostR.top + 4, Math.min(hostR.bottom - hgt - 4, top));
+    forecastEl.style.left = `${left - hostR.left}px`;
+    forecastEl.style.top = `${top - hostR.top}px`;
+  }
+
+  function arm(i: number | null): void {
+    armed = i;
+    handEl.querySelectorAll('.hang').forEach((n, k) => {
+      n.classList.toggle('armed', k === i);
+      n.setAttribute('aria-pressed', String(k === i));
+    });
+    setTargets(i);
+  }
+
+  // ---- actions ----
+  function perform(action: Action): boolean {
+    if (busy || destroyed) return false;
+    const why = battle.whyNot(action);
+    if (why) {
+      toast(why);
+      return false;
+    }
+    const turnBefore = battle.state.turn;
+    if (!battle.apply(action)) {
+      toast('That did not work.');
+      return false;
+    }
+    autosave(run, battle);
+    arm(null);
+    const events = battle.takeEvents();
+    if (events.length === 0) {
+      renderAll();
+      checkResult();
+      return true;
+    }
+    void playback(events, turnBefore);
+    return true;
+  }
+
+  function locate(uid: number): { lane: number; slot: number } | null {
+    const rows = battle.state.lanes.player;
+    for (let lane = 0; lane < rows.length; lane++) {
+      const slot = rows[lane].findIndex((u) => u.uid === uid);
+      if (slot >= 0) return { lane, slot };
+    }
+    return null;
+  }
+
+  function tapCard(i: number, source: HTMLElement): void {
+    const card = battle.state.hand[i];
+    if (!card) return;
+    if (armed === i) return inspectCard(source.querySelector('.card') as HTMLElement, card, { injured: card.kind === 'unit' && card.injured });
+    arm(i);
+  }
+
+  function tapUnit(uid: number, source: HTMLElement): void {
+    const u = battle.findUnit(uid);
+    if (!u) return;
+    if (armed !== null) {
+      const card = battle.state.hand[armed];
+      if (!card) return;
+      if (card.kind === 'ordnance') return void perform({ type: 'play', hand: armed, target: { uid } });
+      const loc = u.side === 'player' ? locate(uid) : null;
+      return void perform({ type: 'play', hand: armed, target: loc ?? {} });
+    }
+    inspectUnit(source, u, battle.state.lanes, isInjured(u));
+  }
+
+  function tapSlot(side: 'player' | 'enemy', lane: number, slot: number): void {
+    if (armed === null || busy) return;
+    const card = battle.state.hand[armed];
+    if (!card) return;
+    if (card.kind === 'ordnance' || side !== 'player') return void perform({ type: 'play', hand: armed, target: card.kind === 'ordnance' ? { lane, slot } : {} });
+    perform({ type: 'play', hand: armed, target: { lane, slot } });
+  }
+
+  // ---- pointer: tap, drag ----
+  const threshold = (type: string): number => (type === 'mouse' ? DRAG_MOUSE : DRAG_TOUCH);
+
+  function onDown(ev: PointerEvent): void {
+    if (busy) {
+      skip = true;
+      return;
+    }
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const t = ev.target as HTMLElement;
+    if (t.closest('.lens,.fchip')) return;
+    const hang = t.closest<HTMLElement>('.hang');
+    const unit = t.closest<HTMLElement>('.unit');
+    if (hang) press = { kind: 'card', id: Number(hang.dataset.hand), el: hang, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    else if (unit) press = { kind: 'unit', id: Number(unit.dataset.uid), el: unit, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    else {
+      if (armed !== null && t.closest('.board') && !t.closest('.slot')) arm(null);
+      return;
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+
+  function startDrag(p: Press): void {
+    p.dragging = true;
+    const r = p.el.getBoundingClientRect();
+    if (p.kind === 'card') {
+      if (armed !== p.id) arm(p.id);
+    } else {
+      // Dragging one of your own units: light the slots it may move to.
+      const u = battle.findUnit(p.id);
+      if (!u || u.side !== 'player') return void (p.dragging = false);
+      markMoves(p.id);
+    }
+    const ghost = p.el.cloneNode(true) as HTMLElement;
+    ghost.classList.add('drag-ghost');
+    ghost.querySelectorAll('.fchip,.lens').forEach((n) => n.remove());
+    ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
+    ghost.style.left = `${r.left}px`;
+    ghost.style.top = `${r.top}px`;
+    document.body.append(ghost);
+    p.ghost = ghost;
+    p.el.classList.add('lifted');
+    el.classList.add('dragging');
+  }
+
+  function markMoves(uid: number): void {
+    clearTargets();
+    el.classList.add('targeting');
+    for (let lane = 0; lane < LANES; lane++) {
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const a: Action = { type: 'move', uid, lane, slot };
+        if (battle.whyNot(a) !== null) continue;
+        const occupant = battle.state.lanes.player[lane][slot];
+        if (occupant) plates.get(occupant.uid)?.classList.add('legal-ins');
+        else el.querySelector(`.slot[data-side="player"][data-lane="${lane}"][data-slot="${slot}"]`)?.classList.add('legal');
+      }
+    }
+    hint.textContent = 'Drop it on a slot, or on another of your units to swap places. Moving is free.';
+    hint.classList.add('on');
+  }
+
+  function onMove(ev: PointerEvent): void {
+    const p = press;
+    if (!p) return;
+    if (!p.dragging) {
+      if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < threshold(p.type)) return;
+      startDrag(p);
+      if (!p.dragging) return;
+    }
+    const g = p.ghost!;
+    const r = g.getBoundingClientRect();
+    g.style.left = `${ev.clientX - r.width / 2}px`;
+    g.style.top = `${ev.clientY - r.height / 2 - (p.type === 'touch' ? 40 : 0)}px`;
+    hover(ev.clientX, ev.clientY - (p.type === 'touch' ? 40 : 0), p);
+  }
+
+  function hover(x: number, y: number, p: Press): void {
+    el.querySelectorAll('.over').forEach((n) => n.classList.remove('over'));
+    const under = document.elementFromPoint(x, y);
+    const target = under?.closest<HTMLElement>('.unit,.slot');
+    if (target) target.classList.add('over');
+    if (p.kind === 'card' && target?.classList.contains('unit') && target.classList.contains('legal')) showForecast(target, p.id);
+    else hideForecast();
+  }
+
+  function removeListeners(): void {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+  }
+
+  function endDrag(p: Press): void {
+    p.el.classList.remove('lifted');
+    el.classList.remove('dragging');
+    hideForecast();
+    el.querySelectorAll('.over').forEach((n) => n.classList.remove('over'));
+  }
+
+  function onCancel(): void {
+    const p = press;
+    press = null;
+    removeListeners();
+    if (p?.dragging) {
+      p.ghost?.remove();
+      endDrag(p);
+      if (p.kind === 'unit') clearTargets();
+    }
+  }
+
+  function onUp(ev: PointerEvent): void {
+    const p = press;
+    press = null;
+    removeListeners();
+    if (!p) return;
+    if (!p.dragging) {
+      if (p.kind === 'card') tapCard(p.id, p.el);
+      else tapUnit(p.id, p.el);
+      return;
+    }
+    const y = ev.clientY - (p.type === 'touch' ? 40 : 0);
+    const under = document.elementFromPoint(ev.clientX, y);
+    const action = actionFor(p, under);
+    const ghost = p.ghost!;
+    endDrag(p);
+    if (action === 'cancel') return giveBack(ghost, p, false);
+    const why = battle.whyNot(action);
+    if (why) {
+      if (why !== 'It is already there.') toast(why);
+      return giveBack(ghost, p, true);
+    }
+    ghost.remove();
+    if (p.kind === 'unit') clearTargets();
+    perform(action);
+  }
+
+  function giveBack(ghost: HTMLElement, p: Press, refused: boolean): void {
+    const r = p.el.getBoundingClientRect();
+    if (p.kind === 'unit') clearTargets();
+    if (settings().reduceMotion || !ghost.animate) return ghost.remove();
+    const gr = ghost.getBoundingClientRect();
+    const a = ghost.animate([{ transform: 'none' }, { transform: `translate(${r.left - gr.left}px,${r.top - gr.top}px)` }], { duration: refused ? 220 : 160, easing: 'ease-out' });
+    a.onfinish = () => ghost.remove();
+  }
+
+  /** Turns a drop point into an engine action. The engine decides if it is legal. */
+  function actionFor(p: Press, under: Element | null): Action | 'cancel' {
+    const unitEl = under?.closest<HTMLElement>('.unit') ?? null;
+    const slot = under?.closest<HTMLElement>('.slot') ?? null;
+    const overZone = !!under?.closest('.zone');
+    if (p.kind === 'card') {
+      const card = battle.state.hand[p.id];
+      if (!unitEl && !slot) return overZone ? 'cancel' : { type: 'play', hand: p.id, target: {} };
+      if (card?.kind === 'ordnance') {
+        if (unitEl) return { type: 'play', hand: p.id, target: { uid: Number(unitEl.dataset.uid) } };
+        return { type: 'play', hand: p.id, target: { lane: Number(slot!.dataset.lane), slot: Number(slot!.dataset.slot) } };
+      }
+      if (slot) return { type: 'play', hand: p.id, target: slot.dataset.side === 'player' ? { lane: Number(slot.dataset.lane), slot: Number(slot.dataset.slot) } : {} };
+      const loc = unitEl!.dataset.side === 'player' ? locate(Number(unitEl!.dataset.uid)) : null;
+      return { type: 'play', hand: p.id, target: loc ?? {} };
+    }
+    if (slot && slot.dataset.side === 'player') return { type: 'move', uid: p.id, lane: Number(slot.dataset.lane), slot: Number(slot.dataset.slot) };
+    if (unitEl && unitEl.dataset.side === 'player') {
+      const loc = locate(Number(unitEl.dataset.uid));
+      if (loc) return { type: 'move', uid: p.id, lane: loc.lane, slot: loc.slot };
+    }
+    if (overZone || !under || under === p.el || p.el.contains(under)) return 'cancel';
+    return { type: 'move', uid: p.id, lane: 0, slot: -1 };
+  }
+
+  el.addEventListener('pointerdown', onDown);
+  // Keyboard: Enter or Space acts like a tap on a focused card or unit.
+  el.addEventListener('keydown', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (ev.key === 'Escape' && armed !== null) {
+      arm(null);
+      return;
+    }
+    if (ev.key.toLowerCase() === 'l' && !(t instanceof HTMLInputElement)) return void openLog();
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (busy) return void (skip = true);
+    const hang = t.closest<HTMLElement>('.hang');
+    const unit = t.closest<HTMLElement>('.unit');
+    if (hang && t === hang) {
+      ev.preventDefault();
+      tapCard(Number(hang.dataset.hand), hang);
+    } else if (unit && t === unit) {
+      ev.preventDefault();
+      tapUnit(Number(unit.dataset.uid), unit);
+    }
+  });
+
+  // ---- playback of the engine's events (rule 34) ----
+  const centre = (r: DOMRect): Pt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const hostPoint = (node: HTMLElement | undefined, uid: number): { pt: Pt; rect: DOMRect } | null => {
+    const hostRect = el.getBoundingClientRect();
+    if (node && node.isConnected) {
+      const r = node.getBoundingClientRect();
+      const rect = new DOMRect(r.left - hostRect.left, r.top - hostRect.top, r.width, r.height);
+      return { pt: centre(rect), rect };
+    }
+    const last = lastRects.get(uid);
+    return last ? { pt: centre(last), rect: last } : null;
+  };
+
+  function float(text: string, at: Pt, cls: string): void {
+    const f = h('span', { class: `float ${cls}`, text });
+    f.style.left = `${at.x}px`;
+    f.style.top = `${at.y}px`;
+    floats.append(f);
+    const ms = stepMs(950);
+    if (settings().reduceMotion || !f.animate) {
+      setTimeout(() => f.remove(), ms);
+      return;
+    }
+    const a = f.animate([{ transform: 'translate(-50%,-30%) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-80%) scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-170%) scale(1)', opacity: 0 }], { duration: ms, easing: 'ease-out' });
+    a.onfinish = () => f.remove();
+  }
+
+  const FLOAT_CLASS: Partial<Record<BattleEvent['kind'], string>> = { damage: 'dmg', destroyed: 'dmg', blocked: 'blk', heat: 'heat', overheat: 'heat', status: 'ok' };
+
+  function unitIn(lanes: Lanes, uid: number): Unit | undefined {
+    for (const side of ['player', 'enemy'] as const) for (const row of lanes[side]) for (const u of row) if (u.uid === uid) return u;
+    return undefined;
+  }
+
+  async function showBanner(title: string, sub = '', ms = 1000, block = true): Promise<void> {
+    banner.replaceChildren(h('b', { class: 'st', text: title }), sub ? h('span', { text: sub }) : null);
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    banner.style.setProperty('--ms', `${stepMs(ms)}ms`);
+    const t = stepMs(ms);
+    if (block) await sleep(skip ? 0 : t);
+    else setTimeout(() => banner.classList.remove('show'), t);
+    if (block) banner.classList.remove('show');
+  }
+
+  async function playback(events: BattleEvent[], turnBefore: number): Promise<void> {
+    busy = true;
+    skip = false;
+    el.classList.add('busy');
+    renderZone();
+    renderWave();
+    let aceFell = false;
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      say(ev.text, turnBefore);
+      viewLanes = ev.snapshot;
+      renderBoard();
+      if (skip) continue;
+      const live = !settings().reduceMotion;
+      const dur = await step(events, i, live);
+      if (dur > 0) await sleep(skip ? 0 : dur);
+      if (ev.kind === 'destroyed') {
+        const prev = i > 0 ? events[i - 1].snapshot : null;
+        const dead = prev ? unitIn(prev, ev.uids[0]) : undefined;
+        if (dead?.def.ace) aceFell = true;
+      }
+    }
+    if (!aceFell) {
+      // Ace deaths are found even when the player skipped the playback.
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        if (ev.kind !== 'destroyed') continue;
+        const prev = i > 0 ? events[i - 1].snapshot : null;
+        if (prev && unitIn(prev, ev.uids[0])?.def.ace) aceFell = true;
+      }
+    }
+    if (aceFell || battle.state.result === 'lost') {
+      const lastAtk = [...events].reverse().find((e) => e.kind === 'attack');
+      const atkUnit = lastAtk ? unitIn(lastAtk.snapshot, lastAtk.uids[0]) : undefined;
+      state.fall = atkUnit && atkUnit.side === 'enemy' ? atkUnit.def.name : null;
+    }
+    viewLanes = null;
+    busy = false;
+    skip = false;
+    el.classList.remove('busy');
+    if (destroyed) return;
+    renderAll();
+    if (battle.state.result === 'ongoing' && battle.state.turn !== turnBefore && !settings().reduceMotion) void showBanner(`Turn ${battle.state.turn}`, '', 650, false);
+    checkResult();
+  }
+
+  /** Shows one event and returns how long to hold before the next. */
+  async function step(events: BattleEvent[], i: number, live: boolean): Promise<number> {
+    const ev = events[i];
+    const uid = ev.uids[0];
+    const node = uid !== undefined ? plates.get(uid) : undefined;
+    const info = uid !== undefined ? hostPoint(node, uid) : null;
+    switch (ev.kind) {
+      case 'wave':
+        await showBanner('Reinforcements', ev.text, 900);
+        return 0;
+      case 'deploy':
+        node?.classList.add('arrive');
+        if (ev.float && info) float(ev.float, info.pt, 'ok');
+        return stepMs(280);
+      case 'attack': {
+        // The targets are the next damage or blocked events on the other side.
+        let targetUid: number | undefined;
+        let blocked = false;
+        const atk = unitIn(ev.snapshot, uid);
+        for (let j = i + 1; j < events.length && events[j].kind !== 'attack'; j++) {
+          const e = events[j];
+          if (e.kind !== 'damage' && e.kind !== 'blocked') continue;
+          const t = unitIn(e.snapshot, e.uids[0]);
+          if (t && atk && t.side !== atk.side) {
+            targetUid = t.uid;
+            blocked = e.kind === 'blocked';
+            break;
+          }
+        }
+        const to = targetUid !== undefined ? hostPoint(plates.get(targetUid), targetUid) : null;
+        if (live && info && to) {
+          node?.style.setProperty('--lx', `${Math.sign(to.pt.x - info.pt.x) * 14}px`);
+          node?.style.setProperty('--ly', `${Math.sign(to.pt.y - info.pt.y) * 10}px`);
+          node?.classList.add('lunge');
+          if (fx) await fx.strike(info.pt, to.pt, atk?.side === 'player' ? 0xf2a929 : 0xd9472f, blocked);
+        }
+        return stepMs(live ? 140 : 100);
+      }
+      case 'damage':
+      case 'blocked':
+      case 'heat':
+      case 'overheat':
+      case 'status': {
+        if (!info) return stepMs(200);
+        if (ev.float) float(ev.float, info.pt, FLOAT_CLASS[ev.kind] ?? 'ok');
+        if (live) {
+          if (ev.kind === 'damage') {
+            node?.classList.add('shake');
+            fx?.spark({ x: info.pt.x, y: info.pt.y });
+          } else if (ev.kind === 'blocked') {
+            node?.classList.add('clang');
+            fx?.block(info.pt);
+          } else if (ev.kind === 'overheat') {
+            node?.classList.add('venting');
+            fx?.vent({ x: info.pt.x, y: info.rect.top + 20 });
+          } else if (ev.kind === 'heat') node?.classList.add('warm');
+          else node?.classList.add('pulse');
+        }
+        return stepMs(ev.kind === 'overheat' ? 520 : ev.kind === 'damage' ? 330 : 260);
+      }
+      case 'destroyed': {
+        if (!info) return stepMs(200);
+        if (ev.float) float(ev.float, info.pt, 'dmg');
+        if (live) {
+          const ghost = lastNodes.get(uid);
+          if (ghost && !node) {
+            ghost.classList.add('wreck');
+            ghost.style.position = 'absolute';
+            ghost.style.left = `${info.rect.left}px`;
+            ghost.style.top = `${info.rect.top}px`;
+            ghost.style.width = `${info.rect.width}px`;
+            ghost.style.height = `${info.rect.height}px`;
+            floats.append(ghost);
+            setTimeout(() => ghost.remove(), stepMs(700));
+          }
+          fx?.shatter(info.pt);
+        }
+        return stepMs(480);
+      }
+      default:
+        return stepMs(ev.text ? 160 : 80);
+    }
+  }
+
+  // ---- result ----
+  let slateShown = false;
+  function checkResult(): void {
+    const s = battle.state;
+    if (s.result === 'ongoing' || slateShown || destroyed) return;
+    slateShown = true;
+    const won = s.result === 'won';
+    const lost = battle.lostWingmates.length;
+    const last = run.index === run.stops.length - 1;
+    if (!won) state.fallAt = encounter.name;
+    openSlate({
+      title: won ? (encounter.victory ?? 'FIELD CLEAR') : 'ACE DOWN',
+      cls: won ? 'win' : 'loss',
+      dismissible: false,
+      body: [
+        h('p', { text: won ? (lost > 0 ? `${lost} wingmate${lost > 1 ? 's' : ''} ejected and will be injured next fight.` : 'Everyone made it through.') : `${run.ace.name} falls${state.fall ? ` to ${state.fall}` : ''}. The climb is over.` }),
+      ],
+      buttons: [{ label: won ? (last ? 'Take the Watch' : 'Climb on') : 'See where the climb ended', color: won ? 'var(--green)' : 'var(--amber)', onClick: () => finish() }],
+    });
+  }
+
+  function finish(): void {
+    run.finishBattle(battle);
+    if (run.status === 'won') {
+      const { save, relieved } = recordVictory(loadSave(), run, WATCH_ZERO);
+      storeSave(save);
+      state.relieved = relieved;
+    }
+    if (run.status === 'active') autosave(run, null);
+    else clearRun();
+    state.battle = null;
+    if (run.status === 'active') nav.map();
+    else nav.end();
+  }
+
+  // ---- start ----
+  say(resumed ? `Reopened on turn ${battle.state.turn}. Earlier log lines are not kept when the game is closed.` : (encounter.intro ?? encounter.name), battle.state.turn);
+  renderAll();
+  if (!settings().reduceMotion) {
+    void createFx(fxHost).then((f) => {
+      if (destroyed) f.destroy();
+      else fx = f;
+    }).catch(() => undefined);
+  }
+  if (!resumed) void showBanner(encounter.name, encounter.intro ?? '', 2600, false);
+  queueMicrotask(checkResult);
+
+  return {
+    el,
+    destroy() {
+      destroyed = true;
+      removeListeners();
+      fx?.destroy();
+      drawer?.close();
+      document.querySelectorAll('.drag-ghost').forEach((n) => n.remove());
+      void unitPower;
+    },
+  };
+}
