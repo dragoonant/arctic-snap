@@ -16,6 +16,11 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | D7 | Knowledge bases | tabletop-kb and 3d-game-generation drive the project from here | owner, 2026-12-06 | "Use our two KBs ... to kickstart the project." |
 | D9 | Art style | Mechs as in the audition set (about 2 head-heights, ink outline, flat colour, worn paint). Pilots redrawn in Korean webcomic (manhwa) style | owner, 2026-12-07 | "Mecha are fine, pilots do them Manhwa Style."; on seeing the full mech set: "I absolutely love those mecha styles" (2026-12-07). The mech prompt base is locked: do not change it |
 | D10 | Screens | Built as HTML and CSS from the approved mock-up so they fill any window (rule 28); Phaser stays as the effects layer over the board (rule 34) | default, 2026-12-07 | the mock-up is HTML; a fixed canvas cannot restack for a phone |
+| D11 | Playtest verdict | "Its ok for now. Too similar to [the inspiration]"; too easy (Mako's scrap heals and deals 3 to 9 damage); pilots do nothing for their mechs; units on the board should be animated figures, not cards; audio comes next | owner, 2026-12-07 | first playtest of the M2 build |
+| D12 | Board units | Animated 2D figures cut from the approved mech pictures (idle, attack lunge, recoil, heat glow, break apart), stats on a base plate under each; cards remain only in the hand | owner, 2026-12-07 | question UI |
+| D13 | Pilots | Every pilot adds stat bonuses to their mech and has one named skill the player triggers on a cooldown; pilots stay with their own mech | owner, 2026-12-07 | question UI |
+| D14 | Own identity | Keep lanes and countdown timers; add one card type per house that no other house has (Rustwrights: Rigs bolted onto mechs; the Choir: Hymns that stay in effect for several turns; Emberlance: Stances that change how a mech fights), plus D13. One card per turn stays | owner, 2026-12-07 | question UI |
+| D15 | Difficulty | Not tuned until the mechanic changes are in | owner, 2026-12-07 | "Leave difficulty for now since you're making mechanic changes. We'll balance after those are completed" |
 | D8 | Save key | `long-watch-save` (run in progress), `long-watch-watch` (who holds the Watch); the current key `the-long-watch/save-v1` is migrated in M1 | default | rule 22: every Pages game shares one origin |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -60,9 +65,14 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | K0 | Kickoff against the KBs | `PLAN.md`, `STATUS.md`, `CLAUDE.md`, concept draft, KB submodule, rule 24 | done | 2026-12-06 |
 | M1 | Engine contract and saves | Plain-JSON state with the RNG inside it; `legalActions` and `whyNot`; autosave and Continue (rule 22); sim invariants and a save round trip | done | 2026-12-07 |
 | M2 | Screens rebuilt to rules 28-34 under the approved concept | Battle, map and reward screens pass the rule walk at 1280 x 720, 1920 x 1080, 2560 x 1080 and a phone both ways; how-to-play and keyword help | done; still short: no tap-to-move for units (drag only), fight log not kept across a reload, victory screen not yet seen in a browser | 2026-12-07 |
-| M3 | Art | Style audition picked by the owner; every mech, pilot and card has a plate; contact sheets reviewed | | |
-| M4 | Audio | Music states, effects with several takes, `sounds.html`; "not verified by ear" until the owner listens | | |
-| M5 | On a URL, KB entry | Playable link; `the-long-watch.md` in tabletop-kb | | |
+| M3 | Art | 42 mechs and 6 pilots in the game, keyed by unit id | done (pilot style not yet confirmed by the owner) | 2026-12-07 |
+| M4 | Audio | Music per band plus title and boss, several takes of every repeating sound, volume and mute settings; marked "not verified by ear" until the owner listens (rules 9, 35) | next | |
+| M5 | Board figures (D12) | Mechs stand on the board as animated cut-out figures with a base plate for Hull, Power, Cycle and Heat; e2e still green at five sizes | | |
+| M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | | |
+| M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | | |
+| M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | | |
+| M9 | URL and KB | Pages live (needs the repo public and a merge to `main`); `the-long-watch.md` and gotchas in tabletop-kb | | |
+
 
 ## 5. Out of scope for now
 Events between fights, house-specific recruits, a deck builder, meta-progression beyond the relief perk, voice acting.
