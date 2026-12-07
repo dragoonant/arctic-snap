@@ -1,0 +1,125 @@
+/* Cockpit canopy: shared look for title.html and fight.html.
+   Everything is sized in rem; html font-size scales a 80 x 45 rem canvas to the window. */
+:root{
+  --olive:#7a7c4e; --olive-hi:#92945f; --olive-lo:#4d4f30; --olive-dk:#34351f;
+  --cream:#e8ddbd; --cream-lo:#cfc29b; --cream-dk:#b5a77c;
+  --rubber:#1b1a17; --rubber-hi:#2b2a25; --ink:#2a2619;
+  --amber:#ffb53d; --amber-lo:#c9832a; --amber-dim:#6e4a18;
+  --alert:#e4432c;
+  --label:"Roboto Condensed","Arial Narrow","Liberation Sans Narrow","Franklin Gothic Medium Cond","Helvetica Neue Condensed",Inter,"Liberation Sans",sans-serif;
+  --hand:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Neue","Caveat","Liberation Serif",cursive;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --blotch:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .02  0 0 0 1.6 -.55'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>");
+  --scratch:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='520' viewBox='0 0 900 520' fill='none' stroke='white' stroke-linecap='round'><g stroke-width='1' opacity='.55'><path d='M60 90 L310 40'/><path d='M120 400 C300 330 420 360 640 300' stroke-width='.8'/><path d='M700 60 L880 140'/><path d='M500 480 L610 420' stroke-width='1.3'/><path d='M20 260 L170 250' stroke-width='.7'/><path d='M760 330 C800 300 840 290 890 270' stroke-width='.8'/><path d='M360 140 L470 120' stroke-width='.7'/><path d='M230 470 L330 455' stroke-width='.6'/></g><g fill='white' stroke='none' opacity='.5'><circle cx='140' cy='160' r='1.3'/><circle cx='420' cy='90' r='1'/><circle cx='820' cy='400' r='1.4'/><circle cx='640' cy='200' r='1'/><circle cx='260' cy='300' r='1.1'/><circle cx='90' cy='470' r='1.5'/><circle cx='560' cy='350' r='.9'/><circle cx='760' cy='500' r='1.2'/></g></svg>");
+}
+*{box-sizing:border-box}
+html{font-size:min(calc(100vh / 45), calc(100vw / 80));height:100%;overflow:hidden;background:#12110c}
+body{margin:0;height:100%;overflow:hidden;font-family:var(--label);color:var(--cream);font-size:1rem;line-height:1.2;
+  -webkit-font-smoothing:antialiased;letter-spacing:.02em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;letter-spacing:inherit}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+img{display:block}
+
+/* ---------- stage, glass, frame ---------- */
+.stage{position:fixed;inset:0;overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%,#5b5d3a 0%,#3d3f26 55%,#26271a 100%);}
+.stage::before{content:"";position:absolute;inset:0;background:var(--noise);opacity:.35;mix-blend-mode:multiply;pointer-events:none}
+.glass{position:absolute;overflow:hidden;
+  top:2.7rem;left:1.1rem;right:1.1rem;bottom:11.6rem;
+  border-radius:7rem 7rem 1.2rem 1.2rem / 3.2rem 3.2rem 1.2rem 1.2rem;
+  box-shadow:0 0 0 .35rem #1a1912, 0 0 0 .6rem #5d5f3b, inset 0 0 3rem rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,236,190,.25);
+  background:#2b2a30;}
+.sky{position:absolute;inset:-2%;background:url("../art/spire.jpg") center 38% / cover no-repeat;filter:saturate(.95) contrast(1.02) brightness(.86) sepia(.12)}
+.tint{position:absolute;inset:0;
+  background:
+    linear-gradient(180deg,rgba(40,32,52,.35) 0%,rgba(40,32,52,0) 35%,rgba(255,150,60,.16) 70%,rgba(28,20,14,.45) 100%);}
+.grime{position:absolute;inset:0;background:var(--blotch),var(--noise);background-size:60rem 40rem,14rem 14rem;opacity:.55;mix-blend-mode:multiply}
+.scratches{position:absolute;inset:0;background:var(--scratch) 0 0/62rem 36rem;opacity:.55;mix-blend-mode:screen}
+.glare{position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 0 18%,rgba(255,226,170,.10) 18% 24%,transparent 24% 30%,rgba(255,226,170,.06) 30% 33%,transparent 33%),
+    radial-gradient(90% 60% at 82% 8%,rgba(255,200,120,.22),transparent 60%);}
+.vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 5rem 1rem rgba(10,8,4,.65)}
+/* canopy struts: slanted olive bars at either edge, pulled in toward the roof */
+.strut{position:absolute;top:0;bottom:0;width:2.4rem;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,var(--olive-dk),var(--olive-lo) 55%,var(--olive));box-shadow:0 0 1.2rem rgba(0,0,0,.6)}
+.strut.l{left:0;clip-path:polygon(0 0,100% 0,28% 100%,0 100%)}
+.strut.r{right:0;transform:scaleX(-1);clip-path:polygon(0 0,100% 0,28% 100%,0 100%)}
+.strut::after{content:"";position:absolute;inset:0;background:var(--noise);opacity:.5;mix-blend-mode:multiply}
+.brow{position:absolute;left:0;right:0;top:0;height:1.5rem;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,var(--olive-dk),var(--olive-lo));box-shadow:0 .4rem 1.2rem rgba(0,0,0,.5);
+  border-radius:0 0 50% 50% / 0 0 100% 100%}
+
+/* ---------- top rail ---------- */
+.toprail{position:absolute;top:0;left:0;right:0;height:2.7rem;display:flex;align-items:center;justify-content:space-between;
+  padding:0 2.6rem;z-index:6;
+  background:linear-gradient(180deg,#3b3d24,#4f5232 60%,#43452b);
+  border-bottom:.15rem solid #17160f;box-shadow:0 .2rem .8rem rgba(0,0,0,.45)}
+.toprail::before{content:"";position:absolute;inset:0;background:var(--noise);opacity:.4;mix-blend-mode:multiply;pointer-events:none}
+.stencil{font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--cream);font-size:1rem;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.tag{display:inline-flex;align-items:center;gap:.5rem;padding:.2rem .7rem;border-radius:.25rem;background:var(--cream);color:var(--ink);
+  font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.2)}
+.lamp{width:.8rem;height:.8rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe6a5,var(--amber) 45%,var(--amber-lo));
+  box-shadow:0 0 .7rem .1rem rgba(255,181,61,.75),inset 0 0 0 1px rgba(0,0,0,.4)}
+.lamp.off{background:radial-gradient(circle at 35% 30%,#5a4a30,#2c2418);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+
+/* ---------- dash ---------- */
+.dash{position:absolute;left:0;right:0;bottom:0;height:14.6rem;z-index:5;
+  border-radius:100% 100% 0 0 / 3.2rem 3.2rem 0 0;
+  background:
+    radial-gradient(70% 90% at 50% 0%,rgba(255,200,120,.20),transparent 70%),
+    linear-gradient(180deg,#8c8e5a 0,#74764a 3rem,#5e6040 100%);
+  box-shadow:0 -.5rem 2rem rgba(0,0,0,.55),inset 0 .2rem 0 rgba(255,246,200,.35),inset 0 -2rem 4rem rgba(0,0,0,.35)}
+.dash::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--blotch),var(--noise);background-size:60rem 40rem,14rem 14rem;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+.dash::after{content:"";position:absolute;left:0;right:0;top:0;height:3.2rem;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,226,160,.18),transparent)}
+.rivet{position:absolute;width:.55rem;height:.55rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8d1a6,#7a7650 55%,#3d3b27);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+
+/* worn paper tape */
+.tape{position:absolute;width:3.2rem;height:1.05rem;background:linear-gradient(180deg,rgba(236,226,186,.82),rgba(205,192,150,.8));
+  box-shadow:0 1px 2px rgba(0,0,0,.35);clip-path:polygon(0 8%,6% 0,12% 10%,20% 0,100% 0,96% 40%,100% 70%,94% 100%,0 100%,4% 55%)}
+.note{position:relative;background:#efe5bd;color:#2b2a1c;font-family:var(--hand);font-style:italic;
+  box-shadow:0 .2rem .5rem rgba(0,0,0,.45),inset 0 0 1.4rem rgba(150,120,60,.25);}
+.note::before{content:"";position:absolute;inset:0;background:var(--noise);opacity:.25;mix-blend-mode:multiply}
+.polaroid{position:relative;background:#f1e9cd;padding:.35rem .35rem 1.2rem;box-shadow:0 .25rem .6rem rgba(0,0,0,.5)}
+.polaroid img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:sepia(.25) contrast(1.05);mix-blend-mode:multiply}
+.polaroid figcaption{position:absolute;left:0;right:0;bottom:.15rem;text-align:center;font-family:var(--hand);font-style:italic;color:#3a311c;font-size:.85rem}
+
+/* brass-and-enamel plate */
+.plate-brass{position:relative;border-radius:.3rem;color:#3b2a0c;text-align:center;
+  background:linear-gradient(160deg,#e2c37e 0%,#b88f45 35%,#d6b66f 55%,#9b7430 100%);
+  box-shadow:0 .25rem .7rem rgba(0,0,0,.55),inset 0 0 0 .12rem rgba(255,240,190,.5),inset 0 0 0 .3rem rgba(90,60,10,.35)}
+.plate-brass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.45;mix-blend-mode:multiply}
+
+/* ---------- gauges ---------- */
+/* Cycle dial: --p is the fraction of the sweep still lit (cycle / 4) */
+.dial{position:relative;width:4.3rem;height:4.3rem;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,#4a4a3e,#171612 70%);
+  box-shadow:0 .2rem .5rem rgba(0,0,0,.6),inset 0 0 0 .14rem #8d8f63,inset 0 0 0 .26rem #1b1a14}
+.dial .arc{position:absolute;inset:.42rem;border-radius:50%;
+  background:conic-gradient(from 225deg,var(--amber) calc(var(--p) * 270deg),#3a3629 0 270deg,transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 57%,#000 59%);mask:radial-gradient(circle,transparent 57%,#000 59%);
+  filter:drop-shadow(0 0 .25rem rgba(255,181,61,.7))}
+.dial .arc::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:repeating-conic-gradient(from 225deg,transparent 0 21.5deg,rgba(20,18,12,.85) 21.5deg 22.5deg);
+  -webkit-mask:radial-gradient(circle,transparent 57%,#000 59%);mask:radial-gradient(circle,transparent 57%,#000 59%)}
+.dial .face{position:absolute;inset:.95rem;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 40% 30%,#2c2a22,#0f0e0b);box-shadow:inset 0 0 .4rem rgba(0,0,0,.9)}
+.dial .face b{font-size:1.75rem;line-height:1;font-weight:700;color:var(--amber);text-shadow:0 0 .5rem rgba(255,181,61,.8);font-variant-numeric:tabular-nums}
+.dial.urgent .arc{background:conic-gradient(from 225deg,var(--alert) calc(var(--p) * 270deg),#3a3629 0 270deg,transparent 0);filter:drop-shadow(0 0 .3rem rgba(228,67,44,.8))}
+.dial.urgent .face b{color:#ff8a6f;text-shadow:0 0 .5rem rgba(228,67,44,.9)}
+.dial .glassdome{position:absolute;inset:.2rem;border-radius:50%;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.28),rgba(255,255,255,0) 40%)}
+
+.pips{display:flex;gap:.3rem}
+.pips i{width:1.1rem;height:1.1rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe6a5,var(--amber) 45%,var(--amber-lo));
+  box-shadow:0 0 .6rem rgba(255,181,61,.7),inset 0 0 0 1px rgba(0,0,0,.45)}
+.pips i.off{background:radial-gradient(circle at 35% 30%,#4c4128,#241d11);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+
+.grain{position:relative}
+.grain::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.3;mix-blend-mode:multiply;pointer-events:none}
+
+/* focus ring that fits the amber instrument glow */
+button:focus-visible,a:focus-visible{outline:.15rem solid var(--amber);outline-offset:.15rem}

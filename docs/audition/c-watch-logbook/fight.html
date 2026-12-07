@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Watch - The Toll Road (Watch logbook)</title>
+<link rel="stylesheet" href="book.css">
+<style>
+/* ---------- page heads ---------- */
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: .35rem; border-bottom: .14rem solid var(--ink); position: relative; }
+.head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.38rem; border-bottom: 1px solid var(--ink); }
+.head h1, .head h2 { margin: 0; font-family: var(--print); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 1.55rem; line-height: 1; }
+.head .sub { font-family: var(--hand); font-size: 1.1rem; color: var(--ink-soft); white-space: nowrap; }
+.turn { display: flex; align-items: center; gap: .5rem; font-family: var(--hand); font-size: 1.1rem; }
+.turn .t { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; font-weight: 800; font-size: 1.7rem; border: .17rem solid var(--ink); border-radius: 50% 46% 52% 48%; transform: rotate(3deg); background: var(--paper-3); }
+.wave { display: flex; align-items: center; gap: .55rem; font-family: var(--hand); font-size: 1.1rem; color: var(--pencil); font-weight: 700; line-height: 1.05; }
+.wave .boxes { display: flex; gap: .2rem; }
+.wave .boxes i { width: 1rem; height: 1rem; border: .13rem solid var(--pencil); border-radius: .1rem; display: block; }
+.wave .boxes i.f { background: repeating-linear-gradient(135deg, var(--pencil) 0 .13rem, transparent .13rem .27rem); }
+.lanes { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: .2rem; padding-top: .7rem; position: relative; }
+.lanewrap { position: relative; min-height: 0; display: flex; flex-direction: column; }
+.lanelab { position: absolute; top: .1rem; font-family: var(--hand); font-size: 1.05rem; color: var(--ink-soft); z-index: 2; letter-spacing: .02em; }
+.page.l .lanelab { left: 0; } .page.r .lanelab { right: 0; }
+.lanewrap + .lanewrap::before { content: ""; position: absolute; left: 0; right: 0; top: -.15rem; border-top: .1rem dashed rgba(60,50,40,.35); }
+.foot { height: 2.6rem; display: flex; align-items: center; gap: .8rem; border-top: 1px solid rgba(27,35,64,.35); margin-top: .1rem; font-family: var(--hand); font-size: 1.05rem; color: var(--ink-soft); }
+.foot img.mini { width: 1.9rem; height: 2.1rem; object-fit: cover; mix-blend-mode: multiply; border: .14rem solid #2a2018; background: var(--paper-3); transform: rotate(-3deg); }
+.foot .who { display: flex; align-items: center; gap: .45rem; }
+.front { position: absolute; left: 50%; top: 3.4rem; bottom: 3rem; width: 0; z-index: 7; pointer-events: none; }
+.front::before { content: ""; position: absolute; left: -.08rem; top: 0; bottom: 0; border-left: .16rem dashed rgba(179,38,30,.6); }
+.front span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-90deg); white-space: nowrap; background: var(--paper-3); color: var(--pencil); font-family: var(--hand); font-weight: 800; font-size: 1rem; padding: .05rem .7rem; border: .12rem solid var(--pencil); border-radius: .5rem; letter-spacing: .06em; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+
+/* target highlight and forecast */
+.slot.target .plate { outline: .2rem dashed var(--pencil); outline-offset: .3rem; }
+.forecast {
+  position: absolute; z-index: 9; left: 108%; top: 8%; width: 12rem; padding: .4rem .6rem .45rem; transform: rotate(-3deg);
+  background: #fbf5de; color: var(--pencil); font-family: var(--hand); font-weight: 800; font-size: 1.05rem; line-height: 1.12;
+  border: .13rem solid var(--pencil); border-radius: .3rem; box-shadow: 0 .25rem .6rem rgba(40,20,5,.4);
+}
+.forecast small { display: block; font-family: var(--print); font-weight: 800; letter-spacing: .08em; font-size: .78rem; text-transform: uppercase; color: var(--ink); }
+.forecast .tape { top: -.55rem; left: 40%; width: 2.6rem; transform: rotate(4deg); }
+.slot.boss .nameplate b::after { content: ""; }
+.boss-mark { position: absolute; left: .1rem; top: -.2rem; z-index: 5; font-size: .78rem; }
+
+/* log drawer */
+.log { height: 2.6rem; display: flex; align-items: center; gap: .7rem; border-top: 1px solid rgba(27,35,64,.35); margin-top: .1rem; width: 100%; text-align: left; }
+.log .handle { flex: none; display: flex; align-items: center; gap: .4rem; font-family: var(--print); font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; padding: .3rem .6rem; background: #e0cf9c; border: .1rem solid rgba(60,40,10,.5); border-radius: .35rem .35rem 0 0; box-shadow: 0 -2px 3px rgba(60,40,10,.2); }
+.log .handle::before { content: ""; width: 1.1rem; height: .5rem; border-top: .13rem solid var(--ink); border-bottom: .13rem solid var(--ink); display: block; position: relative; }
+.log .line { font-family: var(--hand); font-size: 1.1rem; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.log .line em { font-style: normal; color: var(--ink-soft); margin-right: .45rem; }
+.log .line b { font-weight: 700; color: var(--pencil); }
+
+/* ---------- the tray: hand tucked into the bottom of the book ---------- */
+.tray {
+  position: relative; flex: none; height: 11.2rem; margin-top: .45rem; z-index: 20;
+  display: grid; grid-template-columns: 9.6rem 5rem minmax(0,1fr) 5rem 9.6rem; align-items: end; gap: .6rem;
+  padding: 0 1.2rem;
+}
+.tray .pocket {
+  position: absolute; left: -.2rem; right: -.2rem; bottom: -.25rem; height: 2.1rem; z-index: 30; pointer-events: none;
+  background: var(--leather-tex), linear-gradient(180deg, #67402a 0%, #4a2b1a 60%, #34190c 100%);
+  border-top: .14rem solid #7a5136; border-radius: .8rem .8rem .3rem .3rem; box-shadow: 0 -4px 10px rgba(0,0,0,.45);
+}
+.tray .pocket::before { content: ""; position: absolute; left: 1rem; right: 1rem; top: .45rem; border-top: .15rem dashed rgba(235,205,150,.55); }
+.tray .pocket::after { content: "THE TOLL ROAD  -  HAND OF FIVE"; position: absolute; left: 0; right: 0; bottom: .35rem; text-align: center; font-family: var(--print); font-size: .78rem; letter-spacing: .3em; color: rgba(235,205,150,.7); font-weight: 700; }
+.hand { position: relative; height: 100%; display: flex; justify-content: center; align-items: flex-end; padding-bottom: .2rem; }
+.card {
+  position: relative; flex: none; width: 7.9rem; height: 10.8rem; margin: 0 .1rem; padding: 0 0 0; text-align: left; align-self: flex-end;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.18rem, rgba(60,100,170,.3) 1.18rem calc(1.18rem + 1px)) 0 3.5rem / 100% 100% no-repeat,
+    var(--noise), linear-gradient(180deg, #fbf6e4, #f1e6c6);
+  border-radius: .3rem; box-shadow: 0 .15rem .5rem rgba(20,8,0,.55), 0 0 0 1px rgba(90,60,20,.3);
+  transition: transform .15s; display: flex; flex-direction: column; overflow: visible;
+}
+.card:nth-child(1) { transform: rotate(-5deg) translateY(.9rem); }
+.card:nth-child(2) { transform: rotate(-2.5deg) translateY(.35rem); }
+.card:nth-child(3) { transform: rotate(0deg) translateY(.15rem); }
+.card:nth-child(4) { transform: rotate(2.5deg) translateY(.35rem); }
+.card:nth-child(5) { transform: rotate(5deg) translateY(.9rem); }
+.card .ct { background: rgba(255,255,255,.35); border-bottom: .14rem solid var(--pencil); padding: .45rem .5rem .2rem; min-height: 2.5rem; display: flex; align-items: flex-end; font-family: var(--print); font-weight: 800; font-size: .95rem; line-height: 1.05; color: var(--ink); }
+.card .ty { display: flex; padding: .3rem .5rem 0; }
+.card .ty .stamp { font-size: .78rem; padding: 0 .3rem; transform: rotate(-2deg); }
+.card .tx { padding: .1rem .55rem; font-family: var(--hand); font-size: 1rem; line-height: 1.18rem; font-weight: 700; color: var(--ink); }
+.card .tx b { color: var(--pencil); font-size: 1.3rem; }
+.card .cart { margin: .25rem .5rem 0; height: 3.4rem; position: relative; background: #f6efd9; box-shadow: 0 0 0 1px rgba(90,60,20,.3); }
+.card .cart img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; mix-blend-mode: multiply; }
+.card.lift { transform: translate(.3rem, -2.7rem) rotate(4deg) !important; z-index: 40; box-shadow: 0 1.2rem 1.6rem rgba(20,8,0,.55), 0 0 0 1px rgba(90,60,20,.4); outline: .17rem solid var(--pencil); outline-offset: -.17rem; }
+
+.card.lift::after { content: none; display:none; content: "dragging"; position: absolute; top: -1.45rem; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--hand); font-size: 1rem; font-weight: 800; color: var(--pencil); }
+.card:hover:not(.lift) { transform: translateY(-1rem) rotate(0) !important; z-index: 41; }
+
+.pile { position: relative; height: 7.6rem; width: 100%; align-self: end; margin-bottom: 2.3rem; text-align: center; }
+.pile .stk { position: absolute; left: 50%; top: .2rem; width: 4.4rem; height: 5.8rem; margin-left: -2.2rem; background: linear-gradient(180deg, #fbf6e4, #eee0bb); border-radius: .25rem; box-shadow: 0 1px 3px rgba(0,0,0,.5), 0 0 0 1px rgba(90,60,20,.3); }
+.pile .stk:nth-child(1) { transform: translate(-.28rem, .2rem) rotate(-3deg); }
+.pile .stk:nth-child(2) { transform: translate(.2rem, .1rem) rotate(2deg); }
+.pile .stk.top { transform: rotate(-.5deg); display: grid; place-items: center; background: repeating-linear-gradient(180deg, transparent 0 1.05rem, rgba(60,100,170,.3) 1.05rem calc(1.05rem + 1px)), linear-gradient(180deg, #fbf6e4, #f0e3bf); border-top: .14rem solid var(--pencil); }
+.pile .stk b { font-family: var(--hand); font-weight: 800; font-size: 2.7rem; line-height: 1; color: var(--ink); margin-top: .25rem; }
+.pile .cap { position: absolute; left: 0; right: 0; bottom: .1rem; font-family: var(--print); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; color: #f2e4be; text-shadow: 0 1px 2px #000; }
+.pile:hover .stk.top { transform: translateY(-.25rem) rotate(-.5deg); }
+.pile .open { position: absolute; right: -.3rem; top: -.3rem; z-index: 3; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #efe3bf; border: .1rem solid var(--ink); font-family: var(--print); font-size: .9rem; line-height: 1.2rem; font-weight: 800; color: var(--ink); text-align: center; box-shadow: 0 1px 3px #000; }
+
+.ctrl { align-self: end; margin-bottom: 2.2rem; display: flex; flex-direction: column; align-items: stretch; gap: .5rem; z-index: 25; }
+.resupply { background: linear-gradient(180deg, #f7efd4, #ebdcb4); border-radius: .35rem; padding: .5rem .65rem .55rem; box-shadow: 0 .1rem .4rem rgba(0,0,0,.5), 0 0 0 1px rgba(90,60,20,.35); text-align: center; }
+.resupply .pips { display: flex; justify-content: center; gap: .3rem; margin: .25rem 0 .1rem; }
+.resupply .pips i { width: 1.45rem; height: 1.45rem; border-radius: 50%; border: .15rem solid var(--ink); display: block; }
+.resupply .pips i.f { background: radial-gradient(circle at 35% 35%, #3a466e, var(--ink)); box-shadow: inset 0 0 0 .13rem var(--paper-3); }
+.resupply .n { font-family: var(--hand); font-weight: 800; font-size: 1.1rem; }
+.resupply .n b { font-size: 1.45rem; }
+.hold { display: block; text-align: center; padding: .35rem .5rem .4rem; background: rgba(247,239,212,.94); border-radius: .35rem; box-shadow: 0 .1rem .4rem rgba(0,0,0,.5); }
+.hold .stamp { font-size: 1.55rem; padding: .15rem .8rem; border-width: .22rem; letter-spacing: .14em; display: block; margin: 0 auto; transform: rotate(-3deg); }
+.hold small { display: block; margin-top: .25rem; font-family: var(--hand); font-weight: 700; font-size: 1rem; color: var(--ink); }
+
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  html { font-size: 12.5px; }
+  .book { inset: 6px; }
+  .spread { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .spread::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; margin: -1px 0 0; }
+  .page, .page.l, .page.r { padding: .45rem .7rem .3rem; border-radius: 0; }
+  .page.l::after, .page.r::after { display: none; }
+  .page.r { order: 1; } .page.l { order: 2; }
+  .page.r::before, .page.l::before { content: ""; position: absolute; left: 0; right: 0; height: 1.6rem; pointer-events: none; z-index: 5; }
+  .page.r::before { bottom: 0; background: linear-gradient(180deg, transparent, rgba(40,20,5,.35)); }
+  .page.l::before { top: 0; background: linear-gradient(0deg, transparent, rgba(40,20,5,.35)); }
+  .head { padding-bottom: .2rem; flex-wrap: wrap; row-gap: .1rem; }
+  .head h1, .head h2 { font-size: 1.05rem; }
+  .head .sub { font-size: .95rem; }
+  .turn .t { width: 1.9rem; height: 1.9rem; font-size: 1.2rem; }
+  .wave { font-size: .9rem; } .wave .boxes i { width: .75rem; height: .75rem; }
+  .lanes { padding-top: .2rem; gap: .35rem; }
+  .lanelab { display: none; }
+  .lane { gap: .4rem; padding: .1rem 0; }
+  .lanewrap + .lanewrap::before { display: none; }
+  .plate { margin: .3rem .1rem .15rem; }
+  .cyc .ring { width: 2.1rem; height: 2.1rem; font-size: 1.5rem; border-width: .15rem; }
+  .plate .cyc { right: .05rem; top: -.3rem; }
+  .plate .pilot, .plate .pilot.sm { bottom: .25rem !important; left: .1rem !important; }
+  .nameplate { margin-top: .2rem; }
+  .cyc .lab { display: none; }
+  .tally { height: .55rem; margin-top: .15rem; } .tally i { height: .55rem; width: .12rem; }
+  .plate .pilot, .plate .pilot.sm { width: 1.9rem; height: 2.15rem; padding: .17rem; left: -.3rem; bottom: -.3rem; background-size: .35rem .35rem; }
+  .plate .kw .stamp { font-size: .62rem; padding: 0 .15rem; border-width: .1rem; letter-spacing: .02em; }
+  .nameplate { padding: 0 .1rem; margin-top: .1rem; }
+  .nameplate b { font-size: .82rem; } .nameplate span:not(.stamp) { display: none; }
+  .nums { gap: .2rem; padding: 0 .1rem; grid-template-columns: 1.5fr 1fr; }
+  .num { gap: .15rem; } .num .lab { display: none; }
+  .num b { font-size: 1.3rem; } .num small { font-size: .85rem; margin-left: -.1rem; } .num.pow b { font-size: 1.15rem; padding: 0 .25rem; border-width: .1rem; }
+  .slot .heat { padding: .1rem .1rem 0; gap: .12rem; } .slot .heat .lab { display: none; }
+  .heat i { width: .7rem; height: .7rem; border-width: .1rem; }
+  .slot.empty { font-size: .85rem; } .slot.empty small { font-size: .6rem; letter-spacing: 0; }
+  .front { display: none; }
+  .foot, .log { height: 1.9rem; gap: .4rem; font-size: .85rem; }
+  .foot .who span { display: none; } .foot > span:last-child { display: none; }
+  .foot::before { content: "Aces: Mako, Kestrel"; }
+  .log .handle { font-size: .62rem; padding: .15rem .35rem; } .log .line { font-size: .9rem; }
+  .forecast { left: 104%; right: auto; bottom: auto; top: 4%; width: 8.6rem; font-size: .85rem; padding: .25rem .4rem; z-index: 12; }
+  .forecast small { font-size: .62rem; }
+  .tray { height: 13.2rem; grid-template-columns: 1fr 1fr 1fr 1fr; grid-template-rows: auto 1fr; padding: 0 .3rem; gap: .3rem; margin-top: .4rem; }
+  .tray .resupply-slot { grid-column: 1 / 3; grid-row: 1; } .tray .hold-slot { grid-column: 3 / 5; grid-row: 1; }
+  .tray .draw-slot { display: none; } .tray .discard-slot { display: none; }
+  .ctrl { margin: 0; align-self: stretch; }
+  .tray .pocket { height: 1.6rem; }
+  .tray .pocket::after { display: none; }
+  .hand { grid-column: 1 / 5; grid-row: 2; }
+  .card { width: 4.9rem; height: 8.2rem; margin: 0 -.2rem; }
+  .card .ct { min-height: 2rem; font-size: .72rem; padding: .25rem .25rem .15rem; }
+  .card .ty { padding: .2rem .25rem 0; } .card .ty .stamp { font-size: .55rem; padding: 0 .12rem; border-width: .1rem; letter-spacing: 0; }
+  .card .tx { padding: .05rem .25rem; font-size: .78rem; line-height: 1rem; }
+  .card .tx b { font-size: .9rem; }
+  .card .cart { margin: .2rem .25rem 0; height: 2.6rem; }
+  .card:nth-child(n) { margin: 0 .05rem; }
+  .card.lift { margin-right: .4rem !important; transform: translate(-.2rem, -1.9rem) rotate(5deg) scale(1.04) !important; }
+  .card.lift::after { display: none; }
+  .resupply { padding: .3rem .4rem .35rem; display: flex; align-items: center; justify-content: space-between; gap: .3rem; text-align: left; }
+  .resupply .pips { margin: 0; gap: .15rem; } .resupply .pips i { width: 1rem; height: 1rem; border-width: .1rem; }
+  .resupply .lab { font-size: .72rem; } .resupply .n { font-size: .85rem; } .resupply .n b { font-size: 1.1rem; }
+  .hold { display: flex; align-items: center; justify-content: space-between; padding: .3rem .5rem; }
+  .hold .stamp { font-size: 1.15rem; margin: 0; } .hold small { margin: 0; font-size: .82rem; }
+  .pc { display: flex; gap: .3rem; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+</svg>
+
+<main class="book">
+  <section class="spread" aria-label="The Toll Road, turn 4">
+    <!-- LEFT PAGE: ours -->
+    <article class="page l">
+      <header class="head">
+        <div>
+          <h1>The Toll Road</h1>
+        </div>
+        <div class="turn"><span>The Wastes &middot; turn</span><span class="t">4</span></div>
+      </header>
+      <div class="lanes">
+        <div class="lanewrap"><span class="lanelab">Lane 1</span>
+          <div class="lane">
+            <div class="slot empty"><div><small>back</small>open</div></div>
+            <!-- Cantor -->
+            <div class="slot">
+              <div class="plate"><span class="tape a"></span>
+                <img src="../art/cantor.jpg" alt="Cantor, teal carrier mech with drones">
+                <div class="cyc"><span class="lab">Cycle</span><div class="ring"><b>3</b></div><div class="tally"><i></i><i></i><i></i></div></div>
+                <div class="kw"><span class="stamp ink">Hangar</span><span class="stamp ink">Harmony 1</span></div>
+              </div>
+              <div class="nameplate"><b>Cantor</b><span>carrier</span></div>
+              <div class="nums"><div class="num"><span class="lab">Hull</span><b>9</b><small>/9</small></div><div class="num pow"><span class="lab">Pwr</span><b>1</b></div></div>
+              <div class="heat"><span class="lab">Heat</span><i></i><i></i><i></i><i></i></div>
+            </div>
+            <!-- Potluck -->
+            <div class="slot">
+              <div class="plate"><span class="tape a"></span><span class="tape b"></span>
+                <img src="../art/potluck.jpg" alt="Potluck, yellow salvage mech">
+                <a class="photo pilot" href="#"><img src="../art/mako.jpg" alt="Mako, pilot of Potluck, the ace"></a>
+                <div class="cyc soon"><span class="lab">Cycle</span><div class="ring"><b>2</b></div><div class="tally"><i></i><i></i></div></div>
+                <div class="kw"><span class="stamp ink">Grit 1</span></div>
+              </div>
+              <div class="nameplate"><b>Potluck</b><span>Mako, ace</span></div>
+              <div class="nums"><div class="num"><span class="lab">Hull</span><b>14</b><small>/16</small></div><div class="num pow"><span class="lab">Pwr</span><b>3</b></div></div>
+              <div class="heat"><span class="lab">Heat</span><i class="f"></i><i class="f"></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="lanewrap"><span class="lanelab">Lane 2</span>
+          <div class="lane">
+            <div class="slot empty"><div><small>back</small>open</div></div>
+            <div class="slot empty"><div><small>middle</small>open</div></div>
+            <!-- Last Word -->
+            <div class="slot">
+              <div class="plate"><span class="tape a"></span><span class="tape b"></span>
+                <img src="../art/lastword.jpg" alt="Last Word, red lancer mech">
+                <a class="photo pilot" href="#"><img src="../art/kestrel.jpg" alt="Kestrel, pilot of Last Word"></a>
+                <div class="cyc soon"><span class="lab">Cycle</span><div class="ring"><b>1</b></div><div class="tally"><i></i></div></div>
+                <div class="kw"><span class="stamp ink">Riposte 2</span></div>
+              </div>
+              <div class="nameplate"><b>Last Word</b><span>Kestrel</span></div>
+              <div class="nums"><div class="num low"><span class="lab">Hull</span><b>6</b><small>/10</small></div><div class="num pow"><span class="lab">Pwr</span><b>4</b></div></div>
+              <div class="heat hot"><span class="lab">Heat</span><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="foot">
+        <span class="who"><img class="mini" src="../art/mako.jpg" alt=""> Mako, ace</span>
+        <span class="who"><img class="mini" src="../art/kestrel.jpg" alt=""> Kestrel</span>
+      </div>
+    </article>
+
+    <!-- RIGHT PAGE: theirs -->
+    <article class="page r">
+      <header class="head">
+        <h2>The Toll</h2>
+        <div class="wave"><span>Reinforcements<br>in 2 turns</span><span class="boxes"><i class="f"></i><i class="f"></i><i></i></span></div>
+      </header>
+      <div class="lanes">
+        <div class="lanewrap"><span class="lanelab">Lane 1</span>
+          <div class="lane">
+            <!-- Collector -->
+            <div class="slot target boss">
+              <div class="plate"><span class="tape a"></span><span class="tape b"></span>
+                <img src="../art/collector.jpg" alt="Tithe Collector, black boss mech with shield">
+                <div class="cyc"><span class="lab">Cycle</span><div class="ring"><b>3</b></div><div class="tally"><i></i><i></i><i></i></div></div>
+                <div class="kw"><span class="stamp red">Plating 4</span></div>
+                              </div>
+              <div class="nameplate"><b>Tithe Collector</b><span class="stamp red" style="font-size:.78rem;padding:0 .3rem">Boss</span></div>
+              <div class="nums"><div class="num"><span class="lab">Hull</span><b>22</b><small>/26</small></div><div class="num pow"><span class="lab">Pwr</span><b>4</b></div></div>
+              <div class="forecast"><span class="tape"></span><small>Forecast</small>3 damage, blocked by Plating 4</div>
+            </div>
+            <div class="slot empty"><div><small>middle</small>open</div></div>
+            <div class="slot empty"><div><small>back</small>open</div></div>
+          </div>
+        </div>
+        <div class="lanewrap"><span class="lanelab">Lane 2</span>
+          <div class="lane">
+            <div class="slot">
+              <div class="plate"><span class="tape a"></span>
+                <img src="../art/raider.jpg" alt="Toll Raider, rust mech">
+                <div class="cyc soon"><span class="lab">Cycle</span><div class="ring"><b>1</b></div><div class="tally"><i></i></div></div>
+              </div>
+              <div class="nameplate"><b>Toll Raider</b></div>
+              <div class="nums"><div class="num low"><span class="lab">Hull</span><b>5</b><small>/7</small></div><div class="num pow"><span class="lab">Pwr</span><b>2</b></div></div>
+            </div>
+            <div class="slot">
+              <div class="plate"><span class="tape b"></span>
+                <img src="../art/raider.jpg" alt="Toll Raider, rust mech">
+                <div class="cyc"><span class="lab">Cycle</span><div class="ring"><b>4</b></div><div class="tally"><i></i><i></i><i></i><i></i></div></div>
+              </div>
+              <div class="nameplate"><b>Toll Raider</b></div>
+              <div class="nums"><div class="num"><span class="lab">Hull</span><b>7</b><small>/7</small></div><div class="num pow"><span class="lab">Pwr</span><b>2</b></div></div>
+            </div>
+            <div class="slot empty"><div><small>back</small>open</div></div>
+          </div>
+        </div>
+      </div>
+      <button class="log" type="button" aria-label="Open the log drawer">
+        <span class="handle">Log</span>
+        <span class="line"><em>T4</em>Toll Raider hits Last Word for <b>2</b></span>
+      </button>
+    </article>
+    <div class="front"><span>THE FRONT</span></div>
+  </section>
+
+  <!-- the hand, tucked into the bottom of the book -->
+  <section class="tray" aria-label="Hand and controls">
+    <div class="ctrl resupply-slot">
+      <button class="resupply" type="button">
+        <span class="lab">Resupply</span>
+        <span class="pips"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span>
+        <span class="n hand"><b>3</b> of 4</span>
+      </button>
+    </div>
+    <button class="pile draw-slot" type="button" aria-label="Draw pile, 7 cards">
+      <span class="stk"></span><span class="stk"></span><span class="stk top"><b>7</b></span><span class="open">+</span>
+      <span class="cap">Draw</span>
+    </button>
+    <div class="hand">
+      <button class="card lift" type="button">
+        <span class="ct">Scrap Cannon</span>
+        <span class="ty"><span class="stamp ink">Ordnance</span></span>
+        <span class="tx">Deal <b>3</b> damage.</span>
+      </button>
+      <button class="card" type="button">
+        <span class="ct">Coolant Flush</span>
+        <span class="ty"><span class="stamp ink">Ordnance</span></span>
+        <span class="tx">Remove all Heat.</span>
+      </button>
+      <button class="card" type="button">
+        <span class="ct">Rivet</span>
+        <span class="ty"><span class="stamp ink">Ordnance</span></span>
+        <span class="tx">Repair <b>3</b>.</span>
+      </button>
+      <button class="card" type="button">
+        <span class="ct">Lock On</span>
+        <span class="ty"><span class="stamp ink">Ordnance</span></span>
+        <span class="tx">Next hit on the target is doubled.</span>
+      </button>
+      <button class="card" type="button">
+        <span class="ct">Second Wind</span>
+        <span class="ty"><span class="stamp">Mech</span></span>
+        <span class="cart"><img src="../art/potluck.jpg" alt="Potluck"></span>
+      </button>
+    </div>
+    <button class="pile discard-slot" type="button" aria-label="Discard pile, 3 cards">
+      <span class="stk"></span><span class="stk"></span><span class="stk top"><b>3</b></span><span class="open">+</span>
+      <span class="cap">Discard</span>
+    </button>
+    <div class="ctrl hold-slot">
+      <button class="hold" type="button"><span class="stamp">Hold</span><small>end the turn</small></button>
+    </div>
+    <div class="pocket"></div>
+  </section>
+</main>
+</body>
+</html>
