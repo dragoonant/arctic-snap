@@ -29,3 +29,21 @@ export const pilotArt = (id: string): string | undefined => PILOT_ART[base(id)];
 export const figureArt = (id: string): string | undefined => FIGURE_ART[base(id)];
 /** True when the cut-out must be mirrored so that the unit faces the given way (player right, enemy left). */
 export const figureFlip = (id: string, side: 'player' | 'enemy'): boolean => (side === 'player') !== FACES_RIGHT.has(base(id));
+
+/**
+ * Fetches every picture once at start-up. A hosted page fetched figures only when a unit first
+ * appeared, and a late fetch that failed left a broken image on the board.
+ */
+export function preloadArt(): void {
+  const urls = [...Object.values(FIGURE_ART), ...Object.values(MECH_ART), ...Object.values(PILOT_ART), SPIRE_ART];
+  let i = 0;
+  const next = (): void => {
+    const url = urls[i++];
+    if (!url) return;
+    const img = new Image();
+    img.onload = img.onerror = next;
+    img.src = url;
+  };
+  // A few at a time so the title screen's own pictures are not starved.
+  for (let n = 0; n < 4; n++) next();
+}

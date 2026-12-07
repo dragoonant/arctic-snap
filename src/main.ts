@@ -10,6 +10,7 @@ import { applySettings } from './ui/settings';
 import { initAudio, playMusic, playSfx, stopMusic } from './ui/audio';
 import { closeTop } from './ui/layers';
 import { ensureSprite } from './ui/plates';
+import { preloadArt } from './ui/art';
 import { nav, show, state } from './ui/app';
 import { titleScreen } from './ui/screens/title';
 import { pilotScreen } from './ui/screens/pilots';
@@ -30,6 +31,21 @@ for (const type of ['selectstart', 'contextmenu'] as const) {
 applySettings();
 ensureSprite();
 initAudio();
+preloadArt();
+
+// A picture that fails to load is tried once more, then hidden so no broken-image box shows.
+document.addEventListener('error', (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || !img.src || img.src.startsWith('data:')) return;
+  if (!img.dataset.retried) {
+    img.dataset.retried = '1';
+    const src = img.src;
+    setTimeout(() => { img.src = src; }, 600);
+  } else {
+    img.style.visibility = 'hidden';
+    img.closest('.fig, .figure, .sprite-wrap')?.classList.add('art-missing');
+  }
+}, true);
 
 // Every button gets the same switch click; screens add their own sounds on top.
 document.addEventListener('click', (event) => {

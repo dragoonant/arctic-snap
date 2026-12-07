@@ -126,11 +126,25 @@ export function playSfx(id: Sfx, gain = 1): void {
   void el.play().catch(() => undefined);
 }
 
+/** Fetches the sound files in the background so a later band's music or a rare effect is already cached. */
+function warm(): void {
+  const urls = [...Object.values(TAKES).flat(), ...Object.values(MUSIC)].filter((u) => !u.startsWith('data:'));
+  let i = 0;
+  const next = (): void => {
+    const url = urls[i++];
+    if (!url) return;
+    fetch(url).then((r) => r.blob()).catch(() => undefined).finally(next);
+  };
+  next();
+  next();
+}
+
 /** Browsers only allow sound after a gesture; call once at start-up. */
 export function initAudio(): void {
   const unlock = (): void => {
     if (unlocked) return;
     unlocked = true;
+    warm();
     if (wanted) {
       const id = wanted;
       track = null;
