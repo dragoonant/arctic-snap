@@ -8,6 +8,7 @@ import { inspectCard, inspectDef } from '../inspect';
 import { keywordLines } from '../keywords';
 import { artEl } from '../plates';
 import { problemLine } from './common';
+import { describeBonus } from '../../core/pilot';
 
 const HOUSE_COLOUR: Record<string, string> = { Rustwrights: '#e2b21f', 'The Choir': '#2fa79a', Emberlance: '#c8402c' };
 
@@ -58,6 +59,8 @@ export function pilotScreen(): Screen {
             h('span', { class: 'lbl st', text: p.house }),
             h('h2', { class: 'st', text: `${p.ace.pilot} in ${p.ace.name}` }),
             h('p', { text: p.blurb }),
+            p.ace.bonus ? h('p', { class: 'pilot-bonus' }, h('b', { text: `${p.ace.pilot}'s bonus: ` }), describeBonus(p.ace.bonus)) : null,
+            p.ace.skill ? h('p', { class: 'pilot-skill' }, h('b', { text: `Skill, ${p.ace.skill.name} (every ${p.ace.skill.cooldown} turns): ` }), p.ace.skill.text) : null,
             kws.length ? h('p', { class: 'kwline' }, kws.map((k) => h('em', { text: k.chip }))) : null,
             h('p', { class: 'form' }, h('b', { text: 'As Watch-holder: ' }), p.formText),
           ),

@@ -4,14 +4,16 @@ import { KEYWORDS, TERMS } from '../keywords';
 import { Unit, UnitDef } from '../../core/types';
 import { cardFace, hoistSvg, unitPlate } from '../plates';
 import { SLUG_CARD } from './sample';
+import { HYMNS, RIGS, STANCES } from '../../data/content';
 
 const GLOSS_VALUE = new Set(['plating', 'retaliate', 'riposte', 'grit', 'scrapper', 'absorb', 'harmony', 'mender', 'ward', 'multi']);
 const def = (id: string, name: string, over: Partial<UnitDef> = {}): UnitDef => ({ id, name, hull: 8, power: 2, cycle: 3, heatCap: 4, heatPerAttack: 1, color: 0x9c4b2b, ...over });
-const sample = (d: UnitDef, side: 'player' | 'enemy', timer: number, hull = d.hull, heat = 0): Unit => ({ uid: Math.floor(Math.random() * 1e6), def: d, side, hull, timer, heat, lockOn: false, corrode: 0, bonusPower: 0 });
+const sample = (d: UnitDef, side: 'player' | 'enemy', timer: number, hull = d.hull, heat = 0): Unit => ({ uid: Math.floor(Math.random() * 1e6), def: d, side, hull, timer, heat, lockOn: false, corrode: 0, bonusPower: 0, cd: 0, shield: 0, aim: false, rigs: [], stance: null });
 const lanes = { player: [[], []], enemy: [[], []] };
 
 export function howtoScreen(): Screen {
   const mine = def('potluck', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 9 });
+  const piloted = def('potluck-p', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 11, skill: { id: 'jury-rig', name: 'Jury-Rig', text: 'Repair 2.', cooldown: 6, target: 'none', effect: { repair: 2 } } });
   const foe = def('tithe-raider', 'Tithe Raider', { color: 0x9c4b2b, hull: 4, heatCap: 3, heatPerAttack: 0 });
   const lamps = (on: number, cap: number): HTMLElement => h('span', { class: 'lamps big' }, Array.from({ length: cap }, (_, i) => h('i', { class: `lamp${i < on ? ' on' : ''}${i < on && on >= cap - 1 ? ' hot' : ''}` })));
   const step = (n: number, title: string, text: string, art: HTMLElement): HTMLElement =>
@@ -22,7 +24,9 @@ export function howtoScreen(): Screen {
     step(3, 'Units at 0 act', 'When a Cycle reaches 0 the unit attacks the front enemy in its lane, then starts its Cycle again. Enemies do the same to you.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 0), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 2), lanes))),
     step(4, 'Heat', 'Attacking builds Heat. Each Heat adds 1 Power, but at the cap the unit overheats and vents its Heat as damage onto its neighbours, and loses a whole Cycle.', h('div', { class: 'ill col' }, lamps(2, 5), lamps(4, 5))),
     step(5, 'Resupply', 'The hoist charges by one crate each turn. When it is full, Resupply throws away your hand and draws a fresh one for free. Before that it still works, but it uses your turn.', h('div', { class: 'ill hoist-ill' }, hoistSvg(3, 4))),
-    step(6, 'Waves and the Watch', 'Enemies come in waves; the sign at the top says when the next one lands. Clear every wave to win the fight. Win the last fight of the climb and your pilot holds the Watch: next climb, you are the boss at the top.', h('div', { class: 'ill' }, h('span', { class: 'bignum st', text: '2' }), h('span', { class: 'ill-cap', text: 'turns to the next wave' }))),
+    step(6, 'Pilots and skills', 'A pilot adds a bonus to their mech (the plate shows the total) and a skill. The round button on the plate uses it: it costs no turn, then cools down for a few turns. Tap it, then tap a target if it needs one. A jammed mech cannot use it.', h('div', { class: 'ill' }, unitPlate(sample(piloted, 'player', 2), lanes))),
+    step(7, 'Rigs, Hymns and Stances', 'Each house has its own kind of card. A Rig bolts onto one of your mechs and stays (two at most). A Hymn plays to the whole board for a few turns, one at a time. A Stance sets one mech\'s manner of fighting; a new one replaces the old.', h('div', { class: 'ill' }, cardFace(RIGS[0]), cardFace(HYMNS[0]), cardFace(STANCES[0]))),
+    step(8, 'Waves and the Watch', 'Enemies come in waves; the sign at the top says when the next one lands. Clear every wave to win the fight. Win the last fight of the climb and your pilot holds the Watch: next climb, you are the boss at the top.', h('div', { class: 'ill' }, h('span', { class: 'bignum st', text: '2' }), h('span', { class: 'ill-cap', text: 'turns to the next wave' }))),
   ];
   const glossary = plate(
     'panel glossary',
@@ -34,7 +38,7 @@ export function howtoScreen(): Screen {
   const el = h(
     'div',
     { class: 'screen howto' },
-    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st', text: 'How to play' }), h('p', { text: 'One turn, six steps. Then the glossary.' })), button('Back', () => nav.title(), { cls: 'small pale' })),
+    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st', text: 'How to play' }), h('p', { text: 'One turn, eight steps. Then the glossary.' })), button('Back', () => nav.title(), { cls: 'small pale' })),
     h('div', { class: 'howto-body' }, h('div', { class: 'steps' }, steps), glossary),
   );
   return { el };

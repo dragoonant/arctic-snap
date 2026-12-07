@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M5 done 2026-12-07: animated mech figures on the board, music and sound in (not yet heard by the owner). Next: pilots (M6), house card types (M7), then balance (M8).
+**Status:** M7 done 2026-12-07: pilot bonuses and skills, and a card type per house (Rigs, Hymns, Stances). Balance (M8) waits for the owner's word; the houses are far apart in the bot sim.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -68,9 +68,9 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M3 | Art | 42 mechs and 6 pilots in the game, keyed by unit id | done (pilot style not yet confirmed by the owner) | 2026-12-07 |
 | M4 | Audio | Music per band plus title and boss, several takes of every repeating sound, volume and mute settings; marked "not verified by ear" until the owner listens (rules 9, 35) | done; **not verified by ear**: the owner has not listened yet | 2026-12-07 |
 | M5 | Board figures (D12) | Mechs stand on the board as animated cut-out figures with a base plate for Hull, Power, Cycle and Heat; e2e still green at five sizes | done; short: landscape phone board is cramped, keyword chips hidden on phone plates | 2026-12-07 |
-| M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | | |
-| M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | | |
-| M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | | |
+| M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | done: 21 pilots, each a stat bonus and a cooldown skill; the Watch-holder boss uses its skill | 2026-12-07 |
+| M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | done: 6 Rigs, 5 Hymns, 6 Stances; decks reworked; salvage offers generic plus own house | 2026-12-07 |
+| M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | next, when the owner says so. Bot wins of 40 after M7: Mako 30, Old Bram 28, Pip and Pop 20, Ione 7, Falk 4, Kestrel 3; Emberlance dies at the Toll Road | |
 | M9 | URL and KB | Pages live (needs the repo public and a merge to `main`); `the-long-watch.md` and gotchas in tabletop-kb | | |
 
 

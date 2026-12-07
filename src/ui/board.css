@@ -127,7 +127,7 @@
 .fchip{position:absolute;z-index:6;top:-14rem;left:50%;transform:translateX(-50%);background:var(--shadow);color:var(--amber);font-family:var(--stencil);font-size:15rem;padding:3rem 9rem;white-space:nowrap;box-shadow:0 0 0 2px var(--amber);letter-spacing:.04em;pointer-events:none}
 .fchip.dull{color:var(--hull-d);box-shadow:0 0 0 2px var(--hull-d)}
 .unit.lifted{opacity:.35}
-.unit .lens{position:absolute;right:-2rem;top:calc(var(--F) - 30rem);z-index:6;width:30rem;height:30rem;border-radius:50%;border:2px solid var(--shadow);background:var(--hull);color:var(--shadow);font-family:var(--stencil);font-size:16rem;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.unit .lens{position:absolute;right:-2rem;top:calc(var(--F) - 74rem);z-index:6;width:30rem;height:30rem;border-radius:50%;border:2px solid var(--shadow);background:var(--hull);color:var(--shadow);font-family:var(--stencil);font-size:16rem;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .unit .lens::after{content:"";position:absolute;inset:-7rem}
 
 /* playback motion (the figure body is moved by script; these are the flashes and bits) */
@@ -222,3 +222,48 @@
 .unit.wreck .fig-box{visibility:hidden}
 .unit.wreck .base,.unit.wreck-soft{animation:wreckfade .5s ease-in forwards}
 @keyframes wreckfade{to{opacity:0;filter:grayscale(1)}}
+
+/* pilot skill button: lit amber when ready, dim with the turns left while it cools; never under 44px */
+.base .skill{position:absolute;right:2rem;top:max(-44px,-40rem);z-index:4;width:max(44px,38rem);height:max(44px,38rem);border-radius:50%;padding:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:var(--stencil);color:#1b1511;border:2px solid #1b1511;touch-action:none}
+.base .skill .st{font-size:20rem;line-height:1;display:flex;width:60%;height:60%;align-items:center;justify-content:center}
+.base .skill .st svg{width:100%;height:100%;display:block}
+.base .skill.ready{background:radial-gradient(circle at 40% 35%,#ffe08a,#f2a929 70%);box-shadow:0 0 0 2px #fff4cf,0 0 12rem rgba(242,169,41,.9),0 2px 4px rgba(0,0,0,.6)}
+.base .skill.cool{background:#4a4036;color:#cfc3ac;border-color:#241c16;box-shadow:0 2px 4px rgba(0,0,0,.6);cursor:default}
+.base .skill.cool .st{font-size:22rem}
+.base .skill.jam{background:#5a2a20;color:#ffb6a4}
+.base .skill.armed{box-shadow:0 0 0 3px #fff,0 0 16rem #7fd0ff;background:radial-gradient(circle at 40% 35%,#fff,#9fdcff 70%)}
+.base .skill.foe-skill{pointer-events:none;width:30rem;height:30rem;opacity:.9}
+.base .skill .sk-name{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3rem;font-family:var(--read);font-size:12rem;font-weight:800;line-height:13rem;white-space:nowrap;background:#1b1511;color:var(--hull);padding:0 4rem;border-radius:2rem;pointer-events:none;display:none}
+.unit:hover .skill.ready .sk-name,.base .skill:focus-visible .sk-name{display:block}
+.base .skill:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.float.skill{color:#ffd27a}
+
+/* gear on the plate: Rigs and the Stance, as named chips */
+.gear-chips{position:absolute;left:0;right:0;top:calc(var(--F) + 6rem + var(--P));display:flex;gap:2rem;justify-content:center;flex-wrap:wrap;pointer-events:none;z-index:3}
+.gear{font-style:normal;font-size:12rem;font-weight:800;line-height:14rem;padding:0 5rem;border-radius:2rem;white-space:nowrap;background:#1b1511;color:var(--chalk);box-shadow:0 0 0 1.5px #e2b21f;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.gear.stance{box-shadow:0 0 0 1.5px #e0583f;color:#ffc2b4}
+.gear.rig{color:#ffe08a}
+
+/* the Hymn banner strip above the board */
+.hymnbar{display:flex;align-items:center;gap:10rem;margin:0 auto 14rem;max-width:min(860rem,96vw);padding:4rem 14rem;flex:none;cursor:pointer;color:var(--chalk);background:linear-gradient(180deg,#1f4a45,#143531);box-shadow:inset 0 0 0 2px #2fa79a,0 2px 4px rgba(0,0,0,.5);border:0;font:inherit;text-align:left;position:relative}
+.hymnbar .paint{display:none}
+.hymnbar .hb-type{font-size:12rem;letter-spacing:.14em;text-transform:uppercase;color:#7fe0d2}
+.hymnbar .hb-name{font-size:15rem;font-weight:400;letter-spacing:.04em}
+.hymnbar .hb-text{flex:1;min-width:0;font-size:13rem;font-weight:600;line-height:1.15;color:#d9efe9}
+.hymnbar .hb-left{display:flex;align-items:center;gap:5rem;font-size:12rem;font-weight:800;white-space:nowrap;color:#bfe7df}
+.hymnbar .hb-left b{font-size:18rem;font-weight:400;color:#fff}
+.hymnbar .pips{display:flex;gap:2rem}.hymnbar .pips i{width:7rem;height:7rem;border-radius:50%;background:#0c2420;box-shadow:inset 0 0 0 1px #2fa79a}.hymnbar .pips i.on{background:#7fe0d2}
+.board.sing{box-shadow:inset 0 0 0 3px rgba(47,167,154,.8)}
+@media (max-aspect-ratio:1/1){
+  .base .skill{right:-3rem;top:-46px}
+  .base .skill .sk-name{display:none!important}
+  .gear-chips{top:calc(var(--F) + 6rem + var(--P) + 1rem)}
+  .gear{font-size:12rem;line-height:13rem;padding:0 3rem}
+  .hymnbar{flex-wrap:wrap;gap:2px 8rem;padding:3px 8px;max-width:100%}
+  .hymnbar .hb-text{flex-basis:100%;order:3;font-size:12rem}
+}
+@media (min-aspect-ratio:1/1) and (max-height:540px){
+  .base .skill{right:0;top:-44px}
+  .gear-chips{display:none}
+  .hymnbar .hb-text{display:none}
+}

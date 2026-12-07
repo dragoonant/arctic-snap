@@ -8,7 +8,9 @@ import { buildCradle } from '../src/core/watch';
 import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-const RUNS = Number(process.env.SIM_RUNS ?? 40);
+// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE.
+const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+const RUNS = Number(ENV.SIM_RUNS ?? 40);
 
 let steps = 0;
 
@@ -38,7 +40,7 @@ type Card = Battle['state']['hand'][number];
 /** Uses every ready skill that has a useful legal target. Returns how many fired. */
 function useSkills(b: Battle): number {
   let used = 0;
-  if (process.env.SIM_NO_SKILLS) return 0;
+  if (ENV.SIM_NO_SKILLS) return 0;
   for (let again = 0; again < 8; again++) {
     const s = b.state;
     const foes = b.allUnits('enemy');
@@ -53,7 +55,7 @@ function useSkills(b: Battle): number {
     for (const u of allies) {
       const sk = u.def.skill;
       if (!sk || u.cd > 0) continue;
-      if (process.env.SIM_OFF?.split(',').includes(sk.id) || (process.env.SIM_ACE_ONLY && !u.def.ace) || (process.env.SIM_WING_ONLY && u.def.ace)) continue;
+      if (ENV.SIM_OFF?.split(',').includes(sk.id) || (ENV.SIM_ACE_ONLY && !u.def.ace) || (ENV.SIM_WING_ONLY && u.def.ace)) continue;
       let action: Action | null = null;
       const on = (target?: Unit): Action => ({ type: 'skill', uid: u.uid, ...(target ? { target: { uid: target.uid } } : {}) });
       switch (sk.id) {
@@ -124,7 +126,7 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
       const strongest = [...allies].filter((u) => u.def.id !== 'drone').sort((x, y) => unitPower(y, s.lanes) - unitPower(x, s.lanes))[0];
       const order = [ace, strongest, ...allies].filter((u): u is Unit => !!u);
       for (const kind of ['rig', 'stance'] as const) {
-        if (process.env['SIM_NO_' + kind.toUpperCase()]) continue;
+        if (ENV['SIM_NO_' + kind.toUpperCase()]) continue;
         const i = find((c) => c.kind === kind);
         if (i < 0 || done) continue;
         for (const u of order) {
@@ -198,7 +200,7 @@ it('climb difficulty', { timeout: 300000 }, () => {
   const bands = ['The Wastes', 'The Cloud Layer', 'The Dead Docks', 'Orbit', 'The Cradle'];
   console.log('ROW ' + 'pilot'.padEnd(14) + bands.map((b) => ('died:' + b.replace('The ', '').slice(0, 6)).padStart(13)).join('') + '   won');
   for (const pilot of PILOTS) {
-    if (process.env.SIM_PILOT && pilot.ace.pilot !== process.env.SIM_PILOT) continue;
+    if (ENV.SIM_PILOT && pilot.ace.pilot !== ENV.SIM_PILOT) continue;
     const died = new Map<string, number>();
     const stats = { skills: 0, houseCards: 0 };
     let won = 0;

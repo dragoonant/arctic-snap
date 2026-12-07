@@ -2,16 +2,18 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-07 | **Milestone:** M4 and M5 done; pilots (M6) next
+**As of:** 2026-12-07 | **Milestone:** M6 and M7 done; balance (M8) next
 
 ## What works now
 | Area | State | Evidence |
 |---|---|---|
-| Fight rules | Lanes, Cycle timers, Heat, 20 keywords, waves | `npm test`: 58 tests |
+| Fight rules | Lanes, Cycle timers, Heat, 20 keywords, waves | `npm test`: 132 tests |
 | Run | 4 bands of 2 fights and a boss, 3 kinds of stop, injuries, then the Cradle | played through in a headless browser |
 | The Watch | Winner saved as the next Cradle boss; holder locked; relief perk | `tests/watch.test.ts` |
 | Houses | Rustwrights, the Choir, Emberlance; 6 pilots | `tests/houses.test.ts` |
-| Balance | A simple bot wins about a quarter of climbs against Watch Zero | `npm run sim`; not tuned by human play |
+| Balance | Not tuned since pilots and house cards went in: bot wins of 40 are Mako 30, Old Bram 28, Pip and Pop 20, Ione 7, Falk 4, Kestrel 3 | `npm run sim` |
+| Pilots | 21 pilots: stat bonus plus one cooldown skill each | `tests/pilots.test.ts` |
+| House cards | Rigs (Rustwrights), Hymns (the Choir), Stances (Emberlance) | `tests/housecards.test.ts` |
 | Engine contract | Plain-JSON fight and run state, `legalActions`, `whyNot`, `apply` | `tests/engine.test.ts`; sim invariants |
 | Save/Continue (rule 22) | Autosave after every action; Continue reopens the exact board; bad saves say why | `tests/storage.test.ts`; browser restart check |
 | Rule 24 | CSS and listeners in place | no e2e gate yet |
@@ -30,7 +32,6 @@ A private playtest page (claude.ai artifact, owner only) is republished from `di
 See `PLAN.md` section 2 (Q1 to Q6).
 
 ## Next
-1. M6 pilots: stat bonuses and one cooldown skill each (D13).
-2. M7 house card types: Rigs, Hymns, Stances (D14).
-3. M8 balance once those are in (D15).
-4. Pages once the repo is public; KB entry.
+1. Owner plays the M7 build and listens to the audio.
+2. M8 balance: pull the houses together, rein in scrap, agree a target win rate.
+3. Pages once the repo is public; KB entry.

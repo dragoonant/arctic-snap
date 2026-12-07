@@ -454,7 +454,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .detail-head{flex-direction:column;align-items:center}
   .pilots .confirm{padding:6px 12px 10px}
   .pilots .confirm .btn{width:calc(100vw - 24px)}
-  .map-body{display:flex;flex-direction:column;overflow-y:auto;padding:4px 10px 10px;gap:14px}
+  .map-body{display:flex;justify-content:flex-start;flex-direction:column;overflow-y:auto;padding:4px 10px 10px;gap:14px}
   .map-body .mural{display:none}
   .map .bar{flex-wrap:wrap}
   .map .track{order:3;width:100%;justify-content:center}
@@ -676,3 +676,13 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .forecast{width:140px;padding:6px 8px}.forecast b{font-size:17px}.forecast span{font-size:13px}
   .banner b{font-size:26px}.banner span{font-size:14px}
 }
+
+/* house cards: type name plus a stripe in the house colour */
+.card.house .kind{align-self:stretch;text-align:center;margin-top:2rem}
+.card.house .kind b{font-size:12rem;letter-spacing:.2em;color:#fff;background:var(--house);padding:1rem 8rem;border-radius:2px;box-shadow:0 0 0 1.5px #1b1511;display:inline-block}
+.card.house .ico{width:34rem;height:34rem;margin:4rem 0;color:var(--shadow);position:relative}
+.card.house.hymn .kind b{color:#08201c}
+.card.house.rig .kind b{color:#2a2000}
+.card.house .stripe{height:8rem}
+.chip.bonus,.em.bonus,em.bonus{background:#2b4a2a;color:#cdeeb0}
+em.skill-chip{background:#5a3a08;color:#ffe08a}

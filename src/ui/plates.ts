@@ -304,7 +304,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
   const status = statusChips(u, opts.injured === true);
   const pilotImg = def.ace ? pilotArt(def.id) : undefined;
   const side = u.side === 'player' ? 'ally' : 'foe';
-  const sprite = h('div', { class: 'sprite' }, src ? h('img', { src, alt: '', draggable: 'false' }) : figureStandIn(def));
+  const sprite = h('div', { class: 'sprite' }, src ? figureImg(src, def) : figureStandIn(def));
   if (flip) sprite.classList.add('flip');
   const el = h(
     'article',
@@ -368,4 +368,14 @@ export function skillButton(u: Unit): HTMLElement {
     h('b', { class: 'st' }, u.cd > 0 ? String(u.cd) : icon('skill')),
     h('span', { class: 'sk-name', text: sk.name }),
   );
+}
+
+/** A figure picture that, if it fails to load twice (main.ts retries once), is replaced by the drawn stand-in. */
+function figureImg(src: string, def: UnitDef): HTMLImageElement {
+  const img = h('img', { src, alt: '', draggable: 'false' });
+  img.addEventListener('error', () => {
+    img.dataset.fails = String(Number(img.dataset.fails ?? 0) + 1);
+    if (Number(img.dataset.fails) >= 2) img.replaceWith(figureStandIn(def));
+  });
+  return img;
 }

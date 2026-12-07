@@ -19,7 +19,7 @@ function arena(pilotId: string, frame: Partial<UnitDef> = {}, foes: UnitDef[] = 
   const b = new Battle(deck, ace, { name: 't', waves: [{ units: foes, delay: 0 }] }, { shuffle: false });
   return { b, ace: b.allUnits('player')[0] };
 }
-const skillAction = (uid: number, target?: Action extends infer A ? (A extends { type: 'skill' } ? A['target'] : never) : never): Action => ({ type: 'skill', uid, target });
+const skillAction = (uid: number, target?: { uid?: number; lane?: number; slot?: number }): Action => ({ type: 'skill', uid, target });
 const json = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 describe('pilots: bonus and frame', () => {

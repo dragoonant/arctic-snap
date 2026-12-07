@@ -21,6 +21,8 @@ const M={
  'longfuse':'Burnt orange and soot-black paint, a long mortar tube on the right shoulder with a dangling fuse cord and a crate of shells on the back.',
  'scythe':'Plum purple and steel paint, a huge curved harvesting blade mounted along the right arm, a hooded head plate.',
  'thorn':'Moss green paint covered with short welded steel spikes on shoulders, forearms and head, like a hedgehog.',
+ 'magpie':'Teal-green and black paint with a white chest patch, a very light fast scout build with thin armour, small back thrusters, a short twin-barrel carbine and a bundle of shiny salvaged trinkets hanging from one shoulder.',
+ 'kiln':'Burnt orange and soot-black paint, a round brick-lined oven door set in the chest glowing orange inside, a short smokestack on the back, thick heat-shield forearms, a flame projector nozzle on the right arm.',
  'scrap-drone':TI+'A crude walking scrap automaton with no pilot, built from a rusted oil drum with one flickering lamp for an eye and pincer hands.',
  'tithe-gunner':TI+'A sharpshooter with a long scavenged rifle, a ragged sun cloak and a scope taped to the head.',
  'tithe-bruiser':TI+'A brawler with oversized spiked iron fists, chains wrapped around the forearms and a dented jaw plate.',

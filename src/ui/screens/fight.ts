@@ -1,8 +1,8 @@
 import { Screen, nav, state } from '../app';
 import { button, h, Kid, sleep, svg } from '../dom';
 import { Battle, unitPower } from '../../core/battle';
-import { Forecast, forecast } from '../../core/forecast';
-import { Action, BattleEvent, Lanes, LANES, SLOTS, Unit } from '../../core/types';
+import { Forecast, forecast, forecastHouse, forecastSkill } from '../../core/forecast';
+import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit } from '../../core/types';
 import { recordVictory } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
@@ -10,7 +10,7 @@ import { clearRun, loadSave, storeSave } from '../../storage';
 import { cardFace, groupCards, hoistSvg, figureUnit, artEl } from '../plates';
 import { arrive, clank, lunge, recoil, shatterFigure, slide, steam, walkIn } from '../figfx';
 import { figureArt } from '../art';
-import { inspectCard, inspectDef, inspectUnit } from '../inspect';
+import { inspectCard, inspectDef, inspectHymn, inspectUnit } from '../inspect';
 import { openSlate, toast, pushLayer } from '../layers';
 import { Fx, Pt, createFx } from '../fx';
 import { settings, stepMs } from '../settings';
@@ -22,7 +22,7 @@ const DRAG_MOUSE = 6;
 const DRAG_TOUCH = 10;
 
 interface Press {
-  kind: 'card' | 'unit';
+  kind: 'card' | 'unit' | 'skill';
   id: number;
   el: HTMLElement;
   x: number;
@@ -44,6 +44,9 @@ export function fightScreen(resumed: boolean): Screen {
   let busy = false;
   let skip = false;
   let armed: number | null = null;
+  /** A unit whose skill is armed and waiting for a target. */
+  let armedSkill: number | null = null;
+  let viewHymn: ActiveHymn | null | undefined;
   /** A unit of yours picked up by a tap, waiting for a bay to be tapped. */
   let moving: number | null = null;
   let press: Press | null = null;
@@ -57,6 +60,7 @@ export function fightScreen(resumed: boolean): Screen {
   let drawer: { list: HTMLElement; close: () => void } | null = null;
 
   const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
+  const hymnNow = (): ActiveHymn | null => (viewHymn !== undefined ? viewHymn : battle.state.hymn);
   const isInjured = (u: Unit): boolean => u.side === 'player' && !u.def.ace && run.deck.some((c) => c.kind === 'unit' && c.id === u.def.id && c.injured === true);
 
   // ---- skeleton ----
@@ -73,6 +77,8 @@ export function fightScreen(resumed: boolean): Screen {
   const logBtn = h('button', { class: 'logbtn plate', type: 'button', 'aria-label': 'Open the watch log', onclick: () => openLog() });
   const fxHost = h('div', { class: 'fxhost', 'aria-hidden': 'true' });
   const floats = h('div', { class: 'floats', 'aria-hidden': 'true' });
+  const hymnBar = h('button', { class: 'hymnbar plate', type: 'button' });
+  hymnBar.style.display = 'none';
   const forecastEl = h('div', { class: 'forecast slate', role: 'status' });
   forecastEl.style.display = 'none';
 
@@ -82,6 +88,7 @@ export function fightScreen(resumed: boolean): Screen {
     { class: 'screen fight' },
     h('header', { class: 'top' }, h('div', { class: 'where' }, h('h1', { class: 'st st-big', text: encounter.name }), turnEl), h('div', { class: 'climb' }, bandTrack(run), h('div', { class: 'cap' }, 'Climb', h('b', { class: 'st', text: `Stop ${where.stop} of ${where.stops}` }))), waveEl),
     problemLine(),
+    hymnBar,
     board,
     h('footer', { class: 'zone' }, h('div', { class: 'rail d' }), hoistBtn, drawBtn, handEl, discardBtn, holdBtn, logBtn),
     hint,
@@ -124,8 +131,8 @@ export function fightScreen(resumed: boolean): Screen {
       const u = lanes[side][lane][slot];
       const kids: Kid[] = [markSvg()];
       if (u) {
-        const p = figureUnit(u, lanes, { injured: isInjured(u), phase: phaseOf(u.uid) });
-        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, isInjured(u)); } }));
+        const p = figureUnit(u, lanes, { injured: isInjured(u), phase: phaseOf(u.uid), hymn: hymnNow() });
+        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, isInjured(u), battle.state.hymn); } }));
         plates.set(u.uid, p);
         kids.push(p);
       } else kids.push(slotEl(side, lane, slot));
@@ -161,6 +168,25 @@ export function fightScreen(resumed: boolean): Screen {
     }
     if (s.pending.length > 0) return { n: String(s.pending.length), label: 'Waiting', text: 'Waiting for a free slot' };
     return { n: String(battle.allUnits('enemy').length), label: 'Final wave', text: 'Enemies left on the field' };
+  }
+
+  /** The Hymn being sung: name, what it does in a few words, and the turns left. */
+  function renderHymn(): void {
+    const a = hymnNow();
+    if (!a) {
+      hymnBar.style.display = 'none';
+      return;
+    }
+    hymnBar.style.display = '';
+    hymnBar.onclick = () => inspectHymn(hymnBar, a);
+    hymnBar.setAttribute('aria-label', `Hymn: ${a.card.name}. ${a.card.text} ${a.left} ${a.left === 1 ? 'turn' : 'turns'} left. Open for details.`);
+    hymnBar.replaceChildren(
+      h('i', { class: 'paint' }),
+      h('span', { class: 'hb-type st', text: 'Hymn' }),
+      h('b', { class: 'hb-name st', text: a.card.name }),
+      h('span', { class: 'hb-text', text: a.card.text.replace(/\. Used up\.?$/, '.') }),
+      h('span', { class: 'hb-left' }, h('b', { class: 'st', text: String(a.left) }), a.left === 1 ? 'turn left' : 'turns left', h('span', { class: 'pips' }, Array.from({ length: a.card.turns }, (_, i) => h('i', { class: i < a.left ? 'on' : '' })))),
+    );
   }
 
   function renderWave(): void {
@@ -203,6 +229,7 @@ export function fightScreen(resumed: boolean): Screen {
 
   function renderAll(): void {
     renderBoard();
+    renderHymn();
     renderWave();
     renderZone();
     setTargets(armed);
@@ -346,15 +373,22 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   function clearTargets(): void {
-    el.querySelectorAll('.legal,.legal-ins,.over,.picked,.fchip').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over', 'picked')));
+    el.querySelectorAll('.legal,.legal-ins,.over,.picked,.fchip,.skill.armed').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over', 'picked', 'armed')));
     el.classList.remove('targeting');
+    board.classList.remove('sing');
     hint.classList.remove('on');
     hideForecast();
   }
 
-  /** Lights up what a card can be played on, using only the engine's own answers. */
+  /** Short chip over a legal target for a house card or a skill on an ally. */
+  function houseChip(card: CardDef): string {
+    return card.kind === 'rig' ? 'Bolt on' : card.kind === 'stance' ? 'Take stance' : 'Sing';
+  }
+
+  /** Lights up what a card (or an armed skill) can be used on, using only the engine's own answers. */
   function setTargets(handIndex: number | null): void {
     clearTargets();
+    if (armedSkill !== null && !busy) return setSkillTargets(armedSkill);
     if (handIndex === null || busy) return;
     const card = battle.state.hand[handIndex];
     if (!card) return;
@@ -369,6 +403,19 @@ export function fightScreen(resumed: boolean): Screen {
         if (f) p.append(h('span', { class: `fchip${f.blockedBy || f.shielded ? ' dull' : ''}`, text: chipText(f) }));
       }
       hint.textContent = `${card.name}: pick ${card.target === 'enemy' ? 'an enemy' : card.target === 'ally' ? 'one of your units' : 'any unit'}`;
+    } else if (card.kind === 'rig' || card.kind === 'stance') {
+      for (const a of actions) {
+        const p = a.target.uid !== undefined ? plates.get(a.target.uid) : undefined;
+        if (!p) continue;
+        p.classList.add('legal');
+        p.append(h('span', { class: 'fchip', text: houseChip(card) }));
+      }
+      const why = actions.length ? '' : (battle.allUnits('player').map((u) => battle.whyNot({ type: 'play', hand: handIndex, target: { uid: u.uid } })).find((w) => w) ?? '');
+      hint.textContent = actions.length ? `${card.name}: pick one of your mechs` : why;
+    } else if (card.kind === 'hymn') {
+      const why = battle.whyNot({ type: 'play', hand: handIndex, target: {} });
+      board.classList.toggle('sing', !why);
+      hint.textContent = why ?? `${card.name}: tap or drop it anywhere on the board to sing it`;
     } else {
       const open = new Set(actions.map((a) => `${a.target.lane}:${a.target.slot}`));
       for (let lane = 0; lane < LANES; lane++) {
@@ -384,16 +431,61 @@ export function fightScreen(resumed: boolean): Screen {
     hint.classList.add('on');
   }
 
+  /** Armed skill: its legal targets light up with a forecast chip each. */
+  function setSkillTargets(uid: number): void {
+    const u = battle.findUnit(uid);
+    const sk = u?.def.skill;
+    if (!u || !sk) return void (armedSkill = null);
+    el.classList.add('targeting');
+    plates.get(uid)?.querySelector('.skill')?.classList.add('armed');
+    const actions = battle.legalActions().filter((a): a is Extract<Action, { type: 'skill' }> => a.type === 'skill' && a.uid === uid);
+    for (const a of actions) {
+      const t = a.target ?? {};
+      if (t.uid !== undefined) {
+        const p = plates.get(t.uid);
+        if (!p) continue;
+        p.classList.add('legal');
+        let text = '';
+        if (sk.target === 'enemy') {
+          const f = forecastSkill(battle, uid, t.uid);
+          if (f) text = f.damage || f.blockedBy || f.shielded ? chipText(f) : f.jam ? `Cycle +${f.jam}` : f.lockOn ? 'Lock-on' : f.corrode ? `Corrode ${f.corrode}` : '';
+          const e = sk.effect;
+          if (f && e.damage && (e.jam || e.corrode)) text = `${chipText(f)} +`;
+        } else text = sk.effect.repair ? `+${sk.effect.repair} Hull` : sk.effect.overclock ? `Cycle -${sk.effect.overclock}` : sk.effect.guard ? `Plating ${sk.effect.guard}` : '';
+        if (text) p.append(h('span', { class: 'fchip', text }));
+      } else if (t.lane !== undefined && t.slot !== undefined) {
+        const occupant = battle.state.lanes.player[t.lane][t.slot];
+        if (occupant) plates.get(occupant.uid)?.classList.add('legal-ins');
+        else el.querySelector(`.slot[data-side="player"][data-lane="${t.lane}"][data-slot="${t.slot}"]`)?.classList.add('legal');
+      }
+    }
+    hint.textContent = `${sk.name}: ${sk.target === 'enemy' ? 'pick an enemy' : sk.target === 'ally' ? 'pick one of your units' : 'pick a slot or a unit to swap with'}. Escape or tap away to cancel.`;
+    hint.classList.add('on');
+  }
+
   function hideForecast(): void {
     forecastEl.style.display = 'none';
   }
 
+  /** The forecast slate over a target: for a card (hand index) or an armed skill (negative: -uid). */
   function showForecast(target: HTMLElement, handIndex: number): void {
     const uid = Number(target.dataset.uid);
     const u = battle.findUnit(uid);
-    const f = u ? forecast(battle, handIndex, uid) : null;
-    if (!u || !f) return hideForecast();
-    const parts = forecastParts(f, u);
+    if (!u) return hideForecast();
+    const card = handIndex >= 0 ? battle.state.hand[handIndex] : undefined;
+    let head = '';
+    let lines: { text: string; strong?: string }[] = [];
+    if (card && (card.kind === 'rig' || card.kind === 'stance')) {
+      const hf = forecastHouse(battle, handIndex, uid);
+      if (!hf) return hideForecast();
+      head = card.name;
+      lines = hf.lines.map((text) => ({ text }));
+    } else {
+      const f = handIndex >= 0 ? forecast(battle, handIndex, uid) : armedSkill !== null ? forecastSkill(battle, armedSkill, uid) : null;
+      if (!f) return hideForecast();
+      ({ head, lines } = forecastParts(f, u));
+    }
+    const parts = { head, lines };
     forecastEl.replaceChildren(h('b', { text: parts.head }), ...parts.lines.map((l) => h('span', {}, l.text, l.strong ? h('em', { text: l.strong }) : '')));
     forecastEl.style.display = 'block';
     const hostR = el.getBoundingClientRect();
@@ -410,12 +502,46 @@ export function fightScreen(resumed: boolean): Screen {
 
   function arm(i: number | null): void {
     armed = i;
-    if (i !== null) moving = null;
+    if (i !== null) {
+      moving = null;
+      armedSkill = null;
+    }
     handEl.querySelectorAll('.hang').forEach((n, k) => {
       n.classList.toggle('armed', k === i);
       n.setAttribute('aria-pressed', String(k === i));
     });
     setTargets(i);
+  }
+
+  /** Arms (or disarms) a unit's skill; a skill with no target is used at once. */
+  function armSkill(uid: number | null): void {
+    armedSkill = uid;
+    if (uid !== null) {
+      armed = null;
+      moving = null;
+      handEl.querySelectorAll('.hang').forEach((n) => {
+        n.classList.remove('armed');
+        n.setAttribute('aria-pressed', 'false');
+      });
+    }
+    setTargets(null);
+  }
+
+  function tapSkill(uid: number): void {
+    if (busy || destroyed) return;
+    const u = battle.findUnit(uid);
+    const sk = u?.def.skill;
+    if (!u || !sk) return;
+    if (armedSkill === uid) return armSkill(null);
+    if (sk.target === 'none') return void perform({ type: 'skill', uid });
+    const probe = battle.legalActions().some((a) => a.type === 'skill' && a.uid === uid);
+    if (!probe) {
+      // Cooling, jammed or nothing to aim at: say why, the engine knows.
+      const why = battle.whyNot({ type: 'skill', uid, target: sk.target === 'slot' ? { lane: 0, slot: 0 } : { uid: -1 } });
+      toast(why && !/^Pick|not on the board/.test(why) ? why : `${sk.name} has no target right now.`);
+      return;
+    }
+    armSkill(uid);
   }
 
   // ---- actions ----
@@ -434,7 +560,8 @@ export function fightScreen(resumed: boolean): Screen {
     }
     autosave(run, battle);
     arm(null);
-    playSfx(action.type === 'play' ? 'card-play' : action.type === 'resupply' ? 'hoist' : action.type === 'pass' ? 'turn-end' : 'tick');
+    armSkill(null);
+    playSfx(action.type === 'skill' ? 'skill' : action.type === 'play' ? 'card-play' : action.type === 'resupply' ? 'hoist' : action.type === 'pass' ? 'turn-end' : 'tick');
     const events = battle.takeEvents();
     if (events.length === 0) {
       renderAll();
@@ -491,10 +618,19 @@ export function fightScreen(resumed: boolean): Screen {
   function tapUnit(uid: number, source: HTMLElement): void {
     const u = battle.findUnit(uid);
     if (!u) return;
+    if (armedSkill !== null) {
+      const sk = battle.findUnit(armedSkill)?.def.skill;
+      if (sk?.target === 'slot') {
+        const loc = u.side === 'player' ? locate(uid) : null;
+        if (loc) return void perform({ type: 'skill', uid: armedSkill, target: loc });
+      } else if (sk) return void perform({ type: 'skill', uid: armedSkill, target: { uid } });
+      return armSkill(null);
+    }
     if (armed !== null) {
       const card = battle.state.hand[armed];
       if (!card) return;
-      if (card.kind === 'ordnance') return void perform({ type: 'play', hand: armed, target: { uid } });
+      if (card.kind === 'ordnance' || card.kind === 'rig' || card.kind === 'stance') return void perform({ type: 'play', hand: armed, target: { uid } });
+      if (card.kind === 'hymn') return void perform({ type: 'play', hand: armed, target: {} });
       const loc = u.side === 'player' ? locate(uid) : null;
       return void perform({ type: 'play', hand: armed, target: loc ?? {} });
     }
@@ -511,10 +647,10 @@ export function fightScreen(resumed: boolean): Screen {
         }
       }
       cancelMove();
-      return inspectUnit(source, u, battle.state.lanes, isInjured(u));
+      return inspectUnit(source, u, battle.state.lanes, isInjured(u), battle.state.hymn);
     }
     if (u.side === 'player' && !busy && canMove(uid)) return selectMove(uid);
-    inspectUnit(source, u, battle.state.lanes, isInjured(u));
+    inspectUnit(source, u, battle.state.lanes, isInjured(u), battle.state.hymn);
   }
 
   function tapSlot(side: 'player' | 'enemy', lane: number, slot: number): void {
@@ -529,9 +665,14 @@ export function fightScreen(resumed: boolean): Screen {
       }
       return void perform(a);
     }
+    if (armedSkill !== null) {
+      if (side === 'player' && battle.findUnit(armedSkill)?.def.skill?.target === 'slot') return void perform({ type: 'skill', uid: armedSkill, target: { lane, slot } });
+      return armSkill(null);
+    }
     if (armed === null) return;
     const card = battle.state.hand[armed];
     if (!card) return;
+    if (card.kind === 'hymn' || card.kind === 'rig' || card.kind === 'stance') return void perform({ type: 'play', hand: armed, target: {} });
     if (card.kind === 'ordnance' || side !== 'player') return void perform({ type: 'play', hand: armed, target: card.kind === 'ordnance' ? { lane, slot } : {} });
     perform({ type: 'play', hand: armed, target: { lane, slot } });
   }
@@ -549,10 +690,13 @@ export function fightScreen(resumed: boolean): Screen {
     if (t.closest('.lens,.fchip')) return;
     const hang = t.closest<HTMLElement>('.hang');
     const unit = t.closest<HTMLElement>('.unit');
-    if (hang) press = { kind: 'card', id: Number(hang.dataset.hand), el: hang, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    const skillBtn = t.closest<HTMLElement>('.skill:not(.foe-skill)');
+    if (skillBtn) press = { kind: 'skill', id: Number(skillBtn.dataset.skill), el: skillBtn, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    else if (hang) press = { kind: 'card', id: Number(hang.dataset.hand), el: hang, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
     else if (unit) press = { kind: 'unit', id: Number(unit.dataset.uid), el: unit, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
     else {
       if (armed !== null && t.closest('.board') && !t.closest('.slot')) arm(null);
+      if (armedSkill !== null && !t.closest('.slot')) armSkill(null);
       if (moving !== null && !t.closest('.slot')) cancelMove();
       return;
     }
@@ -564,7 +708,11 @@ export function fightScreen(resumed: boolean): Screen {
   function startDrag(p: Press): void {
     p.dragging = true;
     const r = p.el.getBoundingClientRect();
-    if (p.kind === 'card') {
+    if (p.kind === 'skill') {
+      const sk = battle.findUnit(p.id)?.def.skill;
+      if (!sk || sk.target === 'none' || !battle.legalActions().some((a) => a.type === 'skill' && a.uid === p.id)) return void (p.dragging = false);
+      if (armedSkill !== p.id) armSkill(p.id);
+    } else if (p.kind === 'card') {
       if (armed !== p.id) arm(p.id);
     } else {
       // Dragging one of your own units: light the slots it may move to.
@@ -626,6 +774,7 @@ export function fightScreen(resumed: boolean): Screen {
     const target = under?.closest<HTMLElement>('.unit,.slot');
     if (target) target.classList.add('over');
     if (p.kind === 'card' && target?.classList.contains('unit') && target.classList.contains('legal')) showForecast(target, p.id);
+    else if (p.kind === 'skill' && target?.classList.contains('unit') && target.classList.contains('legal')) showForecast(target, -1);
     else hideForecast();
   }
 
@@ -659,7 +808,8 @@ export function fightScreen(resumed: boolean): Screen {
     removeListeners();
     if (!p) return;
     if (!p.dragging) {
-      if (p.kind === 'card') tapCard(p.id, p.el);
+      if (p.kind === 'skill') tapSkill(p.id);
+      else if (p.kind === 'card') tapCard(p.id, p.el);
       else tapUnit(p.id, p.el);
       return;
     }
@@ -693,9 +843,21 @@ export function fightScreen(resumed: boolean): Screen {
     const unitEl = under?.closest<HTMLElement>('.unit') ?? null;
     const slot = under?.closest<HTMLElement>('.slot') ?? null;
     const overZone = !!under?.closest('.zone');
+    if (p.kind === 'skill') {
+      const sk = battle.findUnit(p.id)?.def.skill;
+      if (!sk) return 'cancel';
+      if (sk.target === 'slot') {
+        if (slot && slot.dataset.side === 'player') return { type: 'skill', uid: p.id, target: { lane: Number(slot.dataset.lane), slot: Number(slot.dataset.slot) } };
+        const loc = unitEl && unitEl.dataset.side === 'player' ? locate(Number(unitEl.dataset.uid)) : null;
+        return loc ? { type: 'skill', uid: p.id, target: loc } : 'cancel';
+      }
+      return unitEl ? { type: 'skill', uid: p.id, target: { uid: Number(unitEl.dataset.uid) } } : 'cancel';
+    }
     if (p.kind === 'card') {
       const card = battle.state.hand[p.id];
-      if (!unitEl && !slot) return overZone ? 'cancel' : { type: 'play', hand: p.id, target: {} };
+      if (!unitEl && !slot) return overZone || card?.kind === 'rig' || card?.kind === 'stance' ? 'cancel' : { type: 'play', hand: p.id, target: {} };
+      if (card?.kind === 'hymn') return { type: 'play', hand: p.id, target: {} };
+      if (card?.kind === 'rig' || card?.kind === 'stance') return unitEl ? { type: 'play', hand: p.id, target: { uid: Number(unitEl.dataset.uid) } } : 'cancel';
       if (card?.kind === 'ordnance') {
         if (unitEl) return { type: 'play', hand: p.id, target: { uid: Number(unitEl.dataset.uid) } };
         return { type: 'play', hand: p.id, target: { lane: Number(slot!.dataset.lane), slot: Number(slot!.dataset.slot) } };
@@ -717,8 +879,9 @@ export function fightScreen(resumed: boolean): Screen {
   // Keyboard: Enter or Space acts like a tap on a focused card or unit.
   el.addEventListener('keydown', (ev) => {
     const t = ev.target as HTMLElement;
-    if (ev.key === 'Escape' && armed !== null) {
+    if (ev.key === 'Escape' && (armed !== null || armedSkill !== null)) {
       arm(null);
+      armSkill(null);
       return;
     }
     if (ev.key.toLowerCase() === 'l' && !(t instanceof HTMLInputElement)) return void openLog();
@@ -726,7 +889,10 @@ export function fightScreen(resumed: boolean): Screen {
     if (busy) return void (skip = true);
     const hang = t.closest<HTMLElement>('.hang');
     const unit = t.closest<HTMLElement>('.unit');
-    if (hang && t === hang) {
+    if (t.matches('.skill:not(.foe-skill)')) {
+      ev.preventDefault();
+      tapSkill(Number(t.dataset.skill));
+    } else if (hang && t === hang) {
       ev.preventDefault();
       tapCard(Number(hang.dataset.hand), hang);
     } else if (unit && t === unit) {
@@ -794,7 +960,9 @@ export function fightScreen(resumed: boolean): Screen {
       const ev = events[i];
       say(ev.text, turnBefore);
       viewLanes = ev.snapshot;
+      if (ev.hymn !== undefined) viewHymn = ev.hymn;
       renderBoard();
+      renderHymn();
       if (skip) continue;
       const live = !settings().reduceMotion;
       const dur = await step(events, i, live);
@@ -820,6 +988,7 @@ export function fightScreen(resumed: boolean): Screen {
       state.fall = atkUnit && atkUnit.side === 'enemy' ? atkUnit.def.name : null;
     }
     viewLanes = null;
+    viewHymn = undefined;
     busy = false;
     skip = false;
     el.classList.remove('busy');
@@ -914,6 +1083,12 @@ export function fightScreen(resumed: boolean): Screen {
         } else if (ev.kind === 'damage') node?.classList.add('flash');
         else node?.classList.add('pulse');
         return stepMs(ev.kind === 'overheat' ? 520 : ev.kind === 'damage' ? 330 : 260);
+      }
+      case 'skill': {
+        if (live) playSfx('skill');
+        node?.classList.add('pulse');
+        if (info) float(ev.float ?? 'Skill', info.pt, 'skill');
+        return stepMs(420);
       }
       case 'destroyed': {
         if (!info) return stepMs(200);

@@ -24,8 +24,8 @@ const check = (ok, what) => {
   }
 };
 
-async function freePort(from = 5330) {
-  for (let port = from; port < from + 8; port++) {
+async function freePort(from = 5340) {
+  for (let port = from; port < from + 10; port++) {
     const free = await new Promise((resolve) => {
       const s = net.createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true))).listen(port);
     });
@@ -139,13 +139,28 @@ async function openInspect(page, sel) {
 
 const idle = (page) => page.waitForFunction(() => !document.querySelector('.fight.busy'), null, { timeout: 30000 });
 
-async function startClimb(page) {
+
+/** Holds turns until a card of this house kind is in hand (or gives up); returns its hand index or -1. */
+async function waitForHouseCard(page, kind, turns = 10) {
+  for (let i = 0; i < turns; i++) {
+    await idle(page);
+    const idx = await page.evaluate((k) => [...document.querySelectorAll('.hang')].findIndex((h) => h.querySelector(`.card.house.${k}`)), kind);
+    if (idx >= 0) return idx;
+    if ((await page.locator('.screen.fight').count()) === 0) return -1;
+    await page.getByRole('button', { name: /Hold/ }).click();
+    await page.waitForTimeout(200);
+  }
+  await idle(page);
+  return -1;
+}
+
+async function startClimb(page, who = null) {
   await page.getByRole('button', { name: 'New climb' }).click();
   await page.waitForSelector('.pilotcard');
-  await page.locator('.pilotcard').first().click();
+  await (who ? page.locator('.pilotcard', { hasText: who }).first() : page.locator('.pilotcard').first()).click();
 }
-async function launch(page) {
-  await page.getByRole('button', { name: /Climb as Mako/ }).click();
+async function launch(page, who = 'Mako') {
+  await page.getByRole('button', { name: new RegExp(`Climb as ${who}`) }).click();
   await page.waitForSelector('.screen.map');
   await page.getByRole('button', { name: /^Launch/ }).click();
   await page.waitForSelector('.screen.fight');
@@ -366,6 +381,63 @@ async function main() {
     check(won, 'the first fight is won through real pointer input');
     if (!won) await shot(page, 'x-fight-lost');
 
+
+    // ---------- pilot skills and house cards (M6, M7) ----------
+    {
+      const sk = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+            await sk.page.getByRole('button', { name: 'New climb' }).click();
+      await sk.page.waitForSelector('.pilotcard');
+      await sk.page.locator('.pilotcard').first().click();
+      await shot(sk.page, 'm6-01-pilot-select');
+      await sk.page.getByRole('button', { name: /Climb as Mako/ }).click();
+      await sk.page.waitForSelector('.screen.map');
+      await sk.page.getByRole('button', { name: /^Launch/ }).click();
+      await sk.page.waitForSelector('.screen.fight');
+      await sk.page.waitForTimeout(500);
+      const btn = sk.page.locator('.unit.ally .skill').first();
+      check((await btn.count()) === 1 && (await btn.evaluate((e) => e.classList.contains('ready'))), "Mako's skill button is lit when the fight starts");
+      const box = await btn.boundingBox();
+      check(box && box.width >= 44 && box.height >= 44, `the skill button is at least 44 px (${box && Math.round(box.width)}x${box && Math.round(box.height)})`);
+      await shot(sk.page, 'm6-02-fight-skill-ready');
+      await btn.click();
+      await idle(sk.page);
+      await sk.page.waitForTimeout(400);
+      const cool = sk.page.locator('.unit.ally .skill').first();
+      check((await cool.evaluate((e) => e.classList.contains('cool'))) && /\d/.test(await cool.innerText()), `using Mako's skill leaves the button cooling (${(await cool.innerText()).trim()})`);
+      const rigAt = await waitForHouseCard(sk.page, 'rig');
+      check(rigAt >= 0, 'a Rig card reaches the hand');
+      if (rigAt >= 0) {
+        await sk.page.locator('.hang').nth(rigAt).click();
+        await sk.page.locator('.unit.ally.legal').first().click();
+        await idle(sk.page);
+        await sk.page.waitForTimeout(400);
+        check((await sk.page.locator('.unit.ally .gear.rig').count()) === 1, 'playing a Rig onto a mech shows its chip on the plate');
+        await shot(sk.page, 'm6-03-rig-chip');
+        await sk.page.locator('.unit.ally').first().click();
+        await sk.page.waitForTimeout(250);
+        if (!(await sk.page.locator('.inspect').count())) await sk.page.locator('.unit.ally').first().click();
+        await sk.page.waitForSelector('.inspect');
+        check(/Mako/.test(await sk.page.locator('.inspect').innerText()) && /Hull \d+ \(\d+ \+\d+ Mako\)/.test(await sk.page.locator('.inspect').innerText()), 'inspect of a piloted mech shows the frame plus the pilot bonus');
+        await shot(sk.page, 'm6-04-inspect-piloted');
+      }
+      await sk.ctx.close();
+
+      const ch = await newPage(browser, url, { width: 1280, height: 720 }, 2);
+      await startClimb(ch.page, 'Ione');
+      await launch(ch.page, 'Ione');
+      const hymnAt = await waitForHouseCard(ch.page, 'hymn');
+      check(hymnAt >= 0, 'a Hymn card reaches the Choir hand');
+      if (hymnAt >= 0) {
+        await ch.page.locator('.hang').nth(hymnAt).click();
+        await ch.page.locator('.unit.ally').first().click();
+        await idle(ch.page);
+        await ch.page.waitForTimeout(400);
+        check((await ch.page.locator('.hymnbar:visible').count()) === 1, 'singing a Hymn shows its banner');
+        await shot(ch.page, 'm6-05-choir-hymn');
+      }
+      await ch.ctx.close();
+    }
+
     // mid-fight reload on a second run (the first is already over)
     const mid = await newPage(browser, url, { width: 1280, height: 720 }, 2);
     await startClimb(mid.page);
@@ -453,7 +525,7 @@ async function main() {
     await startClimb(ph.page);
     await launch(ph.page);
     await ph.page.waitForTimeout(2800);
-    await shot(ph.page, '08-mid-fight-phone');
+    await shot(ph.page, "08-mid-fight-phone");
     await ph.ctx.close();
 
     // ---------- every screen at five sizes: no scrollbars, nothing cut off ----------

@@ -56,6 +56,23 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
 - Ejecting: a destroyed wingmate is injured for the next fight and deploys at
   half Hull. Losing the ace ends the run.
 
+Pilots: a mech's printed numbers are its frame. The pilot adds a bonus (Hull,
+Power, Cycle or Heat cap) and one skill. Plates show the total; inspect shows
+the split ("Hull 11 (9 +2 Mako)"). A skill is used from the round button on the
+plate, costs no turn, then cools down for a set number of end-of-turns. A
+jammed unit cannot use it, and a unit keeps its cooldown when moved. The
+Watch-holder boss and its escorts keep their pilot's skill and the enemy uses
+it when ready.
+
+House card types (besides unit cards and generic ordnance):
+- Rig (Rustwrights): bolted onto one mech, at most two per mech. The card
+  leaves the deck for the fight; Rigs go to the discard if the mech falls.
+- Hymn (Choir): played to the whole board for a few turns. One at a time; a new
+  one replaces it, the active one cannot be replayed, Lullaby is used up.
+- Stance (Emberlance): one per mech, replaced by a new one or lost when the
+  mech falls; the card goes to the discard.
+Salvage offers draw from the generic pool plus the run's own house pool.
+
 Keywords: Jam, Overclock, Plating, Retaliate, Lock-on, Corrode, Tether,
 Barrage, Snipe, Sweep.
 
@@ -92,6 +109,19 @@ two fights and a boss, with a stop after each (25 stops in all).
 | | | Pip and Pop | Attacks twice | Split: breaks into two halves at half Hull each |
 | Emberlance | Heat | Kestrel | +1 Heat per attack | Riposte 2: a unit that hits her for less than her Power takes 2 |
 | | | Falk | Barrage, +2 Heat per attack | Purge: his overheat vents onto your whole squad |
+
+Pilot bonuses and skills as built (cooldown in turns): Mako +2 Hull, Jury-Rig
+(repair 2, +1 Scrap, 6); Old Bram +1 Power, Dig In (Plating 2, 5); Ione +1 Heat
+cap and +1 Hull, Crescendo (4); Pip and Pop -1 Cycle, Switch Seats (3); Kestrel
++1 Power, Called Shot (ignores defences, 4); Falk +2 Hull, Vent Forward (4).
+Wingmates have a bonus and a skill too (Patch Up, Hammer Down, Pin Down, Toll,
+Shield Wall, Quench and others).
+
+House cards as built: Rigs Welded Plate, Spare Arm, Scrap Feeder, Ballast, Tow
+Winch, Spite Spikes. Hymns Mending, Marching, Lullaby, Descant of Drones,
+Requiem. Stances Lance Forward, Guard, Overdrive, Cold Iron, Sharpshooter,
+Duelist. Starting decks are unit cards, at most three generic ordnance and four
+or five house cards.
 
 ### Run and Watch rules as built
 
