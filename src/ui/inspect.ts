@@ -1,0 +1,115 @@
+import { unitPower } from '../core/battle';
+import { CardDef, Lanes, Unit, UnitDef } from '../core/types';
+import { h } from './dom';
+import { keywordLines, statusLines, TERMS } from './keywords';
+import { pushLayer } from './layers';
+import { settings } from './settings';
+import { cardFace, unitFace, unitPlate } from './plates';
+
+interface Line {
+  name: string;
+  text: string;
+}
+
+const term = (key: string): string => TERMS.find((t) => t.key === key)!.text;
+
+function defLines(def: UnitDef, extra: { injured?: boolean } = {}): Line[] {
+  const out: Line[] = [
+    { name: `Cycle ${def.cycle}`, text: term('cycle') },
+    { name: `Hull ${def.hull}`, text: term('hull') },
+    { name: `Power ${def.power}`, text: term('power') },
+  ];
+  if (def.heatCap > 0) {
+    out.push({ name: `Heat cap ${def.heatCap}`, text: `${term('heat')}${def.heatPerAttack > 0 ? ` This unit gains ${def.heatPerAttack} Heat each time it attacks.` : ' This unit does not heat up by attacking.'}` });
+  }
+  for (const k of keywordLines(def.keywords)) out.push({ name: k.name === 'Attacks' ? k.chip : k.chip, text: k.text });
+  if (def.mods?.length) out.push({ name: `Mods: ${def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
+  if (def.ace) out.push({ name: 'Ace', text: term('ace') });
+  if (def.boss) out.push({ name: 'Boss', text: term('boss') });
+  if (extra.injured) out.push({ name: 'Injured', text: term('injured') });
+  return out;
+}
+
+function liveLines(u: Unit, lanes: Lanes, injured: boolean): Line[] {
+  const power = unitPower(u, lanes);
+  const out: Line[] = [
+    { name: `Cycle: acts in ${u.timer}`, text: `${term('cycle')} Its full Cycle is ${u.def.cycle}.` },
+    { name: `Hull ${u.hull} of ${u.def.hull}`, text: term('hull') },
+    { name: `Power ${power}`, text: `Base ${u.def.power}${u.heat ? `, +${u.heat} from Heat` : ''}${u.bonusPower ? `, +${u.bonusPower} gained this fight` : ''}${power - u.def.power - u.heat - u.bonusPower > 0 ? `, +${power - u.def.power - u.heat - u.bonusPower} from Harmony` : ''}. ${term('power')}` },
+  ];
+  if (u.def.heatCap > 0) out.push({ name: `Heat ${u.heat} of ${u.def.heatCap}`, text: `${term('heat')}${u.def.heatPerAttack > 0 ? ` It gains ${u.def.heatPerAttack} Heat each time it attacks.` : ''}` });
+  for (const s of statusLines(u)) out.push({ name: s.chip, text: s.text });
+  for (const k of keywordLines(u.def.keywords)) out.push({ name: k.chip, text: k.text });
+  if (u.def.mods?.length) out.push({ name: `Mods: ${u.def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
+  if (u.def.ace) out.push({ name: 'Ace', text: term('ace') });
+  if (u.def.boss) out.push({ name: 'Boss', text: term('boss') });
+  if (injured) out.push({ name: 'Injured', text: term('injured') });
+  return out;
+}
+
+function cardLines(card: CardDef, injured = false): Line[] {
+  if (card.kind === 'unit') return [{ name: 'Mech card', text: `${card.text} Play it into any open slot of a lane. It deploys at full Hull${injured ? ', or half Hull because it is injured' : ''}.` }, ...defLines(card.unit, { injured })];
+  const out: Line[] = [{ name: 'Ordnance', text: `${card.text} Target: ${card.target === 'enemy' ? 'an enemy unit' : card.target === 'ally' ? 'one of your units' : 'any unit'}.` }];
+  const e = card.effect;
+  if (card.free) out.push({ name: 'Free', text: term('free') });
+  if (card.exhaust) out.push({ name: 'Used up', text: term('exhaust') });
+  if (e.lockOn) out.push({ name: 'Lock-on', text: term('lockon') });
+  if (e.jam) out.push({ name: 'Jam', text: term('jam') });
+  if (e.corrode) out.push({ name: 'Corrode', text: term('corrode') });
+  if (e.heat || e.coolant) out.push({ name: 'Heat', text: term('heat') });
+  if (e.gainScrap || e.scrapDamage) out.push({ name: 'Scrap', text: term('scrap') });
+  if (e.damage || e.scrapDamage) out.push({ name: 'Plating', text: 'Plating ignores a hit that deals less than its number. Hits are checked one at a time.' });
+  return out;
+}
+
+/** Opens `face` enlarged where `source` sits, with every line explained below it. Tap away or Escape closes it. */
+function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number): void {
+  const rf = parseFloat(getComputedStyle(document.documentElement).fontSize) || 1;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 10;
+  const faceW = face.classList.contains('unit') ? 172 : 118;
+  const target = Math.min(vw - 2 * margin - 16, wide * Math.max(1, rf));
+  const zoom = Math.max(1, target / (faceW * rf));
+  const wrap = h('div', { class: 'inspect-wrap', onpointerdown: (ev: Event) => { if (ev.target === wrap) release(); } });
+  const holder = h('div', { class: 'inspect-face', style: `zoom:${zoom}` }, face);
+  const list = h('ul', { class: 'inspect-lines' }, lines.map((l) => h('li', {}, h('b', { text: l.name }), ' ', l.text)));
+  const panel = h('div', { class: 'inspect', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Details' }, holder, list, h('button', { class: 'inspect-x', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: () => release() }));
+  wrap.append(panel);
+  const release = pushLayer(wrap, () => release());
+  // Grow out of the source: measure after layout, then place so the face sits over the original.
+  const r = source.getBoundingClientRect();
+  const pw = panel.offsetWidth;
+  const ph = Math.min(panel.offsetHeight, vh - 2 * margin);
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const left = Math.max(margin, Math.min(vw - pw - margin, cx - pw / 2));
+  const top = Math.max(margin, Math.min(vh - ph - margin, cy - ph / 2));
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+  panel.style.maxHeight = `${vh - 2 * margin}px`;
+  if (!settings().reduceMotion) {
+    const dx = cx - (left + pw / 2);
+    const dy = cy - (top + ph / 2);
+    panel.animate([{ transform: `translate(${dx}px,${dy}px) scale(${Math.min(0.5, r.width / pw)})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+  (panel.querySelector('.inspect-x') as HTMLElement).focus({ preventScroll: true });
+}
+
+/** A unit on the board. */
+export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, injured = false): void {
+  open(source, unitPlate(u, lanes, { injured }), liveLines(u, lanes, injured), 330);
+}
+
+/** A card, wherever it is shown. */
+export function inspectCard(source: HTMLElement, card: CardDef, o: { injured?: boolean; ace?: boolean; def?: UnitDef } = {}): void {
+  if (card.kind === 'unit') {
+    const def = o.def ?? card.unit;
+    open(source, unitFace(def, { ace: o.ace, injured: o.injured }), cardLines({ ...card, unit: def }, o.injured), 250);
+  } else open(source, cardFace(card), cardLines(card), 230);
+}
+
+/** A mech that is only a frame (the ace in the deck view, a wave preview). */
+export function inspectDef(source: HTMLElement, def: UnitDef, o: { ace?: boolean; injured?: boolean } = {}): void {
+  open(source, unitFace(def, { ace: o.ace ?? def.ace, injured: o.injured }), defLines(def, { injured: o.injured }), 250);
+}

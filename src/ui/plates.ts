@@ -1,0 +1,199 @@
+import { unitPower } from '../core/battle';
+import { CardDef, Lanes, OrdnanceCard, Unit, UnitDef } from '../core/types';
+import { h, svg } from './dom';
+import { mechArt, pilotArt } from './art';
+import { keywordLines, statusLines } from './keywords';
+
+export const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+const initials = (name: string): string =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+// ---- icons for ordnance (own drawings, one sprite) ----
+
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-cannon" viewBox="0 0 64 64"><g fill="currentColor"><path d="M6 24h30l6-5h8v5h8v16h-8v5h-8l-6-5H6z"/><circle cx="14" cy="50" r="6"/><circle cx="34" cy="50" r="6"/></g><g fill="#f0e8d4"><rect x="12" y="29" width="22" height="6"/><circle cx="14" cy="50" r="2.4"/><circle cx="34" cy="50" r="2.4"/></g></symbol>
+<symbol id="i-flush" viewBox="0 0 64 64"><g fill="currentColor"><path d="M32 4c9 13 17 22 17 33a17 17 0 0 1-34 0C15 26 23 17 32 4z"/></g><g fill="#f0e8d4"><path d="M32 22l3 9h9l-7 5 3 9-8-6-8 6 3-9-7-5h9z"/></g></symbol>
+<symbol id="i-rivet" viewBox="0 0 64 64"><g fill="currentColor"><path d="M10 40a22 22 0 0 1 44 0v6H10z"/><rect x="6" y="46" width="52" height="8" rx="1"/></g><g fill="#f0e8d4"><circle cx="32" cy="33" r="6"/><rect x="29" y="12" width="6" height="12"/></g></symbol>
+<symbol id="i-lock" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="6"><circle cx="32" cy="32" r="19"/></g><g fill="currentColor"><rect x="29" y="2" width="6" height="18"/><rect x="29" y="44" width="6" height="18"/><rect x="2" y="29" width="18" height="6"/><rect x="44" y="29" width="18" height="6"/><circle cx="32" cy="32" r="6"/></g></symbol>
+<symbol id="i-flame" viewBox="0 0 64 64"><g fill="currentColor"><path d="M34 3c2 12 16 18 16 34a18 18 0 0 1-36 0c0-9 5-14 9-19 1 6 4 8 6 8 1-8-1-14 5-23z"/></g><g fill="#f0e8d4"><path d="M32 33c1 6 8 9 8 15a8 8 0 0 1-16 0c0-4 3-6 5-9 1 3 2 4 3 4z"/></g></symbol>
+<symbol id="i-jam" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M6 20c8-8 14 8 22 0s14 8 22 0"/><path d="M6 34c8-8 14 8 22 0s14 8 22 0"/><path d="M6 48c8-8 14 8 22 0s14 8 22 0"/></g></symbol>
+<symbol id="i-bolt" viewBox="0 0 64 64"><g fill="currentColor"><path d="M38 2L12 36h16l-4 26 28-38H36z"/></g></symbol>
+<symbol id="i-acid" viewBox="0 0 64 64"><g fill="currentColor"><path d="M24 4h16v12l12 30a8 8 0 0 1-7 12H19a8 8 0 0 1-7-12l12-30z"/></g><g fill="#f0e8d4"><circle cx="28" cy="42" r="4"/><circle cx="38" cy="36" r="3"/><circle cx="36" cy="48" r="2.5"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 64 64"><g fill="currentColor"><path d="M26 4h12l2 8 6 3 7-4 8 8-4 7 3 6 8 2v12l-8 2-3 6 4 7-8 8-7-4-6 3-2 8H26l-2-8-6-3-7 4-8-8 4-7-3-6-8-2V26l8-2 3-6-4-7 8-8 7 4 6-3z" transform="scale(.9) translate(4 4)"/></g><circle cx="32" cy="32" r="9" fill="#f0e8d4"/></symbol>
+<symbol id="i-mech" viewBox="0 0 64 64"><g fill="currentColor"><rect x="14" y="6" width="36" height="26" rx="8"/><rect x="8" y="34" width="48" height="16" rx="3"/><rect x="14" y="50" width="12" height="10" rx="2"/><rect x="38" y="50" width="12" height="10" rx="2"/></g><rect x="20" y="14" width="24" height="8" rx="2" fill="#f0e8d4"/></symbol>
+<g id="link"><rect x="-6" y="0" width="12" height="17" rx="6" fill="none" stroke="#9a9086" stroke-width="3.2"/></g>
+</defs></svg>`;
+
+let spriteReady = false;
+export function ensureSprite(): void {
+  if (spriteReady) return;
+  spriteReady = true;
+  document.body.prepend(svg(SPRITE));
+}
+
+export function iconFor(card: OrdnanceCard): string {
+  const e = card.effect;
+  if (e.scrapDamage) return 'cannon';
+  if (e.damage && !e.heat) return e.lockOn ? 'lock' : 'cannon';
+  if (e.damage && e.heat) return 'flame';
+  if (e.coolant) return 'flush';
+  if (e.repair) return 'rivet';
+  if (e.lockOn) return 'lock';
+  if (e.heat) return 'flame';
+  if (e.jam) return 'jam';
+  if (e.overclock || e.overclockAllies) return 'bolt';
+  if (e.corrode) return 'acid';
+  if (e.gainScrap) return 'gear';
+  return 'gear';
+}
+
+export const icon = (name: string): SVGSVGElement => svg(`<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${name}"/></svg>`);
+
+// ---- art and stand-ins ----
+
+/** A stencilled silhouette plate for units with no picture yet: house colour stripe and initials. */
+function standIn(def: UnitDef): SVGSVGElement {
+  const c = hex(def.color);
+  const wide = def.boss ? 1 : 0;
+  return svg(`<svg class="standin" viewBox="0 0 100 100" aria-hidden="true">
+    <rect width="100" height="100" fill="#d9d0bb"/>
+    <rect y="76" width="100" height="24" fill="${c}"/>
+    <g fill="#2a211b" opacity=".86">
+      <rect x="${33 - wide * 4}" y="14" width="${34 + wide * 8}" height="26" rx="8"/>
+      <rect x="${18 - wide * 6}" y="42" width="${64 + wide * 12}" height="26" rx="5"/>
+      <rect x="${28 - wide * 3}" y="68" width="14" height="14" rx="2"/><rect x="${58 + wide * 3}" y="68" width="14" height="14" rx="2"/>
+      ${def.ace ? '<rect x="48" y="2" width="4" height="13"/>' : ''}
+      ${def.boss ? '<rect x="30" y="8" width="6" height="8"/><rect x="64" y="8" width="6" height="8"/>' : ''}
+    </g>
+    <rect x="39" y="22" width="22" height="7" rx="2" fill="#d9d0bb"/>
+    <text x="6" y="96" font-family="Saira Stencil One, sans-serif" font-size="19" fill="#f3efe3" letter-spacing="1">${initials(def.name)}</text>
+  </svg>`);
+}
+
+/** The picture box for a unit: its picture if the art map has one, else the stand-in. Pilots get a round portrait. */
+export function artEl(def: UnitDef, withPilot = true): HTMLElement {
+  const src = mechArt(def.id);
+  const box = h('div', { class: 'art' });
+  if (src) box.append(h('img', { src, alt: '', draggable: 'false' }));
+  else box.append(standIn(def));
+  if (withPilot && def.ace) {
+    const p = pilotArt(def.id);
+    box.append(
+      h('span', { class: 'pilot' }, p ? h('img', { src: p, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })),
+    );
+  }
+  return box;
+}
+
+// ---- unit plate on the board ----
+
+export interface PlateOpts {
+  injured?: boolean;
+  /** Shown as "was destroyed last fight" on the plate. */
+}
+
+export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElement {
+  const def = u.def;
+  const power = unitPower(u, lanes);
+  const hpPct = Math.max(0, Math.min(100, (u.hull / def.hull) * 100));
+  const low = u.hull / def.hull <= 0.5;
+  const chips = [...keywordLines(def.keywords).map((k) => k.chip), ...statusLines(u).map((s) => s.chip)];
+  const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
+  const who = def.ace ? `Ace ${def.pilot ?? ''}` : (def.pilot ?? '');
+  const el = h(
+    'article',
+    {
+      class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}`,
+      style: `--house:${hex(def.color)}`,
+      dataset: { uid: u.uid, side: u.side },
+      tabindex: '0',
+      role: 'button',
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${def.hull}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${opts.injured ? ' Injured.' : ''}`,
+    },
+    h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
+    h('i', { class: 'hook' }),
+    h('div', { class: 'top-row' }, artEl(def), h('div', { class: `cyc${u.timer <= 1 ? ' soon' : ''}` }, h('span', { class: 'lbl', text: 'Cycle' }), h('b', { class: 'st st-big', text: String(u.timer) }))),
+    h('div', { class: 'name' }, h('h3', { class: 'st', text: def.name }), who ? h('span', { class: 'who', text: who }) : null),
+    h('div', { class: 'hullrow' }, h('span', { class: 'lbl', text: 'Hull' }), h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', {}, String(u.hull), h('small', { text: `/${def.hull}` }))),
+    h(
+      'div',
+      { class: 'mid' },
+      h('div', { class: 'pow' }, h('span', { class: 'lbl', text: 'Power' }), h('b', { class: `st${power > def.power ? ' up' : ''}`, text: String(power) })),
+      def.heatCap > 0 ? h('div', { class: 'heat' }, h('span', { class: 'lbl' }, 'Heat ', h('b', { text: `${u.heat}/${def.heatCap}` })), h('span', { class: 'lamps' }, lamps)) : null,
+    ),
+    h('div', { class: 'kw' }, chips.map((c) => h('em', { text: c }))),
+    def.boss ? h('span', { class: 'tag boss-tag', text: 'Boss' }) : null,
+    def.ace ? h('span', { class: 'tag ace-tag', text: 'Ace' }) : null,
+    opts.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
+  );
+  return el;
+}
+
+// ---- card faces (hand, piles, rewards, deck) ----
+
+export interface FaceOpts {
+  count?: number;
+  injured?: boolean;
+  ace?: boolean;
+  /** Mods bolted on, for the deck view. */
+  mods?: string[];
+  /** Stats to show instead of the card's own frame (the run's ace after mods). */
+  def?: UnitDef;
+}
+
+export function cardFace(card: CardDef, o: FaceOpts = {}): HTMLElement {
+  const common = (el: HTMLElement): HTMLElement => {
+    if (o.count && o.count > 1) el.append(h('span', { class: 'count', text: `×${o.count}` }));
+    return el;
+  };
+  if (card.kind === 'ordnance') {
+    const flags = [card.free ? 'Free' : '', card.exhaust ? 'Used up' : ''].filter(Boolean).join(' · ');
+    return common(
+      h(
+        'div',
+        { class: 'plate card ord', style: '--house:var(--amber)' },
+        h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
+        h('div', { class: 'ico' }, icon(iconFor(card))),
+        h('h4', { class: 'st', text: card.name }),
+        flags ? h('div', { class: 'type', text: flags }) : null,
+        h('p', { text: card.text }),
+      ),
+    );
+  }
+  return common(unitFace(o.def ?? card.unit, { ...o, text: card.text }));
+}
+
+export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HTMLElement {
+  const hull = o.injured ? Math.ceil(def.hull / 2) : def.hull;
+  const chips = keywordLines(def.keywords).map((k) => h('em', { text: k.chip }));
+  const mods = (o.mods ?? def.mods ?? []).map((m) => h('em', { class: 'mod', text: m }));
+  return h(
+    'div',
+    { class: `plate card mech${o.ace ? ' is-ace' : ''}${o.injured ? ' is-injured' : ''}`, style: `--house:${hex(def.color)}` },
+    h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
+    artEl(def, o.ace === true),
+    h('h4', { class: 'st', text: def.name }),
+    h('div', { class: 'type', text: o.ace ? `Ace ${def.pilot ?? ''}` : def.pilot ? `Pilot ${def.pilot}` : 'Mech' }),
+    h(
+      'div',
+      { class: 'stats' },
+      h('span', {}, h('b', { text: String(hull) }), 'Hull'),
+      h('span', {}, h('b', { text: String(def.power) }), 'Power'),
+      h('span', {}, h('b', { text: String(def.cycle) }), 'Cycle'),
+    ),
+    chips.length || mods.length ? h('div', { class: 'kw' }, chips, mods) : null,
+    o.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
+  );
+}
+
+/** Stable, sorted copy of a pile for display: units first, then ordnance, by name, with counts. */
+export function groupCards(cards: CardDef[]): { card: CardDef; count: number }[] {
+  const map = new Map<string, { card: CardDef; count: number }>();
+  for (const c of cards) {
+    const key = `${c.kind}|${c.id}|${c.kind === 'unit' && c.injured ? 'i' : ''}`;
+    const hit = map.get(key);
+    if (hit) hit.count++;
+    else map.set(key, { card: c, count: 1 });
+  }
+  return [...map.values()].sort((a, b) => (a.card.kind === b.card.kind ? a.card.name.localeCompare(b.card.name) : a.card.kind === 'unit' ? -1 : 1));
+}
