@@ -9,18 +9,18 @@
 .glass{bottom:14.6rem}
 .sky{inset:0;background:none}
 .sky::before{content:"";position:absolute;inset:-3%;background:url("../art/spire.jpg") center 30% / cover no-repeat;filter:blur(14px) saturate(1.1) brightness(.8)}
-.sky::after{content:"";position:absolute;inset:0;background:url("../art/spire.jpg") center bottom / auto 104% no-repeat;filter:saturate(1) brightness(.9) sepia(.1);
-  -webkit-mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
+.sky::after{content:"";position:absolute;inset:0;background:url("../art/spire.jpg") 68% bottom / auto 104% no-repeat;filter:saturate(1) brightness(.9) sepia(.1);
+  -webkit-mask:linear-gradient(90deg,transparent 21%,#000 36%,#000 76%,transparent 90%);mask:linear-gradient(90deg,transparent 21%,#000 36%,#000 76%,transparent 90%)}
 .dash{height:17.6rem}
 
 /* title painted on the glass */
 .titleblock{position:absolute;z-index:4;left:5.4rem;top:3.2rem}
 .kicker{display:inline-flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;font-size:1rem;color:var(--cream);
   padding:.25rem .8rem;background:rgba(20,18,12,.55);border-radius:.2rem;box-shadow:inset 0 0 0 1px rgba(255,236,190,.3)}
-h1.title{margin:.9rem 0 0;font-size:7.4rem;line-height:.86;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#f3e8c6;
+h1.title{margin:.9rem 0 0;font-size:6.2rem;line-height:.86;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#f3e8c6;
   text-shadow:0 .12rem 0 #8a6a2c,0 .3rem 0 rgba(20,14,6,.7),0 0 2.6rem rgba(255,181,61,.4),0 .6rem 1.6rem rgba(0,0,0,.6);}
 h1.title span{display:block}
-h1.title span+span{margin-left:3.2rem;color:var(--amber);text-shadow:0 .12rem 0 #7a4a10,0 .3rem 0 rgba(20,14,6,.7),0 0 2.6rem rgba(255,160,40,.6),0 .6rem 1.6rem rgba(0,0,0,.6)}
+h1.title span+span{margin-left:2.6rem;color:var(--amber);text-shadow:0 .12rem 0 #7a4a10,0 .3rem 0 rgba(20,14,6,.7),0 0 2.6rem rgba(255,160,40,.6),0 .6rem 1.6rem rgba(0,0,0,.6)}
 .tagline{margin-top:1.3rem;font-size:1.3rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 
 /* charm hanging from the canopy frame */
@@ -32,23 +32,23 @@ h1.title span+span{margin-left:3.2rem;color:var(--amber);text-shadow:0 .12rem 0 
 .charm .tg{position:absolute;left:50%;top:9.2rem;width:1.5rem;height:1.2rem;transform:translateX(-50%);background:var(--alert);border-radius:.1rem .1rem .5rem .5rem;box-shadow:0 .2rem .3rem rgba(0,0,0,.5)}
 
 /* dash layout */
-.dz{position:absolute;top:4rem;bottom:1.2rem}
-.dz.left{left:3rem;width:21rem}
+.dz{position:absolute;top:3.8rem;bottom:1rem}
+.dz.left{left:3rem;width:20rem}
 .dz.mid{left:50%;width:34rem;transform:translateX(-50%)}
 .dz.right{right:3rem;width:19.5rem}
 .polaroid.mk{position:absolute;left:0;top:.6rem;width:7.6rem;height:9.4rem;transform:rotate(-4deg)}
 .polaroid.mk::before{content:"";position:absolute;left:50%;top:-.55rem;width:3rem;height:1rem;transform:translateX(-50%) rotate(2deg);background:rgba(236,226,186,.85);clip-path:polygon(0 12%,8% 0,100% 0,94% 100%,0 100%)}
 .polaroid.mk figcaption{font-size:1.05rem}
-.note.t{position:absolute;left:8.9rem;top:1.4rem;width:11.2rem;padding:.8rem .8rem .9rem;font-size:1.1rem;line-height:1.25;transform:rotate(2.5deg)}
+.note.t{position:absolute;left:8.8rem;top:1.4rem;width:10.6rem;padding:.8rem .8rem .9rem;font-size:1.1rem;line-height:1.25;transform:rotate(2.5deg)}
 .note.t::after{content:"";position:absolute;left:50%;top:-.6rem;width:3rem;height:1rem;transform:translateX(-50%) rotate(-2deg);background:rgba(236,226,186,.85);clip-path:polygon(0 12%,8% 0,100% 0,94% 100%,0 100%)}
 .lbl-tape{position:absolute;left:9.4rem;bottom:.2rem;padding:.2rem .7rem;background:var(--rubber);color:var(--cream);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;border-radius:.15rem;box-shadow:0 0 0 1px #5b5d3e;transform:rotate(-1deg)}
 
 /* switch panel */
-.switches{position:absolute;inset:0;display:flex;flex-direction:column;gap:.45rem;padding:.7rem .8rem;border-radius:.7rem;
+.switches{position:absolute;inset:0;display:flex;flex-direction:column;gap:.4rem;padding:.6rem .8rem;border-radius:.7rem;
   background:linear-gradient(180deg,#26251e,#12110d);
   box-shadow:0 .4rem 1rem rgba(0,0,0,.6),inset 0 0 0 .14rem #9a9c6e,inset 0 0 0 .3rem #14130e}
 .switches::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.3;mix-blend-mode:multiply;pointer-events:none}
-.sw{position:relative;display:flex;align-items:center;gap:1rem;width:100%;text-align:left;padding:0 1rem 0 .8rem;border-radius:.4rem;height:2.5rem;flex:none;
+.sw{position:relative;display:flex;align-items:center;gap:1rem;width:100%;text-align:left;padding:0 1rem 0 .8rem;border-radius:.4rem;height:2.25rem;flex:none;
   background:linear-gradient(180deg,#34332a,#1c1b16);box-shadow:inset 0 0 0 1px #4e4f38,0 1px 0 rgba(255,255,255,.06);transition:background .15s}
 .sw:hover{background:linear-gradient(180deg,#3d3c30,#23221b)}
 .sw:hover .knob{transform:translateX(.9rem)}
@@ -59,7 +59,7 @@ h1.title span+span{margin-left:3.2rem;color:var(--amber);text-shadow:0 .12rem 0 
 .sw.on .track{background:linear-gradient(90deg,#7a4a10,var(--amber-lo));box-shadow:inset 0 .1rem .3rem rgba(0,0,0,.6),inset 0 0 0 1px #c9983e,0 0 .8rem rgba(255,181,61,.45)}
 .sw.on .knob{transform:translateX(2.1rem)}
 .sw .txt{display:block;flex:1;min-width:0;font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:1.25rem;color:var(--cream)}
-.sw.primary{height:3.9rem;background:linear-gradient(180deg,#3d392a,#211e15);box-shadow:inset 0 0 0 .12rem var(--amber-lo),0 0 1.2rem rgba(255,181,61,.2)}
+.sw.primary{height:3.7rem;background:linear-gradient(180deg,#3d392a,#211e15);box-shadow:inset 0 0 0 .12rem var(--amber-lo),0 0 1.2rem rgba(255,181,61,.2)}
 .sw.primary .txt{text-transform:none;letter-spacing:.02em;font-size:1.12rem;line-height:1.18;font-weight:600}
 .sw.primary .txt b{color:var(--amber);text-transform:uppercase;letter-spacing:.12em;text-shadow:0 0 .5rem rgba(255,181,61,.6)}
 .sw .pos{flex:none;font-size:.8rem;font-weight:700;letter-spacing:.14em;color:#8d8467}
@@ -90,16 +90,16 @@ h1.title span+span{margin-left:3.2rem;color:var(--amber);text-shadow:0 .12rem 0 
   .sky::after{background-size:auto 100%;background-position:50% 100%}
   .titleblock{left:1.1rem;right:1rem;top:1.1rem}
   .kicker{font-size:.8rem;letter-spacing:.16em;padding:.2rem .5rem}
-  h1.title{font-size:3.6rem;margin-top:.6rem}
+  h1.title{font-size:3.5rem;margin-top:.6rem}
   h1.title span+span{margin-left:1.6rem}
   .tagline{font-size:.95rem;margin-top:.7rem;letter-spacing:.08em}
-  .charm{right:1.6rem;height:6.4rem;width:2rem}
-  .charm .cord{height:3.8rem}.charm .nut{top:3.5rem;width:1.7rem;height:1.7rem}.charm .tg{top:5.1rem;width:1.1rem;height:.9rem}
+  .charm{right:1rem;height:4rem;width:2rem}
+  .charm .cord{height:1.4rem}.charm .nut{top:1.2rem;width:1.7rem;height:1.7rem}.charm .tg{top:2.8rem;width:1.1rem;height:.9rem}
   .dash{position:relative;flex:none;height:auto;border-radius:1.4rem 1.4rem 0 0;padding:1.3rem .6rem .8rem;margin-top:-.3rem;display:flex;flex-direction:column;gap:.7rem}
   .dz{position:relative;top:auto;bottom:auto;left:auto;right:auto;width:auto;transform:none}
   .dz.left{display:none}
-  .dz.right{order:1;height:5.6rem;width:auto}
-  .dz.mid{order:2;left:auto;height:15.6rem;transform:none}
+  .dz.right{order:1;height:5.6rem;width:auto;left:auto;right:auto}
+  .dz.mid{order:2;left:auto;right:auto;width:auto;height:14.6rem;transform:none}
   .plate-brass.watch{padding:.5rem .8rem;gap:.15rem}
   .plate-brass .sm{font-size:.8rem;letter-spacing:.2em}
   .plate-brass .big{font-size:2.2rem}
