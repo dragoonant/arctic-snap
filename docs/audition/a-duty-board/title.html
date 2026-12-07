@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Long Watch - Title (Holdfast duty board)</title>
+<link rel="stylesheet" href="wall.css">
+<style>
+html{font-size:min(calc(100vw/1280),calc(100vh/720))}
+body{font-size:15rem}
+.app{position:absolute;inset:0;display:grid;grid-template-columns:420rem 660rem;column-gap:40rem;justify-content:center;align-content:center;padding:0 20rem}
+/* spire mural */
+.mural{height:664rem;align-self:center}
+.mural.plate{--c:18px;padding:14rem;--p-bg:linear-gradient(180deg,#5b5148,#3f3730)}
+.mural .frame{position:absolute;left:14rem;right:14rem;top:14rem;bottom:56rem;overflow:hidden;box-shadow:0 0 0 3rem #1b1511,inset 0 0 30rem rgba(0,0,0,.6);z-index:1}
+.mural svg{width:100%;height:100%;display:block}
+.mural .cap{position:absolute;left:14rem;right:14rem;bottom:10rem;height:36rem;display:flex;align-items:center;justify-content:space-between;color:var(--hull);z-index:1}
+.mural .cap b{font-size:15rem;letter-spacing:.14em}
+.mural .cap span{font-size:13rem;font-weight:700;color:var(--amber);letter-spacing:.04em}
+.mural .pl{position:absolute;z-index:2;width:14rem;height:14rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8cfc2,#6b625a);box-shadow:0 1px 2px rgba(0,0,0,.7)}
+/* right column */
+.col{display:flex;flex-direction:column;justify-content:center;gap:16rem;height:664rem;min-width:0}
+.kicker{font-size:13rem;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:var(--hull-d)}
+h1.title{font-size:68rem;line-height:.95;white-space:nowrap;color:var(--hull);letter-spacing:.045em;text-shadow:0 3rem 0 rgba(0,0,0,.6);margin-top:8rem}
+.stripes{display:flex;height:10rem;margin-top:12rem;gap:0;box-shadow:0 2rem 0 rgba(0,0,0,.5)}
+.stripes i{flex:1;background:var(--chips),var(--grain),var(--c);background-size:300px,240px,auto}
+.tag{margin-top:10rem;font-size:15rem;color:var(--hull-d)}
+/* roster */
+.roster{--p-bg:linear-gradient(180deg,#eee6d2,#dccfb0);--c:16px;color:var(--shadow);padding:0}
+.roster>.paint{background-blend-mode:normal}
+.r-head{position:relative;display:flex;justify-content:space-between;align-items:center;padding:12rem 20rem 10rem;border-bottom:3rem solid var(--shadow)}
+.r-head b{font-size:17rem;letter-spacing:.2em}
+.r-head span{font-size:12rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rust-d)}
+.r-row{display:grid;grid-template-columns:74rem 1fr auto;gap:16rem;align-items:center;padding:12rem 20rem;border-bottom:2rem dashed rgba(27,21,17,.45)}
+.r-row:last-child{border-bottom:0}
+.r-row .lbl{font-size:12rem;color:var(--rust-d);display:block;margin-bottom:5rem}
+.r-row h2{font-size:42rem;line-height:.95;letter-spacing:.05em}
+.r-row p{font-size:14rem;line-height:1.3;margin-top:5rem;color:#3a2e24}
+.holder .art{position:relative;width:74rem;height:74rem;background:#d9d0bb;box-shadow:0 0 0 3rem var(--shadow),inset 0 2px 6px rgba(0,0,0,.35);overflow:hidden}
+.holder .art img{width:100%;height:100%;object-fit:cover;transform:scale(1.2);mix-blend-mode:multiply;display:block}
+.holder{background:linear-gradient(90deg,rgba(242,169,41,.2),transparent 70%)}
+.lampbox{display:flex;align-items:center;gap:8rem;font-size:12rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.lampbox .lamp{width:14rem;height:14rem}
+.relief h2{font-size:26rem}
+.relieved .lines{display:flex;flex-direction:column;gap:9rem}
+.relieved .lines i{display:block;height:15rem;border-bottom:2rem dotted rgba(27,21,17,.55);font-style:normal;font-size:14rem;color:#6a5a48;line-height:14rem}
+.relieved .lines i:first-child{color:#3a2e24;font-weight:600}
+.slotnum{font-family:var(--stencil);font-weight:900;font-size:13rem;letter-spacing:.1em;color:var(--rust-d);text-align:center;line-height:1.1}
+.slotnum b{display:block;font-size:30rem;color:var(--shadow);line-height:1}
+.stamp{font-family:var(--stencil);font-weight:900;font-size:12rem;letter-spacing:.16em;text-transform:uppercase;color:var(--red);border:2.5rem solid var(--red);padding:4rem 8rem;transform:rotate(-4deg);opacity:.9}
+/* menu */
+.menu{display:flex;flex-direction:column;gap:14rem}
+.cont .btn{width:100%;height:96rem;justify-content:flex-start;gap:16rem;padding:0 22rem;text-align:left;--b:var(--amber)}
+.cont .btn *{position:relative;z-index:1}
+.cont .thumb{position:relative;width:64rem;height:64rem;flex:none;background:#e5dcc4;box-shadow:0 0 0 2.5rem var(--shadow);overflow:visible}
+.cont .thumb>img{width:100%;height:100%;object-fit:cover;transform:scale(1.2);mix-blend-mode:multiply;display:block}
+.cont .thumb .pilot{position:absolute;right:-12rem;bottom:-10rem;width:34rem;height:34rem;border-radius:50%;overflow:hidden;background:#efe7d2;box-shadow:0 0 0 2.5rem var(--hull),0 0 0 3.5rem #1b1511}
+.cont .thumb .pilot img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;transform:scale(1.25);mix-blend-mode:multiply}
+.cont .txt{margin-left:12rem}
+.cont .txt b{display:block;font-size:34rem;line-height:1;letter-spacing:.1em}
+.cont .txt span{display:block;margin-top:7rem;font-family:var(--read);font-size:14.5rem;font-weight:700;letter-spacing:0;text-transform:none;line-height:1.25;color:#2a1a08}
+.cont .go{margin-left:auto;font-size:34rem;line-height:1}
+.row3{display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:14rem}
+.row3 .btn{height:56rem;font-size:19rem;--b:#e8dfca}
+.row3 .btn::before{opacity:.6}
+.credit{display:flex;align-items:center;justify-content:space-between;margin-top:2rem}
+.credit .pl{--p-bg:linear-gradient(180deg,#5b5148,#3f3730);--c:8px;padding:8rem 16rem;font-size:14rem;letter-spacing:.14em;color:var(--hull)}
+.credit span{font-size:13rem;color:var(--hull-d)}
+.m{display:none}
+@media (max-width:700px){
+  html{font-size:1px}
+  body{font-size:15px}
+  .app{display:flex;flex-direction:column;justify-content:flex-start;padding:12px 12px 10px;gap:10px;align-content:stretch}
+  .col{display:contents}
+  .head{order:1}.mural{order:2}.roster{order:3}.menu{order:4}.credit{order:5}
+  h1.title{font-size:34px;margin-top:4px}
+  .stripes{height:7px;margin-top:8px}
+  .tag,.kicker{display:none}
+  .mural{width:100%;height:auto;flex:none}
+  .mural.plate{padding:8px;--c:12px}
+  .mural .frame{position:relative;inset:auto;height:auto;aspect-ratio:1344/768;left:0;right:0;top:0;bottom:0}
+  .mural .cap{position:relative;left:0;right:0;bottom:0;height:26px;margin-top:6px}
+  .mural .cap b{font-size:12px}.mural .cap span{font-size:12px}
+  .mural svg .lbl{display:none}
+  .roster{flex:none}
+  .r-head{padding:8px 12px 6px}.r-head b{font-size:14px}.r-head span{display:none}
+  .r-row{grid-template-columns:52px 1fr auto;gap:10px;padding:8px 12px}
+  .r-row h2{font-size:30px}.relief h2{font-size:20px}
+  .r-row p{font-size:12px;margin-top:3px}
+  .holder .art{width:52px;height:52px}
+  .lampbox{display:none}
+  .relieved{display:none}
+  .stamp{font-size:12px;padding:3px 6px}
+  .slotnum b{font-size:24px}.slotnum{font-size:12px}
+  .cont .btn{height:92px;padding:0 14px;gap:12px}
+  .cont .thumb{width:50px;height:50px}.cont .thumb .pilot{width:26px;height:26px;right:-9px;bottom:-8px}
+  .cont .txt b{font-size:24px}.cont .txt span{font-size:12.5px;margin-top:4px}
+  .cont .go{display:none}
+  .row3{gap:8px}.row3 .btn{height:48px;font-size:13px;letter-spacing:.04em}
+  .credit .pl{font-size:12px;padding:6px 12px}.credit span{font-size:12px}
+  .menu{gap:10px}
+}
+</style></head>
+<body>
+<div class="app">
+  <aside class="mural plate">
+    <div class="paint"></div>
+    <i class="pl" style="left:6rem;top:6rem"></i><i class="pl" style="right:6rem;top:6rem"></i>
+    <div class="frame">
+      <svg viewBox="0 0 1344 768" preserveAspectRatio="xMidYMid slice" aria-label="The Spire with a chalk climb line, you are at stop 3 of 6">
+        <defs>
+          <filter id="ch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="9"/></filter>
+          <filter id="tone"><feColorMatrix type="saturate" values=".75"/></filter>
+        </defs>
+        <image href="../art/spire.jpg" x="0" y="0" width="1344" height="768" filter="url(#tone)"/>
+        <rect width="1344" height="768" fill="#1b1511" opacity=".18"/>
+        <g filter="url(#ch)" fill="none" stroke-linecap="round">
+          <path d="M650 706 C628 620 682 560 648 470 C626 405 676 350 652 290 C640 250 664 190 657 108" stroke="#f3efe3" stroke-width="12" opacity=".95"/>
+          <path d="M648 470 C626 405 676 350 652 290 C640 250 664 190 657 108" stroke="#1b1511" stroke-width="2" opacity="0"/>
+          <path d="M652 290 C640 250 664 190 657 108" stroke="#f3efe3" stroke-width="11" stroke-dasharray="3 24" opacity=".9"/>
+          <g stroke="#f3efe3" stroke-width="10">
+            <circle cx="650" cy="706" r="18" fill="#f3efe3"/><circle cx="644" cy="570" r="18" fill="#f3efe3"/>
+            <circle cx="648" cy="470" r="30" fill="#f2a929" stroke="#f2a929"/>
+            <circle cx="652" cy="290" r="18" fill="#2b221b" opacity=".9"/><circle cx="661" cy="196" r="18" fill="#2b221b" opacity=".9"/><circle cx="657" cy="108" r="22" fill="#2b221b" stroke="#f3efe3"/>
+          </g>
+          <path d="M770 470 h-34 m16 -16 l-16 16 l16 16" stroke="#f2a929" stroke-width="10" stroke-linejoin="round"/>
+        </g>
+        <g class="lbl" font-family="Inter Display,Inter,Arial,sans-serif" font-weight="900" fill="#f3efe3" letter-spacing="3">
+          <text x="695" y="94" font-size="28">THE CRADLE</text>
+          <text x="695" y="128" font-size="22" fill="#f2a929">Watch Zero</text>
+          <text x="800" y="466" font-size="36" fill="#f2a929">YOU</text>
+          <text x="800" y="500" font-size="26" fill="#f3efe3">stop 3</text>
+          <text x="700" y="718" font-size="26">STOP 1</text>
+        </g>
+        <g font-family="Inter Display,Inter,Arial,sans-serif" font-weight="900" font-size="22" text-anchor="middle" fill="#1b1511">
+          <text x="650" y="714">1</text><text x="644" y="578">2</text><text x="648" y="480" font-size="30">3</text>
+          <text x="652" y="298" fill="#f3efe3">4</text><text x="661" y="204" fill="#f3efe3">5</text><text x="657" y="116" fill="#f3efe3">6</text>
+        </g>
+      </svg>
+    </div>
+    <div class="cap"><b class="st">The Spire</b><span>Chalk marks the climb so far</span></div>
+  </aside>
+
+  <section class="col">
+    <header class="head">
+      <div class="kicker">Holdfast duty roster</div>
+      <h1 class="title st st-big">The Long Watch</h1>
+      <div class="stripes"><i style="--c:#e2b21f"></i><i style="--c:#2fa79a"></i><i style="--c:#c8402c"></i><i style="--c:#9c4b2b"></i><i style="--c:#15110e"></i></div>
+      <p class="tag">Climb the ruined Spire. Whoever reaches the Cradle holds the Watch, until someone relieves them.</p>
+    </header>
+
+    <div class="roster plate"><div class="paint"></div>
+      <div class="r-head"><b class="st">Duty roster</b><span>Painted fresh each relief</span></div>
+      <div class="r-row holder">
+        <div class="art"><img src="../art/collector.jpg" alt="Watch Zero"></div>
+        <div><span class="lbl st">On the Watch now</span><h2 class="st st-big">Watch Zero</h2><p>Holds the Cradle. The last stop of this climb.</p></div>
+        <div class="lampbox"><i class="lamp on"></i>On watch</div>
+      </div>
+      <div class="r-row relief">
+        <div class="slotnum">Relief<b class="st">1</b></div>
+        <div><span class="lbl st">This climb</span><h2 class="st">Relief no. 1</h2></div>
+        <div class="stamp">Your turn</div>
+      </div>
+      <div class="r-row relieved">
+        <div class="slotnum">Relieved</div>
+        <div class="lines"><i>No one yet. The first climb is under way.</i></div>
+        <span></span>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <div class="cont btn-wrap"><a class="btn" href="#" aria-label="Continue: Mako in Potluck, The Wastes, stop 3 of 6, saved today 21:40">
+        <span class="thumb"><img src="../art/potluck.jpg" alt=""><span class="pilot"><img src="../art/mako.jpg" alt=""></span></span>
+        <span class="txt"><b>Continue:</b><span>Mako in Potluck, The Wastes, stop 3 of 6, saved today 21:40</span></span>
+        <span class="go">&#9654;</span></a></div>
+      <div class="row3">
+        <div class="btn-wrap"><a class="btn" href="#">New climb</a></div>
+        <div class="btn-wrap"><a class="btn" href="#">How to play</a></div>
+        <div class="btn-wrap"><a class="btn" href="#">Settings</a></div>
+      </div>
+    </nav>
+    <div class="credit"><span>Relief no. 1</span><div class="pl plate"><div class="paint"></div><span class="st" style="color:var(--hull);font-size:14rem">a game by evilgouki</span></div></div>
+  </section>
+</div>
+</body></html>

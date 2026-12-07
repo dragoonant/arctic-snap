@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Long Watch - The Toll Road (Holdfast duty board)</title>
+<link rel="stylesheet" href="wall.css">
+<style>
+html{font-size:min(calc(100vw/1280),calc(100vh/720))}
+body{font-size:14rem}
+.app{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:8rem 0 10rem}
+/* ---------- top bar ---------- */
+.top{width:1196rem;height:52rem;display:flex;align-items:center;justify-content:space-between;flex:none}
+.where h1{font-size:27rem;line-height:1;color:var(--hull);letter-spacing:.07em;text-shadow:0 2rem 0 rgba(0,0,0,.65)}
+.where p{margin-top:4rem;font-size:14rem;color:var(--hull-d);letter-spacing:.02em}
+.where p b{color:var(--chalk);font-weight:700}
+.climb{display:flex;align-items:center;gap:12rem}
+.climb svg{width:330rem;height:46rem;overflow:visible}
+.climb .cap{font-size:12rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--chalk);line-height:1.25}
+.climb .cap b{display:block;font-family:var(--stencil);font-size:15rem;color:var(--amber);letter-spacing:.08em}
+.reinf{width:236rem;height:46rem;display:flex;align-items:center;gap:10rem;padding:0 12rem;transform:rotate(.6deg)}
+.reinf .n{font-size:34rem;line-height:1;color:var(--amber);text-shadow:0 0 10rem rgba(242,169,41,.4)}
+.reinf span{font-size:13rem;line-height:1.2;position:relative;z-index:1}
+.reinf span b{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12rem;color:var(--hull-d);display:block}
+/* ---------- board ---------- */
+.board{flex:1;min-height:0;display:grid;grid-template-columns:528rem 140rem 528rem;grid-template-rows:214rem 214rem;justify-content:center;align-content:center;position:relative;margin-top:4rem}
+.board::before{content:"";position:absolute;left:50%;top:-2rem;bottom:-2rem;width:900rem;margin-left:-450rem;
+  background:url(../art/spire.jpg) center 30%/cover;opacity:.26;filter:sepia(.45) saturate(.7) contrast(1.05);
+  -webkit-mask-image:radial-gradient(60% 55% at 50% 50%,#000 20%,transparent 100%);mask-image:radial-gradient(60% 55% at 50% 50%,#000 20%,transparent 100%);pointer-events:none}
+.side{position:relative;padding-top:18rem;display:flex;gap:6rem}
+.side>.rail{position:absolute;top:8rem;left:-6rem;right:-6rem}
+.lane1p{grid-column:1;grid-row:1}.lane2p{grid-column:1;grid-row:2}
+.lane1e{grid-column:3;grid-row:1}.lane2e{grid-column:3;grid-row:2}
+.gut{grid-column:2;grid-row:1/3;position:relative}
+.gut::before{content:"";position:absolute;left:50%;top:18rem;bottom:8rem;border-left:3rem dashed rgba(243,239,227,.16)}
+.lane-tag{position:absolute;left:0;right:0;text-align:center;font-size:14rem;color:var(--chalk);opacity:.8;letter-spacing:.16em;background:none}
+/* ---------- unit plate ---------- */
+.plate.unit{width:172rem;height:196rem;flex:none;padding:10rem 8rem 8rem;display:flex;flex-direction:column;gap:4rem;
+  --p-bg:linear-gradient(180deg,#eee6d2,#dcd1b6);--ink:var(--shadow);--mute:#5b4a39;--track:#2a211b;--fill:#f1ead8}
+.plate.foe{--p-bg:linear-gradient(180deg,#a85530,#8c4125);--ink:#fbf4e2;--mute:#f2d5b4;--track:#2b1710;--fill:#f1ead8}
+.plate.unit .hook{position:absolute}
+.stripe{position:absolute;left:0;right:0;top:0;height:7rem;background:var(--chips),var(--grain),var(--house);background-size:300px,240px,auto;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.unit{color:var(--ink)}
+.lbl{font-size:12rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);line-height:1}
+.top-row{display:flex;gap:7rem;height:78rem}
+.art{position:relative;width:78rem;height:78rem;flex:none;background:#d9d0bb;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 2px 6px rgba(0,0,0,.35);
+  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+.art>img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.18);mix-blend-mode:multiply;display:block}
+.pilot{position:absolute;left:3rem;bottom:3rem;width:34rem;height:34rem;border-radius:50%;overflow:hidden;background:#efe7d2;box-shadow:0 0 0 2.5rem var(--hull),0 0 0 3.5rem #1b1511,0 2rem 4rem rgba(0,0,0,.6)}
+.pilot img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;transform:scale(1.25);mix-blend-mode:multiply}
+.cyc{flex:1;position:relative;background:var(--grain),linear-gradient(180deg,#f4eedd,#e6dcc2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6rem 0 0;
+  box-shadow:inset 0 0 0 1.5px #1b1511,inset 0 3px 6px rgba(0,0,0,.3);border-radius:2px}
+.cyc .lbl{color:var(--rust-d);letter-spacing:.14em;font-weight:900}
+.cyc b{font-size:58rem;line-height:.95;color:var(--shadow);display:block;margin-bottom:2rem}
+.cyc.soon b{color:var(--red)}
+.cyc.soon::after{content:"";position:absolute;left:6rem;right:6rem;bottom:3rem;height:3rem;background:var(--red);opacity:.0}
+.name{display:flex;align-items:baseline;justify-content:space-between;gap:4rem;height:20rem}
+.name h3{font-size:16rem;line-height:1.2;white-space:nowrap;letter-spacing:.05em}
+.name .who{font-size:12rem;font-weight:700;color:var(--mute);white-space:nowrap}
+.hullrow{display:flex;align-items:center;gap:6rem;height:19rem}
+.hullrow .bar{flex:1;height:12rem;background:var(--track);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.25);position:relative;overflow:hidden;border-radius:1px}
+.hullrow .bar i{position:absolute;left:0;top:0;bottom:0;width:var(--hp);background:linear-gradient(180deg,#fff,var(--fill));}
+.hullrow .bar i.low{background:linear-gradient(180deg,#ff8a70,var(--red))}
+.hullrow .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(0,0,0,.55) 9px 10px)}
+.hullrow b{font-family:var(--stencil);font-weight:900;font-size:17rem;line-height:1;white-space:nowrap}
+.hullrow b small{font-size:12rem;font-weight:800;opacity:.85}
+.mid{display:flex;justify-content:space-between;align-items:flex-end;height:34rem;margin-top:1rem}
+.pow{display:flex;flex-direction:column;gap:3rem}
+.pow b{font-size:23rem;line-height:.9}
+.heat{display:flex;flex-direction:column;gap:5rem;align-items:flex-end}
+.heat .lbl b{font-family:var(--stencil);font-weight:900;font-size:13rem;color:var(--ink);letter-spacing:.04em}
+.lamps{display:flex;gap:3.5rem}.lamps .lamp{width:12rem;height:12rem}
+.kw{display:flex;gap:4rem;height:17rem}
+.kw em{font-style:normal;font-size:12rem;font-weight:800;letter-spacing:.03em;line-height:15rem;padding:0 6rem;background:var(--shadow);color:var(--hull);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.ring{position:absolute;inset:-6rem;border:3rem dashed var(--amber);border-radius:10rem;z-index:2!important;box-shadow:0 0 18rem rgba(242,169,41,.55),inset 0 0 14rem rgba(242,169,41,.25);pointer-events:none}
+.boss{position:absolute;right:7rem;top:11rem;z-index:2;font-size:12rem;padding:2rem 6rem;background:var(--red);color:#fff;letter-spacing:.14em;display:none}
+/* empty slot */
+.slot{position:relative;width:172rem;height:196rem;flex:none;border:2.5rem dashed rgba(243,239,227,.26);border-radius:12rem;background:rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;color:rgba(243,239,227,.62);font-size:12rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;box-shadow:inset 0 0 24rem rgba(0,0,0,.35)}
+.slot .hook{opacity:.8}
+/* ---------- lifted card, forecast ---------- */
+.forecast{position:absolute;left:0;width:140rem;top:42rem;padding:10rem 10rem 11rem;transform:rotate(-1.8deg);z-index:6}
+.forecast b{display:block;font-family:var(--stencil);font-weight:900;font-size:19rem;line-height:1;color:var(--amber);letter-spacing:.04em;text-transform:uppercase}
+.forecast span{display:block;margin-top:5rem;font-size:14rem;line-height:1.25;position:relative;z-index:1}
+.forecast span em{font-style:normal;font-weight:800;color:#ff907b}
+.forecast b,.forecast span{position:relative;z-index:1}
+.chalk-arrow{position:absolute;left:0;top:0;width:140rem;height:428rem;z-index:5;pointer-events:none;overflow:visible}
+.lifted{position:absolute;left:12rem;top:274rem;z-index:7;transform:rotate(-5deg);filter:drop-shadow(0 14rem 10rem rgba(0,0,0,.6));}
+.lifted .card{box-shadow:0 0 0 3rem var(--amber),0 0 22rem 4rem rgba(242,169,41,.5)}
+/* ---------- lower zone ---------- */
+.zone{width:1200rem;height:232rem;flex:none;display:grid;grid-template-columns:150rem 100rem 614rem 100rem 172rem;column-gap:12rem;justify-content:center;position:relative;margin-top:2rem}
+.zone>.rail{position:absolute;left:262rem;top:6rem;width:638rem;margin-left:0}
+.hoist{position:relative;display:flex;flex-direction:column;align-items:center;background:none;border:0;color:var(--chalk);cursor:pointer;font-family:var(--read);padding:0}
+.hoist svg{width:150rem;height:162rem;display:block;overflow:visible;filter:drop-shadow(0 4rem 3rem rgba(0,0,0,.5))}
+.hoist .row{display:flex;align-items:baseline;gap:8rem;margin-top:3rem}
+.hoist .row span{font-size:12rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--hull-d)}
+.hoist .row b{font-size:30rem;color:var(--amber);line-height:1;text-shadow:0 0 12rem rgba(242,169,41,.45)}
+.hoist .row b small{font-size:18rem;color:var(--hull);font-weight:900}
+.pile{position:relative;align-self:start;margin-top:24rem;width:100rem;height:150rem;border:0;background:none;cursor:pointer;color:var(--shadow);font-family:var(--read)}
+.pile .s{position:absolute;left:0;top:0;width:92rem;height:128rem}
+.pile .s:nth-child(1){transform:translate(8rem,10rem) rotate(2deg)}
+.pile .s:nth-child(2){transform:translate(4rem,5rem) rotate(-1deg)}
+.pile .s .paint{--c:9px}
+.pile .s{--p-bg:linear-gradient(180deg,#d4c8aa,#b9ad8f)}
+.pile .top-card{position:absolute;left:0;top:0;width:92rem;height:128rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3rem;--p-bg:linear-gradient(180deg,#eee6d2,#dcd1b6)}
+.pile .top-card .stripe{--house:var(--amber)}
+.pile .top-card b{font-size:56rem;line-height:.9;color:var(--shadow)}
+.pile .top-card span{font-size:12rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rust-d)}
+.pile::after{content:"";position:absolute;left:3rem;right:11rem;bottom:8rem;height:9rem;background:var(--amber);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%);box-shadow:0 0 12rem rgba(242,169,41,.5);display:none}
+.pile .tap{position:absolute;left:0;width:92rem;top:134rem;text-align:center;font-size:12rem;font-weight:700;color:var(--amber);letter-spacing:.04em}
+.pile:hover .top-card{transform:translateY(-3rem)}
+.hand{position:relative;padding-top:22rem;display:flex;gap:6rem}
+.hang{position:relative;width:118rem;height:178rem;flex:none;transform-origin:50% 0}
+.hang .hook{top:-15rem}
+.hang:nth-child(2){transform:rotate(-1deg)}.hang:nth-child(4){transform:rotate(.8deg)}.hang:nth-child(5){transform:rotate(-.6deg)}
+.ghost{width:118rem;height:178rem;flex:none;border:2.5rem dashed rgba(243,239,227,.24);border-radius:12rem;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(243,239,227,.6);font-size:12rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;line-height:1.5}
+.ghost .hook{opacity:.7}
+/* order card */
+.card{position:relative;width:118rem;height:178rem;padding:11rem 9rem 9rem;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--shadow);--p-bg:linear-gradient(180deg,#f0e8d4,#ddd2b7);--c:11px}
+.card .stripe{--house:var(--amber);height:8rem}
+.card .ico{width:56rem;height:56rem;margin:3rem 0 6rem;color:var(--shadow);position:relative}
+.card .ico svg{width:100%;height:100%;display:block}
+.card .ico::before{content:"";position:absolute;inset:-3rem;border-radius:50%;background:radial-gradient(circle,rgba(242,169,41,.45),transparent 65%);z-index:-1}
+.card h4{font-size:15rem;line-height:1.1;letter-spacing:.04em}
+.card .type{margin-top:4rem;font-size:12rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rust-d)}
+.card p{margin-top:auto;font-size:13.5rem;line-height:1.25;font-weight:600;border-top:2px solid rgba(27,21,17,.55);padding-top:6rem;width:100%}
+.card.mech .art{width:100%;height:62rem;margin:2rem 0 5rem}
+.card.mech .art>img{transform:scale(1.4);object-position:50% 35%}
+.card.mech .type{margin-top:3rem}
+.card.mech .stripe{--house:#e2b21f}
+.card.mech .st-pw{position:absolute;right:7rem;top:20rem}
+.right{display:flex;flex-direction:column;gap:12rem;padding-top:14rem}
+.hold{height:76rem}
+.hold .btn{width:100%;height:100%;flex-direction:column;gap:2rem;--b:var(--green);color:#10230f}
+.hold .btn b{font-family:var(--stencil);font-weight:900;font-size:34rem;line-height:1;letter-spacing:.12em}
+.hold .btn span{font-family:var(--read);font-weight:800;font-size:12rem;letter-spacing:.14em;text-transform:uppercase;position:relative;z-index:1}
+.hold .btn b{position:relative;z-index:1}
+.drawer{position:relative;height:92rem;cursor:pointer;--p-bg:linear-gradient(180deg,#5b5148,#3f3730);--c:9px;padding:21rem 10rem 8rem;color:var(--chalk)}
+.drawer .pull{position:absolute;left:50%;top:7rem;width:64rem;height:10rem;margin-left:-32rem;border-radius:6rem;background:linear-gradient(180deg,#c9bfb2,#6b625a);box-shadow:0 2rem 3rem rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6);z-index:2}
+.drawer h5{font-size:13rem;letter-spacing:.14em;display:flex;justify-content:space-between;align-items:center;color:var(--hull)}
+.drawer h5 i{font-style:normal;color:var(--amber);font-size:14rem}
+.drawer .ln{margin-top:5rem;font-size:12.5rem;line-height:1.25;color:var(--chalk);background:rgba(0,0,0,.35);padding:3rem 6rem;border-left:3rem solid var(--rust);border-radius:1px}
+.drawer .ln time{display:block;font-size:12rem;font-weight:800;letter-spacing:.06em;color:var(--amber);text-transform:uppercase}
+/* ---------- phone ---------- */
+.m{display:none}
+@media (max-width:700px){
+  html{font-size:1px}
+  .app{padding:6px 0 8px;justify-content:flex-start}
+  .top{width:100%;height:auto;padding:0 10px;gap:8px;align-items:flex-start}
+  .where h1{font-size:19px}.where p{font-size:13px;margin-top:4px;line-height:1.25}
+  .where p .m{display:block;color:var(--amber);font-weight:800}
+  .climb{display:none}
+  .reinf{width:auto;height:44px;padding:0 10px;gap:8px;transform:rotate(.6deg)}
+  .reinf .n{font-size:28px}.reinf span{font-size:12px}.reinf span b{font-size:12px}
+  .board{display:grid;grid-template-columns:186px 186px;grid-template-rows:auto auto;justify-content:center;column-gap:8px;align-content:start;flex:none;margin-top:2px}
+  .board::before{left:0;margin:0;width:100%}
+  .gut{display:none}
+  .lane1p{grid-column:1;grid-row:1}.lane2p{grid-column:1;grid-row:2}
+  .lane1e{grid-column:2;grid-row:1}.lane2e{grid-column:2;grid-row:2}
+  .side{gap:2px;padding-top:15px}
+  .side>.rail{top:6px;left:-2px;right:-2px;height:7px}
+  .side .p3,.side .e3{display:none}
+  .plate.unit,.slot{width:92px;height:218px}
+  .plate.unit{padding:9px 5px 5px;gap:3px;--c:9px}
+  .plate.unit .hook,.hook{top:-12px;transform:scale(.8)}
+  .top-row{display:block;height:auto}
+  .art{width:100%;height:38px}
+  .art>img{transform:scale(1.5)}
+  .pilot{width:24px;height:24px;left:2px;bottom:2px;box-shadow:0 0 0 1.5px var(--hull),0 0 0 2.5px #1b1511}
+  .cyc{height:48px;margin-top:3px;padding:4px 0 0}
+  .cyc b{font-size:32px;margin:0;line-height:1}
+  .name{display:block;height:auto;min-height:30px}
+  .name h3{white-space:normal;font-size:12px;line-height:1.15}
+  .name .who{display:block;font-size:12px}
+  .hullrow{height:16px;gap:3px}
+  .hullrow .lbl{display:none}
+  .hullrow b{font-size:14px}.hullrow b small{font-size:12px}
+  .hullrow .bar{height:8px}
+  .mid{height:32px;margin:0}
+  .pow b{font-size:18px}
+  .heat .lbl b{font-size:12px}
+  .lamps{gap:2px}.lamps .lamp{width:8px;height:8px}
+  .kw{height:auto;flex-wrap:wrap;gap:2px}.kw em{font-size:12px;padding:0 3px;line-height:14px}
+  .slot{font-size:12px;letter-spacing:.06em;text-align:center;padding:4px}
+  .ring{inset:-3px;border-width:2.5px}
+  .m{display:block}
+  .board .d,.gut .d,.ghost,.zone>.rail{display:none!important}
+  .forecast-m{padding:8px 6px;transform:rotate(-1.2deg);flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;letter-spacing:0;text-transform:none;font-weight:400;color:var(--chalk);display:flex}
+  .forecast-m b{font-family:var(--stencil);font-weight:900;font-size:18px;line-height:1.05;color:var(--amber);letter-spacing:.03em;text-transform:uppercase;position:relative;z-index:1}
+  .forecast-m span{font-size:12.5px;line-height:1.25;margin-top:5px;position:relative;z-index:1;display:block}
+  .forecast-m span em{font-style:normal;font-weight:800;color:#ff907b}
+  .zone{width:100%;height:auto;flex:1;min-height:0;display:grid;grid-template-columns:58px 58px 90px 1fr;grid-template-rows:112px auto 40px;column-gap:6px;row-gap:4px;padding:4px 10px 0;margin:0;justify-content:stretch;align-content:start}
+  .pile{margin:0;width:58px;height:80px;grid-row:1}
+  .pile .s,.pile .top-card{width:54px;height:64px}
+  .pile .top-card{gap:1px}.pile .top-card b{font-size:28px}.pile .top-card span{font-size:12px;letter-spacing:0}
+  .pile .s:nth-child(1){transform:translate(4px,5px) rotate(2deg)}.pile .s:nth-child(2){transform:translate(2px,2px) rotate(-1deg)}
+  .pile .tap{display:none}
+  .pile .top-card .stripe{height:5px}
+  .zone>.pile:nth-of-type(2){grid-column:1}
+  .zone>.pile:nth-of-type(3){grid-column:2}
+  .lifted-m{grid-column:3;grid-row:1;transform:rotate(-4deg);filter:drop-shadow(0 6px 5px rgba(0,0,0,.6));position:relative;z-index:3}
+  .lifted-m .card{width:88px;box-shadow:0 0 0 2.5px var(--amber),0 0 14px 2px rgba(242,169,41,.5);height:110px}
+  .right{grid-column:4;grid-row:1;padding:0;gap:6px;display:flex}
+  .right .drawer{display:none}
+  .hold{height:50px}.hold .btn b{font-size:26px}.hold .btn span{display:none}
+  .hoist{grid-column:4;grid-row:1;align-self:end;flex-direction:row;gap:6px;width:auto;justify-self:start;display:flex!important}
+  .hoist svg{width:56px;height:60px}
+  .hoist .row{flex-direction:column;align-items:flex-start;gap:2px;margin:0}
+  .hoist .row b{font-size:24px}.hoist .row b small{font-size:14px}.hoist .row span{font-size:12px;letter-spacing:.08em}
+  .hand{grid-column:1/5;grid-row:2;padding-top:16px;gap:2px;justify-content:center}
+  .hang{width:72px;height:128px}
+  .card{width:92px;height:122px;padding:8px 5px 5px}
+  .card .stripe{height:6px}
+  .card .ico{width:30px;height:30px;margin:2px 0 3px}
+  .card h4{font-size:12px;letter-spacing:.02em}
+  .card .type{display:none}
+  .card p{font-size:12px;line-height:1.15;padding-top:3px;border-top-width:1.5px}
+  .hang .card{width:72px;height:128px;padding:7px 4px 4px}
+  .card.mech .art{height:38px;margin:2px 0 3px}
+  .drawer-m{grid-column:1/5;grid-row:3;display:flex!important;align-items:center;gap:10px;height:40px;padding:0 12px 0 12px;cursor:pointer;--p-bg:linear-gradient(180deg,#5b5148,#3f3730);--c:8px;color:var(--chalk)}
+  .where h1{font-size:19px;letter-spacing:.04em;white-space:nowrap}
+  .reinf{width:176px;padding:0 8px;gap:6px;height:48px}
+  .reinf span{line-height:1.15}
+  .slot.forecast-m{border:0;border-radius:0;background:var(--grain),#1f2823;color:var(--chalk);font-size:12px;box-shadow:0 0 0 3px #8a7d6a,0 0 0 4px #2a211b,0 6px 10px rgba(0,0,0,.55),inset 0 0 18px rgba(0,0,0,.55);align-items:flex-start;width:84px;height:120px;margin:10px 0 0 4px;padding:8px 6px}
+  .forecast-m b{font-size:16px!important}
+  .mid{flex-direction:column;align-items:stretch;gap:2px;height:46px}
+  .pow{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:6px}
+  .heat{align-items:flex-start;gap:3px}
+  .art{height:34px}.cyc{height:44px}
+  .plate.unit,.slot{height:222px}
+  .hang{height:120px}.hang .card,.hang .ghost{height:120px}
+  .card .ico{width:26px;height:26px}
+  .drawer-m h5{font-size:12px;letter-spacing:.1em;white-space:nowrap;color:var(--hull)}
+  .drawer-m h5 i{font-style:normal;color:var(--amber)}
+  .drawer-m .ln{font-size:12px;line-height:1.2;border-left:3px solid var(--rust);padding-left:6px}
+  .drawer-m .ln time{display:none}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="chalkf" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="3.2"/></filter>
+    <symbol id="i-cannon" viewBox="0 0 64 64"><g fill="currentColor"><path d="M6 24h30l6-5h8v5h8v16h-8v5h-8l-6-5H6z"/><circle cx="14" cy="50" r="6"/><circle cx="34" cy="50" r="6"/></g><g fill="#f0e8d4"><rect x="12" y="29" width="22" height="6"/><circle cx="14" cy="50" r="2.4"/><circle cx="34" cy="50" r="2.4"/></g></symbol>
+    <symbol id="i-flush" viewBox="0 0 64 64"><g fill="currentColor"><path d="M32 4c9 13 17 22 17 33a17 17 0 0 1-34 0C15 26 23 17 32 4z"/></g><g fill="#f0e8d4"><path d="M32 22l3 9h9l-7 5 3 9-8-6-8 6 3-9-7-5h9z"/></g></symbol>
+    <symbol id="i-rivet" viewBox="0 0 64 64"><g fill="currentColor"><path d="M10 40a22 22 0 0 1 44 0v6H10z"/><rect x="6" y="46" width="52" height="8" rx="1"/></g><g fill="#f0e8d4"><circle cx="32" cy="33" r="6"/><rect x="29" y="12" width="6" height="12"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="6"><circle cx="32" cy="32" r="19"/></g><g fill="currentColor"><rect x="29" y="2" width="6" height="18"/><rect x="29" y="44" width="6" height="18"/><rect x="2" y="29" width="18" height="6"/><rect x="44" y="29" width="18" height="6"/><circle cx="32" cy="32" r="5"/></g></symbol>
+    <g id="link"><rect x="-6" y="0" width="12" height="17" rx="6" fill="none" stroke="#9a9086" stroke-width="3.2"/></g>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="top">
+    <div class="where"><h1 class="st st-big">The Toll Road</h1><p><b>The Wastes</b> &middot; Turn 4<span class="m">Climb: stop 3 of 6</span></p></div>
+    <div class="climb">
+      <svg viewBox="0 0 330 46" aria-label="Climb: stop 3 of 6" filter="url(#chalkf)">
+        <g fill="none" stroke="#f3efe3" stroke-width="3.2" stroke-linecap="round">
+          <path d="M10 38 L74 32 L138 26"/>
+          <path d="M138 26 L202 20" stroke="#f2a929" stroke-width="3.6"/>
+          <path d="M202 20 L266 14 L322 8" stroke-dasharray="3 9" opacity=".75"/>
+        </g>
+        <g stroke="#f3efe3" stroke-width="3" fill="#1b1511">
+          <circle cx="10" cy="38" r="5.5" fill="#f3efe3"/><circle cx="74" cy="32" r="5.5" fill="#f3efe3"/>
+          <circle cx="138" cy="26" r="9" stroke="#f2a929" stroke-width="3.6" fill="#f2a929"/>
+          <circle cx="202" cy="20" r="5.5" opacity=".75"/><circle cx="266" cy="14" r="5.5" opacity=".75"/><circle cx="322" cy="8" r="5.5" opacity=".75"/>
+        </g>
+      </svg>
+      <div class="cap">Climb<b class="st">Stop 3 of 6</b></div>
+    </div>
+    <div class="reinf slate"><b class="n st">2</b><span><b>Next wave</b>Reinforcements in 2 turns</span></div>
+  </header>
+
+  <main class="board">
+    <!-- PLAYER lane 1: back slot, Cantor, Potluck (front) -->
+    <section class="side lane1p"><div class="rail"></div>
+      <div class="slot p3 d"><i class="hook"></i>Open slot</div>
+      <article class="plate unit ally" style="--house:#2fa79a">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i>
+        <div class="top-row"><div class="art"><img src="../art/cantor.jpg" alt="Cantor"></div>
+          <div class="cyc"><span class="lbl">Cycle</span><b class="st st-big">3</b></div></div>
+        <div class="name"><h3 class="st">Cantor</h3><span class="who">Carrier</span></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar" style="--hp:100%"><i style="--hp:100%;width:100%"></i></span><b>9<small>/9</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">1</b></div>
+          <div class="heat"><span class="lbl">Heat <b>0/4</b></span><span class="lamps"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i></span></div></div>
+        <div class="kw"><em>Hangar</em><em>Harmony 1</em></div>
+      </article>
+      <article class="plate unit ally" style="--house:#e2b21f">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i>
+        <div class="top-row"><div class="art"><img src="../art/potluck.jpg" alt="Potluck"><span class="pilot"><img src="../art/mako.jpg" alt="Pilot Mako"></span></div>
+          <div class="cyc"><span class="lbl">Cycle</span><b class="st st-big">2</b></div></div>
+        <div class="name"><h3 class="st">Potluck</h3><span class="who">Ace Mako</span></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar"><i style="width:87.5%"></i></span><b>14<small>/16</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">3</b></div>
+          <div class="heat"><span class="lbl">Heat <b>2/5</b></span><span class="lamps"><i class="lamp on"></i><i class="lamp on"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i></span></div></div>
+        <div class="kw"><em>Grit 1</em></div>
+      </article>
+    </section>
+
+    <!-- PLAYER lane 2 -->
+    <section class="side lane2p"><div class="rail"></div>
+      <div class="slot p3 d"><i class="hook"></i>Open slot</div>
+      <div class="slot"><i class="hook"></i>Open slot</div>
+      <article class="plate unit ally" style="--house:#c8402c">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i>
+        <div class="top-row"><div class="art"><img src="../art/lastword.jpg" alt="Last Word"><span class="pilot"><img src="../art/kestrel.jpg" alt="Pilot Kestrel"></span></div>
+          <div class="cyc soon"><span class="lbl">Cycle</span><b class="st st-big">1</b></div></div>
+        <div class="name"><h3 class="st">Last Word</h3><span class="who">Kestrel</span></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar"><i class="low" style="width:60%"></i></span><b>6<small>/10</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">4</b></div>
+          <div class="heat"><span class="lbl">Heat <b>3/4</b></span><span class="lamps"><i class="lamp on hot"></i><i class="lamp on hot"></i><i class="lamp on hot"></i><i class="lamp"></i></span></div></div>
+        <div class="kw"><em>Riposte 2</em></div>
+      </article>
+    </section>
+
+    <!-- GUTTER: lane tags, forecast, lifted card -->
+    <div class="gut">
+      <div class="lane-tag st" style="top:24rem;display:none">Lane 1</div>
+      <div class="forecast slate d"><b>3 damage</b><span>blocked by <em>Plating 4</em></span></div>
+      <svg class="chalk-arrow d" viewBox="0 0 140 428" filter="url(#chalkf)"><path d="M104 266 C112 214 96 176 128 156" fill="none" stroke="#f2a929" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="1 0"/><path d="M114 154 L130 155 L124 170" fill="none" stroke="#f2a929" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="lifted d">
+        <div class="plate card">
+          <div class="paint"><i class="stripe"></i></div>
+          <div class="ico"><svg><use href="#i-cannon"/></svg></div>
+          <h4 class="st">Scrap Cannon</h4><div class="type">Ordnance</div><p>Deal 3 damage.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENEMY lane 1 -->
+    <section class="side lane1e"><div class="rail"></div>
+      <article class="plate unit foe" style="--house:#15110e">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i><i class="ring"></i>
+        <div class="top-row"><div class="art"><img src="../art/collector.jpg" alt="Tithe Collector"></div>
+          <div class="cyc"><span class="lbl">Cycle</span><b class="st st-big">3</b></div></div>
+        <div class="name"><h3 class="st">Tithe Collector</h3></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar"><i style="width:84.6%"></i></span><b>22<small>/26</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">4</b></div>
+          <div class="heat"><span class="lbl" style="font-size:12px">Boss</span></div></div>
+        <div class="kw"><em>Plating 4</em></div>
+      </article>
+      <div class="slot e2 d"><i class="hook"></i>Open slot</div>
+      <div class="slot e3 d"><i class="hook"></i>Open slot</div>
+      <div class="slot e2 m forecast-m slate"><b>3 damage</b><span>blocked by <em>Plating 4</em></span></div>
+    </section>
+
+    <!-- ENEMY lane 2 -->
+    <section class="side lane2e"><div class="rail"></div>
+      <article class="plate unit foe" style="--house:#9c4b2b">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i>
+        <div class="top-row"><div class="art"><img src="../art/raider.jpg" alt="Toll Raider"></div>
+          <div class="cyc soon"><span class="lbl">Cycle</span><b class="st st-big">1</b></div></div>
+        <div class="name"><h3 class="st">Toll Raider</h3></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar"><i class="low" style="width:71%"></i></span><b>5<small>/7</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">2</b></div></div>
+        <div class="kw"></div>
+      </article>
+      <article class="plate unit foe" style="--house:#9c4b2b">
+        <div class="paint"><i class="stripe"></i></div><i class="hook"></i>
+        <div class="top-row"><div class="art"><img src="../art/raider.jpg" alt="Toll Raider"></div>
+          <div class="cyc"><span class="lbl">Cycle</span><b class="st st-big">4</b></div></div>
+        <div class="name"><h3 class="st">Toll Raider</h3></div>
+        <div class="hullrow"><span class="lbl">Hull</span><span class="bar"><i style="width:100%"></i></span><b>7<small>/7</small></b></div>
+        <div class="mid"><div class="pow"><span class="lbl">Power</span><b class="st">2</b></div></div>
+        <div class="kw"></div>
+      </article>
+      <div class="slot e3 d"><i class="hook"></i>Open slot</div>
+    </section>
+  </main>
+
+  <footer class="zone">
+    <div class="rail d"></div>
+    <button class="hoist d" aria-label="Resupply 3 of 4">
+      <svg viewBox="0 0 150 162">
+        <rect x="0" y="4" width="150" height="9" rx="2" fill="#4a423b"/><rect x="0" y="4" width="150" height="3" fill="#8b8177"/>
+        <rect x="56" y="13" width="38" height="18" rx="2" fill="#6b625a" stroke="#1b1511" stroke-width="1.5"/><circle cx="64" cy="22" r="2.4" fill="#2a211b"/><circle cx="86" cy="22" r="2.4" fill="#2a211b"/>
+        <g transform="translate(75,33)"><use href="#link"/><use href="#link" y="14" transform="rotate(0)"/><use href="#link" y="28"/><use href="#link" y="42"/></g>
+        <path d="M75 78 v8 a12 12 0 1 1 -12 12" fill="none" stroke="#a49a8f" stroke-width="5.5" stroke-linecap="round"/><path d="M59 94 l4 6 l6 -5" fill="none" stroke="#a49a8f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="10" y="108" width="130" height="7" rx="2" fill="#6b625a" stroke="#1b1511" stroke-width="1.2"/>
+        <g stroke="#1b1511" stroke-width="2"><path d="M22 108 V120 M53 108 V120 M97 108 V120 M128 108 V120" stroke="#8b8177" stroke-width="2.4"/></g>
+        <g>
+          <rect x="9" y="121" width="30" height="30" rx="2" fill="#f2a929" stroke="#1b1511" stroke-width="2"/><path d="M9 121 L39 151 M39 121 L9 151" stroke="#8a5207" stroke-width="2.2"/>
+          <rect x="41" y="121" width="30" height="30" rx="2" fill="#f2a929" stroke="#1b1511" stroke-width="2"/><path d="M41 121 L71 151 M71 121 L41 151" stroke="#8a5207" stroke-width="2.2"/>
+          <rect x="73" y="121" width="30" height="30" rx="2" fill="#f2a929" stroke="#1b1511" stroke-width="2"/><path d="M73 121 L103 151 M103 121 L73 151" stroke="#8a5207" stroke-width="2.2"/>
+          <rect x="105" y="121" width="30" height="30" rx="2" fill="none" stroke="#f3efe3" stroke-opacity=".5" stroke-width="2.4" stroke-dasharray="5 4"/>
+        </g>
+      </svg>
+      <div class="row"><span>Resupply</span><b class="st">3<small>/4</small></b></div>
+    </button>
+
+    <button class="pile d" aria-label="Draw pile, 7 cards"><span class="s plate"><span class="paint"></span></span><span class="s plate"><span class="paint"></span></span>
+      <span class="top-card plate"><span class="paint"><i class="stripe"></i></span><b class="st">7</b><span>Draw</span></span><span class="tap">View pile</span></button>
+
+    <div class="lifted-m m"><div class="plate card"><div class="paint"><i class="stripe"></i></div><div class="ico"><svg><use href="#i-cannon"/></svg></div><h4 class="st">Scrap Cannon</h4><p>Deal 3 damage.</p></div></div>
+    <div class="hand">
+      <div class="rail"></div>
+      <div class="ghost d"><i class="hook"></i>Lifted<br>Scrap Cannon</div>
+      <div class="hang"><i class="hook"></i><div class="plate card"><div class="paint"><i class="stripe"></i></div><div class="ico"><svg><use href="#i-flush"/></svg></div><h4 class="st">Coolant Flush</h4><div class="type">Ordnance</div><p>Remove all Heat.</p></div></div>
+      <div class="hang"><i class="hook"></i><div class="plate card"><div class="paint"><i class="stripe"></i></div><div class="ico"><svg><use href="#i-rivet"/></svg></div><h4 class="st">Rivet</h4><div class="type">Ordnance</div><p>Repair 3.</p></div></div>
+      <div class="hang"><i class="hook"></i><div class="plate card"><div class="paint"><i class="stripe"></i></div><div class="ico"><svg><use href="#i-lock"/></svg></div><h4 class="st">Lock On</h4><div class="type">Ordnance</div><p>Next hit on the target is doubled.</p></div></div>
+      <div class="hang"><i class="hook"></i><div class="plate card mech"><div class="paint"><i class="stripe"></i></div><div class="art"><img src="../art/potluck.jpg" alt="Potluck"></div><h4 class="st">Second Wind</h4><div class="type">Mech card</div><p>Potluck: heal 2.</p></div></div>
+    </div>
+
+    <button class="pile d" aria-label="Discard pile, 3 cards"><span class="s plate"><span class="paint"></span></span><span class="s plate"><span class="paint"></span></span>
+      <span class="top-card plate"><span class="paint"><i class="stripe"></i></span><b class="st">3</b><span>Discard</span></span><span class="tap">View pile</span></button>
+
+    <div class="right d">
+      <div class="hold btn-wrap"><a class="btn" href="#"><b>Hold</b><span>End turn</span></a></div>
+      <div class="drawer plate"><div class="paint"></div><i class="pull"></i>
+        <h5 class="st">The Watch Log <i>&#9650;</i></h5>
+        <div class="ln"><time>Day 12 &middot; Turn 4</time>Toll Raider hits Last Word for 2</div></div>
+    </div>
+    <div class="drawer-m plate m" style="display:none"><div class="paint"></div><h5 class="st">The Watch Log <i>&#9650;</i></h5><div class="ln"><time>Day 12</time>Toll Raider hits Last Word for 2</div></div>
+  </footer>
+</div>
+</body></html>

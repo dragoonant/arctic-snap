@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Watch - The Toll Road (cockpit canopy mock-up)</title>
+<link rel="stylesheet" href="cockpit.css">
+<style>
+/* ===== board ===== */
+.board{position:absolute;z-index:2;left:2.6rem;right:2.6rem;top:1.5rem;bottom:3.2rem;
+  display:grid;grid-template-columns:1fr 8.4rem 1fr;grid-template-rows:1fr 1fr;column-gap:0;row-gap:.5rem;
+  max-width:80rem;margin:0 auto}
+.lane{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;min-height:0}
+.lane.p{grid-column:1}.lane.e{grid-column:3}
+.lane.l1{grid-row:1}.lane.l2{grid-row:2}
+.mid{grid-column:2;grid-row:1 / span 2;position:relative}
+.mid::before{content:"";position:absolute;left:50%;top:.5rem;bottom:.5rem;border-left:.12rem dashed rgba(255,230,180,.28)}
+.lanetag{position:absolute;left:50%;transform:translateX(-50%);padding:.1rem .6rem;background:rgba(20,18,12,.72);color:var(--cream);
+  border-radius:.2rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+
+.slot-empty{border-radius:.6rem;border:.14rem dashed rgba(255,236,190,.38);background:rgba(20,18,12,.28);display:grid;place-items:center;
+  box-shadow:inset 0 0 1.4rem rgba(0,0,0,.35)}
+.slot-empty span{font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:.85rem;color:rgba(255,236,190,.55)}
+
+/* ===== unit ===== */
+.unit{position:relative;min-height:0;border-radius:.55rem;padding:.4rem .45rem .4rem;display:grid;
+  grid-template-columns:1fr 3.9rem;grid-template-rows:2rem 5.6rem 1.15rem 1.15rem 1.05rem;gap:.22rem .3rem;
+  background:linear-gradient(180deg,#34352a,#1d1c17 40%,#15140f);
+  box-shadow:0 .3rem .9rem rgba(0,0,0,.6),inset 0 0 0 .12rem #8e9060,inset 0 0 0 .3rem #1a1912,inset 0 .35rem .5rem rgba(255,246,200,.07)}
+.unit::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.3;mix-blend-mode:multiply;pointer-events:none}
+.unit.enemy{background:linear-gradient(180deg,#3a2f26,#211a15 40%,#171210);
+  box-shadow:0 .3rem .9rem rgba(0,0,0,.6),inset 0 0 0 .12rem #8a6a4a,inset 0 0 0 .3rem #1a1410}
+.unit.enemy::before{content:"";position:absolute;left:.5rem;right:.5rem;top:-.28rem;height:.5rem;border-radius:.1rem;
+  background:repeating-linear-gradient(135deg,#d6b25a 0 .5rem,#1a1410 .5rem 1rem);box-shadow:0 .1rem .3rem rgba(0,0,0,.5)}
+.unit.boss{box-shadow:0 .3rem 1.1rem rgba(0,0,0,.65),0 0 0 .15rem rgba(255,181,61,.55),inset 0 0 0 .12rem #c9983e,inset 0 0 0 .3rem #1a1410}
+
+.nm{grid-column:1 / -1;display:flex;align-items:center;gap:.5rem;min-width:0}
+.pil{position:relative;flex:none;width:2.2rem;height:2.2rem;border-radius:.2rem;background:#ece3c4;padding:.14rem;transform:rotate(-3deg);
+  box-shadow:0 .12rem .3rem rgba(0,0,0,.6)}
+.pil img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;filter:sepia(.2) contrast(1.05);mix-blend-mode:multiply}
+.pil::before{content:"";position:absolute;left:50%;top:-.3rem;width:1.1rem;height:.5rem;transform:translateX(-50%) rotate(4deg);
+  background:rgba(236,226,186,.85);clip-path:polygon(0 12%,10% 0,100% 0,92% 100%,0 100%)}
+.pil.badge{display:grid;place-items:center;background:#2a251c;box-shadow:0 .12rem .3rem rgba(0,0,0,.6),inset 0 0 0 .12rem #8a7b52;transform:none}
+.pil.badge svg{width:1.4rem;height:1.4rem}
+.nm h3{font-size:1.1rem;line-height:1;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm .sub{display:block;margin-top:.22rem;font-size:.85rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#bfb48c;white-space:nowrap}
+.nm .sub .p{display:none}
+
+.plate{grid-column:1;grid-row:2;position:relative;border-radius:.3rem;overflow:hidden;
+  background:linear-gradient(160deg,#ece2c2,#d3c79f);box-shadow:inset 0 0 .6rem rgba(90,70,30,.5),0 0 0 .1rem #0d0c09}
+.plate img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;filter:contrast(1.08) saturate(1.1)}
+.plate::after{content:"";position:absolute;inset:0;background:var(--noise);opacity:.3;mix-blend-mode:multiply}
+.unit.enemy .plate{background:linear-gradient(160deg,#dccfb0,#b9a982)}
+.dial{grid-column:2;grid-row:2;width:3.7rem;height:3.7rem;align-self:start;justify-self:center}
+.dial .arc{inset:.34rem}.dial .face{inset:.78rem}.dial .face b{font-size:1.5rem}
+.dial .cap{position:absolute;left:50%;bottom:-.55rem;transform:translateX(-50%);padding:.02rem .35rem;background:var(--rubber);border-radius:.15rem;
+  font-size:.78rem;font-weight:700;letter-spacing:.1em;color:var(--amber);box-shadow:0 0 0 1px #5b5d3e}
+.pwr{grid-column:2;grid-row:2;align-self:end;display:flex;align-items:baseline;justify-content:space-between;
+  padding:.1rem .4rem .12rem;border-radius:.25rem;background:#0f0e0b;box-shadow:inset 0 0 0 1px #5b5d3e;height:1.35rem}
+.pwr small,.row small{font-size:.78rem;font-weight:700;letter-spacing:.1em;color:#a69c78}
+.pwr b{font-size:1.4rem;line-height:1;color:var(--cream);font-weight:700}
+
+.row{grid-column:1 / -1;display:flex;align-items:center;gap:.4rem;min-width:0}
+.row small{width:2.1rem;flex:none;letter-spacing:.04em}
+.row .num{flex:none;min-width:2.7rem;text-align:right;font-size:1.1rem;font-weight:700;line-height:1;color:var(--cream);font-variant-numeric:tabular-nums}
+.row .num span{font-size:.85rem;color:#a69c78;font-weight:600}
+.bar{flex:1;height:.95rem;padding:.13rem;background:#0b0a08;border-radius:.2rem;box-shadow:inset 0 0 0 1px #5b5d3e}
+.seg{height:100%;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(100% / var(--n) - var(--g,2px)),transparent 0 calc(100% / var(--n)));
+  mask:repeating-linear-gradient(90deg,#000 0 calc(100% / var(--n) - var(--g,2px)),transparent 0 calc(100% / var(--n)));background:#2c2a21}
+.seg i{display:block;height:100%;width:calc(var(--v) / var(--n) * 100%);background:linear-gradient(180deg,#d3dc85,#9aa550)}
+.tube{flex:1;height:.95rem;padding:.13rem;background:#0b0a08;border-radius:1rem;box-shadow:inset 0 0 0 1px #5b5d3e;position:relative}
+.tube i{display:block;height:100%;border-radius:1rem;width:calc(var(--v) / var(--n) * 100%);background:linear-gradient(180deg,#ffd57a,#ff9d2e);box-shadow:0 0 .5rem rgba(255,160,50,.7)}
+.tube.hot i{background:linear-gradient(90deg,#ffb53d 55%,#ef5b36)}
+.tube::after{content:"";position:absolute;inset:.13rem;border-radius:1rem;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--n) - 1.5px),rgba(10,9,6,.85) 0 calc(100% / var(--n)))}
+.kw{grid-column:1 / -1;display:flex;gap:.3rem;align-items:center;min-width:0}
+.kw li{padding:.08rem .3rem;border-radius:.2rem;background:var(--cream);color:var(--ink);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.kw li.none{background:transparent;color:#8d8467;box-shadow:inset 0 0 0 1px #5b5648}
+
+.reticle{position:absolute;z-index:4;left:.35rem;top:2.5rem;width:5.6rem;height:5.6rem;border-radius:50%;pointer-events:none;
+  border:.12rem solid var(--amber);box-shadow:0 0 .6rem rgba(255,181,61,.7)}
+.reticle::before,.reticle::after{content:"";position:absolute;background:var(--amber)}
+.reticle::before{left:50%;top:-.7rem;bottom:-.7rem;width:.14rem;transform:translateX(-50%);
+  -webkit-mask:linear-gradient(#000 0 .55rem,transparent .55rem calc(100% - .55rem),#000 0);mask:linear-gradient(#000 0 .55rem,transparent .55rem calc(100% - .55rem),#000 0)}
+.reticle::after{top:50%;left:-.7rem;right:-.7rem;height:.14rem;transform:translateY(-50%);
+  -webkit-mask:linear-gradient(90deg,#000 0 .55rem,transparent .55rem calc(100% - .55rem),#000 0);mask:linear-gradient(90deg,#000 0 .55rem,transparent .55rem calc(100% - .55rem),#000 0)}
+
+.forecast{position:absolute;z-index:5;left:calc(50% - 4.1rem);top:.3rem;width:8.2rem;padding:.45rem .55rem .5rem;border-radius:.35rem;
+  background:var(--rubber);color:var(--cream);font-size:.9rem;line-height:1.15;font-weight:600;letter-spacing:.03em;
+  box-shadow:0 .25rem .8rem rgba(0,0,0,.6),0 0 0 .14rem var(--amber),0 0 1rem rgba(255,181,61,.45)}
+.forecast b{display:block;font-size:1.3rem;color:var(--amber);line-height:1;margin-bottom:.15rem;text-shadow:0 0 .5rem rgba(255,181,61,.7)}
+.forecast::after{content:"";position:absolute;right:-.45rem;top:1.1rem;border:.45rem solid transparent;border-left-color:var(--amber);border-right:0}
+
+.aim{position:absolute;z-index:4;left:50%;top:50%;width:80rem;height:45rem;transform:translate(-50%,-50%);pointer-events:none;overflow:visible}
+.aim path{fill:none;stroke:var(--amber);stroke-width:.28;stroke-dasharray:.9 .6;stroke-linecap:round;filter:drop-shadow(0 0 .3px rgba(255,181,61,.9))}
+.aim polygon{fill:var(--amber)}
+
+/* ===== top rail content ===== */
+.toprail .grp{display:flex;align-items:center;gap:.9rem;position:relative;z-index:1}
+.toprail .sep{width:.15rem;height:1.2rem;background:rgba(0,0,0,.45)}
+.wave{display:flex;align-items:center;gap:.6rem;padding:.2rem .8rem .2rem .6rem;border-radius:.3rem;background:var(--rubber);
+  box-shadow:inset 0 0 0 1px #6b6d49;position:relative;z-index:1}
+.wave .t{color:var(--amber);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.95rem;text-shadow:0 0 .4rem rgba(255,181,61,.6)}
+.wave .pips i{width:.85rem;height:.85rem}
+
+/* ===== dash content ===== */
+.dash .inner{position:absolute;inset:0;z-index:1}
+.rail{position:absolute;left:20.2rem;right:20.2rem;top:2.55rem;height:.85rem;border-radius:.4rem;z-index:1;
+  background:linear-gradient(180deg,#3a3933,#161511 55%,#2b2a24);box-shadow:0 .2rem .4rem rgba(0,0,0,.6),inset 0 .1rem 0 rgba(255,255,255,.12)}
+.hand{position:absolute;left:50%;top:3rem;transform:translateX(-50%);display:flex;gap:.2rem;align-items:flex-start;z-index:3}
+.card{position:relative;width:7.2rem;height:10.5rem;border-radius:.4rem;padding:.35rem .4rem .45rem;display:flex;flex-direction:column;gap:.25rem;
+  background:linear-gradient(180deg,#efe6c8,#d9ccA4);color:var(--ink);cursor:pointer;
+  box-shadow:0 .35rem .7rem rgba(0,0,0,.55),inset 0 0 0 .1rem rgba(120,100,50,.45),inset 0 0 1.2rem rgba(140,110,50,.25);
+  transform-origin:50% 0;transition:transform .15s}
+.card:nth-child(1){transform:rotate(-1.4deg)}.card:nth-child(2){transform:rotate(.8deg)}.card:nth-child(3){transform:rotate(-.5deg)}
+.card:nth-child(4){transform:rotate(1.1deg)}.card:nth-child(5){transform:rotate(-1deg)}
+.card:hover{transform:translateY(-.6rem) rotate(0)}
+.card::before{content:"";position:absolute;left:50%;top:-.55rem;width:2rem;height:1.1rem;transform:translateX(-50%);border-radius:.2rem;
+  background:linear-gradient(180deg,#c5c5b8,#7d7d72);box-shadow:0 .1rem .2rem rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.35)}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.3;mix-blend-mode:multiply;pointer-events:none}
+.card .ty{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--olive-lo);margin-top:.35rem}
+.card h4{margin:0;font-size:1.08rem;line-height:1;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.card .art{height:3.5rem;border-radius:.25rem;background:radial-gradient(circle at 50% 40%,#3b392e,#14130f);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 .1rem #6b6d49,inset 0 0 .7rem rgba(0,0,0,.8)}
+.card .art svg{width:2.6rem;height:2.6rem;filter:drop-shadow(0 0 .3rem rgba(255,181,61,.7))}
+.card .art.mech{overflow:hidden;background:linear-gradient(160deg,#ece2c2,#cfc29b)}
+.card .art.mech img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;mix-blend-mode:multiply;transform:scale(1.35)}
+.card p{font-size:.88rem;line-height:1.12;font-weight:600;color:#2f2b1c;letter-spacing:.01em}
+.card.lift{z-index:9;transform:translate(15.2rem,-14.6rem) rotate(-6deg) scale(.88);
+  box-shadow:0 1.2rem 1.6rem rgba(0,0,0,.55),0 0 0 .16rem var(--amber),0 0 1.4rem rgba(255,181,61,.55)}
+.ghost{position:absolute;left:0;top:0;width:7.2rem;height:10.5rem;border-radius:.4rem;border:.14rem dashed rgba(20,18,12,.45);background:rgba(20,18,12,.18);z-index:0}
+
+.pile{position:absolute;top:3.7rem;width:5.6rem;height:7.8rem;z-index:2;cursor:pointer;display:block;text-align:center}
+.pile.draw{left:calc(50% - 24.8rem)}.pile.disc{left:calc(50% + 19.2rem)}
+.pile .stack{position:absolute;left:.4rem;top:.4rem;right:.4rem;height:5.2rem;border-radius:.35rem;
+  background:linear-gradient(160deg,#6e704a,#464829);
+  box-shadow:.25rem .25rem 0 -.02rem #3a3c24,.5rem .5rem 0 -.04rem #2d2e1b,0 .6rem .9rem rgba(0,0,0,.55),inset 0 0 0 .12rem #a6a877,inset 0 0 0 .26rem #34351f;transition:transform .12s}
+.pile.disc .stack{background:linear-gradient(160deg,#bba878,#8d7c52);box-shadow:.25rem .25rem 0 -.02rem #7b6d47,.5rem .5rem 0 -.04rem #5d5236,0 .6rem .9rem rgba(0,0,0,.55),inset 0 0 0 .12rem #e0d1a0,inset 0 0 0 .26rem #6b5d38}
+.pile:hover .stack{transform:translateY(-.25rem)}
+.pile .stack::after{content:"";position:absolute;inset:.6rem;border-radius:.2rem;border:.12rem dashed rgba(240,230,190,.45)}
+.pile .n{position:absolute;z-index:1;left:50%;top:1.2rem;transform:translateX(-50%);font-size:2.4rem;font-weight:700;line-height:1;color:var(--cream);text-shadow:0 .1rem 0 rgba(0,0,0,.6),0 0 .5rem rgba(0,0,0,.5)}
+.pile.disc .n{color:#2a2314;text-shadow:0 1px 0 rgba(255,240,200,.5)}
+.pile .lbl{position:absolute;left:.1rem;right:.1rem;bottom:0;padding:.18rem 0;border-radius:.2rem;background:var(--rubber);color:var(--cream);
+  font-size:.9rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 0 0 1px #5b5d3e}
+
+.side-l,.side-r{position:absolute;top:3.5rem;z-index:2}
+.side-l{left:2.2rem;width:12.4rem;height:9.4rem}
+.side-r{right:2.2rem;width:12.6rem;height:9.4rem}
+.panel{position:absolute;border-radius:.5rem;background:linear-gradient(180deg,#25241d,#12110d);
+  box-shadow:inset 0 0 0 .12rem #8d8f63,inset 0 0 0 .26rem #14130e,0 .3rem .7rem rgba(0,0,0,.5)}
+.resupply{left:0;top:0;width:6.5rem;height:9.4rem;padding:.6rem .5rem;text-align:center}
+.lab{display:block;font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.85rem;color:var(--cream)}
+.gauge{position:relative;width:4.6rem;height:4.6rem;margin:.45rem auto .3rem;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#4a4a3e,#171612 70%);box-shadow:inset 0 0 0 .14rem #8d8f63,inset 0 0 0 .26rem #1b1a14}
+.gauge .arc{position:absolute;inset:.42rem;border-radius:50%;
+  background:conic-gradient(from 225deg,var(--amber) calc(.75 * 270deg),#3a3629 0 270deg,transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 57%,#000 59%);mask:radial-gradient(circle,transparent 57%,#000 59%);filter:drop-shadow(0 0 .25rem rgba(255,181,61,.7))}
+.gauge .arc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 225deg,transparent 0 66.5deg,rgba(20,18,12,.9) 66.5deg 68.5deg)}
+.gauge .face{position:absolute;inset:1rem;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#2c2a22,#0f0e0b)}
+.gauge .face b{font-size:1.6rem;color:var(--amber);line-height:1;text-shadow:0 0 .5rem rgba(255,181,61,.8)}
+.gauge .face b span{font-size:1rem;color:#bfa66a}
+.resupply small{font-size:.8rem;color:#a69c78;letter-spacing:0;font-weight:600;white-space:nowrap}
+.hold{left:7rem;top:0;width:5.4rem;height:9.4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:.5rem;cursor:pointer}
+.hold:hover .cap{transform:translateY(.12rem)}
+.hold .cap{position:relative;display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:50%;transition:transform .1s;
+  background:radial-gradient(circle at 35% 28%,#4b4a42,#1b1a16 70%);box-shadow:0 .35rem .5rem rgba(0,0,0,.7),inset 0 0 0 .2rem #6b6d49,inset 0 0 0 .4rem #15140f}
+.hold .cap::before{content:"";position:absolute;inset:.6rem;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffd98c,var(--amber) 50%,var(--amber-lo));
+  box-shadow:0 0 1rem rgba(255,181,61,.6),inset 0 -.2rem .3rem rgba(120,60,0,.5)}
+.hold .cap b{position:relative;font-size:.95rem;letter-spacing:.04em;color:#2a1a04;text-transform:uppercase;font-weight:700}
+.hold small{font-size:.8rem;color:#a69c78;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
+
+.logdrawer{right:0;top:0;width:12.6rem;height:3.3rem;padding:.3rem .5rem .3rem 3.7rem;display:flex;align-items:center;cursor:pointer}
+.logdrawer .handle{position:absolute;left:.5rem;top:50%;transform:translateY(-50%);width:2.9rem;height:1.7rem;border-radius:.3rem;
+  background:linear-gradient(180deg,#d1d1c4,#7b7b70);box-shadow:0 .15rem .3rem rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.4);display:grid;place-items:center}
+.logdrawer .handle::after{content:"";width:1.6rem;height:.3rem;border-radius:.2rem;background:#3c3c34;box-shadow:0 .55rem 0 #3c3c34,0 -.55rem 0 #3c3c34}
+.logdrawer .line{font-size:.9rem;line-height:1.1;font-weight:600;color:var(--amber);text-shadow:0 0 .4rem rgba(255,181,61,.5)}
+.logdrawer .line small{display:block;color:#a69c78;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;text-shadow:none}
+
+.polaroid.kes{position:absolute;right:7.6rem;top:4rem;width:3.9rem;height:5rem;transform:rotate(-5deg)}
+.polaroid.kes::before{content:"";position:absolute;left:50%;top:-.5rem;width:1.8rem;height:.8rem;transform:translateX(-50%) rotate(3deg);background:rgba(236,226,186,.85)}
+.note.a{position:absolute;right:0;top:4.1rem;width:6.6rem;padding:.55rem .55rem .6rem;font-size:.95rem;line-height:1.15;transform:rotate(3deg)}
+.note.a::after{content:"";position:absolute;left:50%;top:-.55rem;width:2.2rem;height:.9rem;transform:translateX(-50%) rotate(-3deg);
+  background:rgba(236,226,186,.85);clip-path:polygon(0 12%,10% 0,100% 0,92% 100%,0 100%)}
+.charm{position:absolute;right:11.1rem;top:2.65rem;width:2rem;height:6.6rem;z-index:4;pointer-events:none;transform-origin:50% 0;transform:rotate(4deg)}
+.charm .cord{position:absolute;left:50%;top:0;width:.12rem;height:3.4rem;background:#a8362a;transform:translateX(-50%)}
+.charm .tag1{position:absolute;left:50%;top:3.2rem;width:1.7rem;height:2.1rem;transform:translateX(-50%);border-radius:.25rem .25rem .8rem .8rem;
+  background:linear-gradient(160deg,#e2c37e,#9b7430);box-shadow:0 .2rem .4rem rgba(0,0,0,.55),inset 0 0 0 .1rem rgba(255,240,190,.5)}
+.charm .tag1::after{content:"";position:absolute;left:50%;top:.5rem;width:.45rem;height:.45rem;border-radius:50%;transform:translateX(-50%);background:#3b2a0c;opacity:.7}
+.note.b{position:absolute;left:19.8rem;top:9.7rem;display:none}
+
+/* ===== phone restack ===== */
+@media (max-width:700px){
+  html{font-size:16px}
+  .stage{display:flex;flex-direction:column}
+  .toprail{order:-1;position:relative;flex:none;height:auto;padding:.35rem .7rem;gap:.3rem;flex-wrap:wrap;justify-content:space-between}
+  .toprail .grp{gap:.5rem}
+  .toprail .sep{display:none}
+  .toprail .stencil{font-size:.9rem;letter-spacing:.08em}
+  .toprail .tag{font-size:.8rem;padding:.1rem .45rem}
+  .wave{padding:.1rem .5rem .1rem .4rem}.wave .t{font-size:.85rem;letter-spacing:.04em}
+  .glass{position:relative;inset:auto;flex:1 1 auto;min-height:0;margin:.5rem .45rem 0;border-radius:1.4rem 1.4rem .8rem .8rem}
+  .strut,.brow{display:none}
+  .board{position:absolute;inset:.45rem .35rem .45rem;display:flex;flex-direction:column;justify-content:space-evenly;max-width:none}
+  .mid{display:none}
+  .lane{flex:0 0 auto;display:flex;gap:.3rem;justify-content:center}
+  .lane.e.l1{order:1}.lane.e.l2{order:2}.lane.p.l1{order:4}.lane.p.l2{order:5}
+  .board::after{content:"";order:3;flex:none;border-top:.12rem dashed rgba(255,230,180,.4);margin:0 .5rem}
+  .lane>.unit{flex:0 1 11rem}
+  .lane>.slot-empty{flex:0 0 1.4rem}
+  .slot-empty span{writing-mode:vertical-rl;font-size:.78rem;letter-spacing:.14em}
+  .unit{grid-template-columns:3.2rem 1fr 2.6rem;grid-template-rows:1.8rem 3.1rem 1rem 1rem;padding:.3rem .35rem;gap:.18rem .25rem}
+  .unit.enemy{grid-template-rows:1.8rem 3.1rem 1rem}
+  .unit.enemy .row.nohull{display:none}
+  .unit.enemy::before{top:-.22rem;height:.38rem}
+  .nm{gap:.3rem}.pil{width:1.7rem;height:1.7rem}.pil.badge svg{width:1.1rem;height:1.1rem}
+  .nm h3{font-size:1rem;letter-spacing:.02em}
+  .nm .sub{font-size:.8rem;margin-top:.12rem;letter-spacing:0;text-transform:none;font-weight:600}
+  .nm .sub .d{display:none}.nm .sub .p{display:inline}
+  .dial{grid-column:2;grid-row:2;width:3.1rem;height:3.1rem}
+  .dial .arc{inset:.28rem}.dial .face{inset:.64rem}.dial .face b{font-size:1.25rem}
+  .dial .cap{display:none}
+  .pwr{grid-column:3;grid-row:2;flex-direction:column;align-items:center;justify-content:center;height:auto;align-self:stretch;padding:.05rem .1rem}
+  .pwr small{font-size:.75rem;letter-spacing:.04em}.pwr b{font-size:1.6rem}
+  .row{gap:.25rem}.row small{width:1.9rem;font-size:.75rem;letter-spacing:.02em}
+  .row .num{min-width:2.2rem;font-size:.95rem}.row .num span{font-size:.78rem}
+  .bar,.tube{height:.75rem;padding:.09rem}
+  .kw{display:none}
+  .reticle{left:.3rem;top:2.35rem;width:3.5rem;height:3.5rem}
+  .forecast{left:auto;right:.2rem;top:auto;bottom:-.1rem;width:9.4rem;font-size:.8rem;padding:.3rem .45rem;z-index:6}
+  .forecast b{font-size:1.05rem}
+  .forecast::after{display:none}
+  .aim{display:none}
+
+  .dash{position:relative;flex:none;height:auto;border-radius:1.4rem 1.4rem 0 0;padding:.9rem .45rem .45rem;margin-top:-.3rem}
+  .dash .inner{position:relative;inset:auto;display:flex;flex-wrap:wrap;gap:.4rem .3rem;align-items:stretch}
+  .rail{left:.2rem;right:.2rem;top:.15rem;height:.5rem}
+  .hand{order:1;flex:0 0 100%;position:relative;left:auto;top:auto;transform:none;justify-content:center;gap:.2rem;height:6.4rem;margin-top:.5rem}
+  .card{width:4.4rem;height:6rem;padding:.25rem .28rem .3rem;gap:.15rem}
+  .card .art{height:1.7rem}.card .art svg{width:1.4rem;height:1.4rem}
+  .card h4{font-size:.8rem;line-height:1.02;letter-spacing:0}
+  .card .ty{font-size:.75rem;letter-spacing:0;margin-top:.25rem;white-space:nowrap}
+  .card p{display:none}
+  .card::before{width:1.4rem;height:.8rem;top:-.42rem}
+  .card.lift{transform:translateY(-.9rem) rotate(-4deg);box-shadow:0 .5rem .8rem rgba(0,0,0,.55),0 0 0 .14rem var(--amber),0 0 .9rem rgba(255,181,61,.55)}
+  .ghost{width:4.4rem;height:6rem}
+  .side-l,.side-r{position:static;display:contents}
+  .panel,.pile{position:static;order:2;height:2.6rem;width:auto}
+  .pile{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:0 .4rem;border-radius:.4rem;flex:1 1 0;
+    background:linear-gradient(180deg,#25241d,#12110d);box-shadow:inset 0 0 0 .12rem #8d8f63,inset 0 0 0 .26rem #14130e,0 .2rem .4rem rgba(0,0,0,.5)}
+  .pile .stack{display:none}
+  .pile .n,.pile .lbl{position:static;transform:none;text-shadow:none;background:none;box-shadow:none;padding:0;color:var(--cream);letter-spacing:.06em;font-size:.85rem}
+  .pile .n{font-size:1.5rem;color:var(--amber);order:2}
+  .pile.disc .n{color:var(--amber);text-shadow:none}
+  .resupply{flex:1.4 1 0;padding:.2rem .4rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.2rem}
+  .resupply .gauge,.resupply small{display:none}
+  .resupply .lab{font-size:.78rem;letter-spacing:.1em;line-height:1}
+  .resupply .ph{display:flex !important}
+  .resupply .ph i{width:.9rem;height:.9rem}
+  .hold{flex:1 1 0;flex-direction:row;gap:.3rem;padding:.2rem .35rem;justify-content:center}
+  .hold .cap{width:1.8rem;height:1.8rem;box-shadow:0 .15rem .3rem rgba(0,0,0,.7),inset 0 0 0 .12rem #6b6d49,inset 0 0 0 .22rem #15140f}
+  .hold .cap::before{inset:.32rem}.hold .cap b{display:none}
+  .hold small{font-size:.85rem;color:var(--amber);letter-spacing:.08em;line-height:1;text-align:left}
+  .logdrawer{position:relative;order:3;flex:0 0 100%;width:auto;height:2.3rem;padding:.2rem .5rem .2rem 3.3rem}
+  .logdrawer .handle{width:2.5rem;height:1.3rem}
+  .logdrawer .line{font-size:.85rem}
+  .logdrawer .line small{display:none}
+  .polaroid.kes,.note.a{display:none}
+}
+.ph{display:none}
+</style>
+</head>
+<body>
+<main class="stage">
+
+  <!-- the glass -->
+  <section class="glass" aria-label="Battlefield seen through the canopy">
+    <div class="sky"></div><div class="tint"></div><div class="grime"></div><div class="scratches"></div><div class="glare"></div>
+    <div class="vignette"></div>
+    <div class="brow"></div><div class="strut l"></div><div class="strut r"></div>
+
+    <div class="board">
+      <!-- PLAYER LANE 1: slot 3 (back) empty, slot 2 Cantor, slot 1 (front) Potluck -->
+      <div class="lane p l1">
+        <div class="slot-empty"><span>Empty</span></div>
+
+        <article class="unit">
+          <div class="nm"><span class="pil badge"><svg viewBox="0 0 24 24" fill="none" stroke="#e8ddbd" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>
+            <div><h3>Cantor</h3><span class="sub"><span class="d">Carrier</span><span class="p">Hangar, Harmony 1</span></span></div></div>
+          <div class="plate"><img src="../art/cantor.jpg" alt="Cantor, a teal carrier mech with two drones"></div>
+          <div class="dial" style="--p:.75"><i class="arc"></i><div class="face"><b>3</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>1</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:9;--v:9"><i></i></div></div><span class="num">9<span>/9</span></span></div>
+          <div class="row"><small>HEAT</small><div class="tube" style="--n:4;--v:0"><i></i></div><span class="num">0<span>/4</span></span></div>
+          <ul class="kw"><li>Hangar</li><li>Harmony 1</li></ul>
+        </article>
+
+        <article class="unit ace">
+          <div class="nm"><span class="pil"><img src="../art/mako.jpg" alt="Mako, the ace pilot"></span>
+            <div><h3>Potluck</h3><span class="sub"><span class="d">Ace Mako</span><span class="p">Mako, Grit 1</span></span></div></div>
+          <div class="plate"><img src="../art/potluck.jpg" alt="Potluck, a yellow salvage mech"></div>
+          <div class="dial" style="--p:.5"><i class="arc"></i><div class="face"><b>2</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>3</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:16;--v:14;--g:1.5px"><i></i></div></div><span class="num">14<span>/16</span></span></div>
+          <div class="row"><small>HEAT</small><div class="tube" style="--n:5;--v:2"><i></i></div><span class="num">2<span>/5</span></span></div>
+          <ul class="kw"><li>Grit 1</li></ul>
+        </article>
+      </div>
+
+      <div class="mid">
+        <div class="forecast"><b>3 damage,</b>blocked by Plating 4</div>
+      </div>
+
+      <!-- ENEMY LANE 1 -->
+      <div class="lane e l1">
+        <article class="unit enemy boss">
+          <div class="nm"><span class="pil badge"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb53d" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.5 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></svg></span>
+            <div><h3>Tithe Collector</h3><span class="sub"><span class="d">Boss</span><span class="p">Boss, Plating 4</span></span></div></div>
+          <div class="plate"><img src="../art/collector.jpg" alt="Tithe Collector, a black boss mech with a shield"></div>
+          <div class="dial" style="--p:.75"><i class="arc"></i><div class="face"><b>3</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>4</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:26;--v:22;--g:1px"><i></i></div></div><span class="num">22<span>/26</span></span></div>
+          <div class="row nohull" style="visibility:hidden"><small>HEAT</small><div class="tube" style="--n:1;--v:0;opacity:.0"><i></i></div><span class="num" style="opacity:0">0</span></div>
+          <ul class="kw"><li>Plating 4</li></ul>
+          <div class="reticle"></div>
+        </article>
+        <div class="slot-empty"><span>Empty</span></div>
+        <div class="slot-empty"><span>Empty</span></div>
+      </div>
+
+      <!-- PLAYER LANE 2 -->
+      <div class="lane p l2">
+        <div class="slot-empty"><span>Empty</span></div>
+        <div class="slot-empty"><span>Empty</span></div>
+        <article class="unit ace">
+          <div class="nm"><span class="pil"><img src="../art/kestrel.jpg" alt="Kestrel, pilot"></span>
+            <div><h3>Last Word</h3><span class="sub"><span class="d">Pilot Kestrel</span><span class="p">Kestrel, Riposte 2</span></span></div></div>
+          <div class="plate"><img src="../art/lastword.jpg" alt="Last Word, a red lancer mech"></div>
+          <div class="dial urgent" style="--p:.25"><i class="arc"></i><div class="face"><b>1</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>4</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:10;--v:6"><i></i></div></div><span class="num">6<span>/10</span></span></div>
+          <div class="row"><small>HEAT</small><div class="tube hot" style="--n:4;--v:3"><i></i></div><span class="num">3<span>/4</span></span></div>
+          <ul class="kw"><li>Riposte 2</li></ul>
+        </article>
+      </div>
+
+      <!-- ENEMY LANE 2 -->
+      <div class="lane e l2">
+        <article class="unit enemy">
+          <div class="nm"><span class="pil badge"><svg viewBox="0 0 24 24" fill="none" stroke="#d6b25a" stroke-width="1.8" stroke-linecap="round"><path d="M4 20L20 4M4 14L14 4M10 20L20 10"/></svg></span>
+            <div><h3>Toll Raider</h3><span class="sub"><span class="d">Front</span><span class="p">Front</span></span></div></div>
+          <div class="plate"><img src="../art/raider.jpg" alt="Toll Raider, a rust-coloured mech"></div>
+          <div class="dial urgent" style="--p:.25"><i class="arc"></i><div class="face"><b>1</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>2</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:7;--v:5"><i></i></div></div><span class="num">5<span>/7</span></span></div>
+          <div class="row nohull" style="opacity:0"><small>HEAT</small><div class="tube" style="--n:1;--v:0"><i></i></div><span class="num">0</span></div>
+          <ul class="kw"><li class="none">No keywords</li></ul>
+        </article>
+        <article class="unit enemy">
+          <div class="nm"><span class="pil badge"><svg viewBox="0 0 24 24" fill="none" stroke="#d6b25a" stroke-width="1.8" stroke-linecap="round"><path d="M4 20L20 4M4 14L14 4M10 20L20 10"/></svg></span>
+            <div><h3>Toll Raider</h3><span class="sub"><span class="d">Behind</span><span class="p">Behind</span></span></div></div>
+          <div class="plate"><img src="../art/raider.jpg" alt="Toll Raider, a rust-coloured mech"></div>
+          <div class="dial" style="--p:1"><i class="arc"></i><div class="face"><b>4</b></div><i class="glassdome"></i><span class="cap">CYCLE</span></div>
+          <div class="pwr"><small>PWR</small><b>2</b></div>
+          <div class="row"><small>HULL</small><div class="bar"><div class="seg" style="--n:7;--v:7"><i></i></div></div><span class="num">7<span>/7</span></span></div>
+          <div class="row nohull" style="opacity:0"><small>HEAT</small><div class="tube" style="--n:1;--v:0"><i></i></div><span class="num">0</span></div>
+          <ul class="kw"><li class="none">No keywords</li></ul>
+        </article>
+        <div class="slot-empty"><span>Empty</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- aim line from the dragged card to the target -->
+  <svg class="aim" viewBox="0 0 80 45" aria-hidden="true">
+    <path d="M41 19 C 41.5 15.5, 42.4 13.4, 43.6 12.3"/>
+    <polygon points="44.8,11.2 44.5,13.6 42.4,12.1"/>
+  </svg>
+
+  <!-- top rail -->
+  <header class="toprail">
+    <div class="grp"><span class="stencil">The Toll Road</span><span class="sep"></span><span class="stencil">The Wastes</span><span class="sep"></span><span class="tag">Turn 4</span></div>
+    <div class="wave" title="Next wave"><span class="lamp"></span><span class="t">Reinforcements in 2 turns</span><span class="pips"><i></i><i class="off"></i></span></div>
+  </header>
+
+  <!-- dash -->
+  <section class="dash" aria-label="Dash: hand, piles and controls">
+    <i class="rivet" style="left:1.2rem;top:4.2rem"></i><i class="rivet" style="right:1.2rem;top:4.2rem"></i>
+    <i class="rivet" style="left:1.2rem;bottom:1rem"></i><i class="rivet" style="right:1.2rem;bottom:1rem"></i>
+    <div class="inner">
+      <div class="rail"></div>
+
+      <div class="side-l controls-l">
+        <div class="panel resupply"><span class="lab">Resupply</span>
+          <div class="gauge"><i class="arc"></i><div class="face"><b>3<span>/4</span></b></div></div>
+          <small>charge 3 of 4</small>
+          <div class="ph pips"><i></i><i></i><i></i><i class="off"></i></div>
+        </div>
+        <button class="panel hold" type="button" aria-label="Hold, end turn"><span class="cap"><b>Hold</b></span><small>End turn</small></button>
+      </div>
+
+      <button class="pile draw" type="button" aria-label="Draw pile, 7 cards"><span class="stack"></span><span class="n">7</span><span class="lbl">Draw</span></button>
+
+      <div class="hand">
+        <i class="ghost"></i>
+        <div class="card lift"><span class="ty">Ordnance</span><div class="art"><svg viewBox="0 0 32 32" fill="none" stroke="#ffb53d" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="16" r="9"/><circle cx="16" cy="16" r="2.2" fill="#ffb53d"/><path d="M16 3v6M16 23v6M3 16h6M23 16h6"/></svg></div><h4>Scrap Cannon</h4><p>Deal 3 damage.</p></div>
+        <div class="card"><span class="ty">Ordnance</span><div class="art"><svg viewBox="0 0 32 32" fill="none" stroke="#ffb53d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z"/><path d="M12 19a4 4 0 0 0 4 4"/></svg></div><h4>Coolant Flush</h4><p>Remove all Heat.</p></div>
+        <div class="card"><span class="ty">Ordnance</span><div class="art"><svg viewBox="0 0 32 32" fill="none" stroke="#ffb53d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5a6 6 0 0 0-7 8L5 22l5 5 9-9a6 6 0 0 0 8-7l-4 3-3-1-1-3z"/></svg></div><h4>Rivet</h4><p>Repair 3.</p></div>
+        <div class="card"><span class="ty">Ordnance</span><div class="art"><svg viewBox="0 0 32 32" fill="none" stroke="#ffb53d" stroke-width="2" stroke-linecap="round"><path d="M5 11V5h6M21 5h6v6M27 21v6h-6M11 27H5v-6"/><circle cx="16" cy="16" r="4"/><path d="M16 9v3M16 20v3M9 16h3M20 16h3"/></svg></div><h4>Lock On</h4><p>Next hit on the target is doubled.</p></div>
+        <div class="card"><span class="ty">Mech card</span><div class="art mech"><img src="../art/potluck.jpg" alt="Potluck"></div><h4>Second Wind</h4><p>Steady Potluck.</p></div>
+      </div>
+      
+
+      <button class="pile disc" type="button" aria-label="Discard pile, 3 cards"><span class="stack"></span><span class="n">3</span><span class="lbl">Discard</span></button>
+
+      <div class="side-r">
+        <button class="panel logdrawer" type="button" aria-label="Open the log drawer"><span class="handle"></span><span class="line"><small>Log</small>Toll Raider hits Last Word for 2</span></button>
+        <figure class="polaroid kes" style="margin:0"><img src="../art/kestrel.jpg" alt="Kestrel's photo taped to the dash"><figcaption>Kes</figcaption></figure>
+        <div class="note a">Cycle 1 means it acts. Count it twice. - M</div>
+      </div>
+          </div>
+  </section>
+</main>
+</body>
+</html>
