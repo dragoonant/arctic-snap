@@ -1,5 +1,5 @@
 import { Screen, nav, state } from '../app';
-import { button, h, sleep } from '../dom';
+import { button, h, Kid, sleep, svg } from '../dom';
 import { Battle, unitPower } from '../../core/battle';
 import { Forecast, forecast } from '../../core/forecast';
 import { Action, BattleEvent, Lanes, LANES, SLOTS, Unit } from '../../core/types';
@@ -7,11 +7,14 @@ import { recordVictory } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
 import { clearRun, loadSave, storeSave } from '../../storage';
-import { cardFace, groupCards, hoistSvg, unitPlate, artEl } from '../plates';
+import { cardFace, groupCards, hoistSvg, figureUnit, artEl } from '../plates';
+import { arrive, clank, lunge, recoil, shatterFigure, slide, steam, walkIn } from '../figfx';
+import { figureArt } from '../art';
 import { inspectCard, inspectDef, inspectUnit } from '../inspect';
 import { openSlate, toast, pushLayer } from '../layers';
 import { Fx, Pt, createFx } from '../fx';
 import { settings, stepMs } from '../settings';
+import { playSfx } from '../audio';
 import { bandTrack, problemLine } from './common';
 import { place } from '../bands';
 
@@ -41,13 +44,16 @@ export function fightScreen(resumed: boolean): Screen {
   let busy = false;
   let skip = false;
   let armed: number | null = null;
+  /** A unit of yours picked up by a tap, waiting for a bay to be tapped. */
+  let moving: number | null = null;
   let press: Press | null = null;
   let fx: Fx | null = null;
   let destroyed = false;
   const log: { turn: number; text: string }[] = [];
   let plates = new Map<number, HTMLElement>();
   let lastRects = new Map<number, DOMRect>();
-  let lastNodes = new Map<number, HTMLElement>();
+  let lastFig = new Map<number, { rect: DOMRect; src?: string; flip: boolean }>();
+  let lastSide = new Map<number, 'player' | 'enemy'>();
   let drawer: { list: HTMLElement; close: () => void } | null = null;
 
   const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
@@ -88,37 +94,63 @@ export function fightScreen(resumed: boolean): Screen {
   // ---- rendering ----
   function slotEl(side: 'player' | 'enemy', lane: number, slot: number): HTMLElement {
     const mine = side === 'player';
-    return h('button', { class: `slot s${slot}`, type: 'button', dataset: { side, lane, slot }, 'aria-label': `${mine ? 'Your' : 'Enemy'} open slot, lane ${lane + 1}, slot ${slot + 1}`, onclick: () => tapSlot(side, lane, slot) }, h('i', { class: 'hook' }), 'Open slot');
+    return h('button', { class: 'slot', type: 'button', dataset: { side, lane, slot }, 'aria-label': `${mine ? 'Your' : 'Enemy'} open slot, lane ${lane + 1}, slot ${slot + 1}`, onclick: () => tapSlot(side, lane, slot) }, h('span', { class: 'open', text: 'Open' }));
   }
+
+  /** The painted bay on the deck: a flat trapezoid under the feet, with chevrons on the front one. */
+  const markSvg = (): SVGSVGElement => svg('<svg class="mark" viewBox="0 0 172 26" preserveAspectRatio="none" aria-hidden="true"><path class="edge" d="M16 1H156L171 25H1Z"/><path class="tick" d="M16 1H34M138 1H156M1 25H18M154 25H171"/><g class="chev"><path d="M70 6L80 13L70 20H74L84 13L74 6Z"/><path d="M86 6L96 13L86 20H90L100 13L90 6Z"/></g></svg>');
+
+  const phaseOf = (uid: number): number => (performance.now() / 1000 + uid * 0.9) % 3.6;
 
   function renderBoard(): void {
     const lanes = lanesNow();
-    // Keep a copy of each plate so a destroyed unit can still shatter where it stood.
-    lastRects = new Map();
-    lastNodes = new Map();
+    // Remember where each figure stood, so a destroyed one can still break apart there and a moved one can slide.
     const hostRect = el.getBoundingClientRect();
+    lastRects = new Map();
+    lastFig = new Map();
+    lastSide = new Map();
     for (const [uid, node] of plates) {
       const r = node.getBoundingClientRect();
       lastRects.set(uid, new DOMRect(r.left - hostRect.left, r.top - hostRect.top, r.width, r.height));
-      lastNodes.set(uid, node.cloneNode(true) as HTMLElement);
+      const sp = node.querySelector<HTMLElement>('.sprite');
+      if (sp) {
+        const q = sp.getBoundingClientRect();
+        lastFig.set(uid, { rect: new DOMRect(q.left - hostRect.left, q.top - hostRect.top, q.width, q.height), src: figureArt(node.dataset.art ?? ''), flip: sp.classList.contains('flip') });
+      }
+      lastSide.set(uid, node.dataset.side as 'player' | 'enemy');
     }
     plates = new Map();
     const cell = (side: 'player' | 'enemy', lane: number, slot: number): HTMLElement => {
       const u = lanes[side][lane][slot];
-      if (!u) return slotEl(side, lane, slot);
-      const p = unitPlate(u, lanes, { injured: isInjured(u) });
-      plates.set(u.uid, p);
-      return p;
+      const kids: Kid[] = [markSvg()];
+      if (u) {
+        const p = figureUnit(u, lanes, { injured: isInjured(u), phase: phaseOf(u.uid) });
+        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, isInjured(u)); } }));
+        plates.set(u.uid, p);
+        kids.push(p);
+      } else kids.push(slotEl(side, lane, slot));
+      return h('div', { class: `bay s${slot} ${side === 'player' ? 'ally-side' : 'foe-side'}` }, kids);
     };
     const rows: HTMLElement[] = [];
     for (let lane = 0; lane < LANES; lane++) {
-      const mine = [2, 1, 0].filter((s) => s < SLOTS).map((s) => cell('player', lane, s));
-      const theirs = [0, 1, 2].filter((s) => s < SLOTS).map((s) => cell('enemy', lane, s));
-      rows.push(h('section', { class: `side lane${lane + 1}p`, 'aria-label': `Your lane ${lane + 1}` }, h('div', { class: 'rail' }), mine));
-      rows.push(h('section', { class: `side lane${lane + 1}e`, 'aria-label': `Enemy lane ${lane + 1}` }, h('div', { class: 'rail' }), theirs));
+      const mine = [2, 1, 0].filter((sl) => sl < SLOTS).map((sl) => cell('player', lane, sl));
+      const theirs = [0, 1, 2].filter((sl) => sl < SLOTS).map((sl) => cell('enemy', lane, sl));
+      rows.push(h('section', { class: `side lane${lane + 1}p`, 'aria-label': `Your lane ${lane + 1}` }, mine));
+      rows.push(h('section', { class: `side lane${lane + 1}e`, 'aria-label': `Enemy lane ${lane + 1}` }, theirs));
     }
     board.replaceChildren(h('div', { class: 'gut', 'aria-hidden': 'true' }), ...rows);
     turnEl.replaceChildren(h('b', { text: where.band }), ` · Turn ${battle.state.turn}`, h('span', { class: 'm', text: `Stop ${where.stop} of ${where.stops}` }));
+    // Machines that changed bay slide along the floor to the new one.
+    if (!settings().reduceMotion && lastRects.size) {
+      for (const [uid, node] of plates) {
+        const old = lastRects.get(uid);
+        if (!old) continue;
+        const r = node.getBoundingClientRect();
+        const dx = old.left - (r.left - hostRect.left);
+        const dy = old.top - (r.top - hostRect.top);
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) slide(node, dx, dy, stepMs(300));
+      }
+    }
   }
 
   function waveInfo(): { n: string; label: string; text: string } {
@@ -174,6 +206,10 @@ export function fightScreen(resumed: boolean): Screen {
     renderWave();
     renderZone();
     setTargets(armed);
+    if (moving !== null) {
+      if (!busy && battle.findUnit(moving)) selectMove(moving);
+      else moving = null;
+    }
   }
 
   function say(text: string, turn = battle.state.turn): void {
@@ -310,7 +346,7 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   function clearTargets(): void {
-    el.querySelectorAll('.legal,.legal-ins,.over,.fchip').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over')));
+    el.querySelectorAll('.legal,.legal-ins,.over,.picked,.fchip').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over', 'picked')));
     el.classList.remove('targeting');
     hint.classList.remove('on');
     hideForecast();
@@ -374,6 +410,7 @@ export function fightScreen(resumed: boolean): Screen {
 
   function arm(i: number | null): void {
     armed = i;
+    if (i !== null) moving = null;
     handEl.querySelectorAll('.hang').forEach((n, k) => {
       n.classList.toggle('armed', k === i);
       n.setAttribute('aria-pressed', String(k === i));
@@ -390,12 +427,14 @@ export function fightScreen(resumed: boolean): Screen {
       return false;
     }
     const turnBefore = battle.state.turn;
+    moving = null;
     if (!battle.apply(action)) {
       toast('That did not work.');
       return false;
     }
     autosave(run, battle);
     arm(null);
+    playSfx(action.type === 'play' ? 'card-play' : action.type === 'resupply' ? 'hoist' : action.type === 'pass' ? 'turn-end' : 'tick');
     const events = battle.takeEvents();
     if (events.length === 0) {
       renderAll();
@@ -422,6 +461,33 @@ export function fightScreen(resumed: boolean): Screen {
     arm(i);
   }
 
+  /** Bays the unit may move to (the engine decides). */
+  const canMove = (uid: number): boolean => {
+    const here = locate(uid);
+    for (let lane = 0; lane < LANES; lane++) {
+      for (let slot = 0; slot < SLOTS; slot++) {
+        if (battle.whyNot({ type: 'move', uid, lane, slot }) !== null) continue;
+        const occupant = battle.state.lanes.player[lane][slot];
+        if (occupant || (lane !== here?.lane && slot === battle.state.lanes.player[lane].length)) return true;
+      }
+    }
+    return false;
+  };
+
+  /** Tap-to-move, step one: the figure is picked up and the bays it may go to light up. */
+  function selectMove(uid: number): void {
+    moving = uid;
+    markMoves(uid);
+    plates.get(uid)?.classList.add('picked');
+    hint.textContent = 'Tap a lit bay to move it there (free). Tap it again for details, or tap elsewhere to cancel.';
+  }
+
+  function cancelMove(): void {
+    if (moving === null) return;
+    moving = null;
+    clearTargets();
+  }
+
   function tapUnit(uid: number, source: HTMLElement): void {
     const u = battle.findUnit(uid);
     if (!u) return;
@@ -432,11 +498,38 @@ export function fightScreen(resumed: boolean): Screen {
       const loc = u.side === 'player' ? locate(uid) : null;
       return void perform({ type: 'play', hand: armed, target: loc ?? {} });
     }
+    if (moving !== null) {
+      const from = moving;
+      if (from !== uid && u.side === 'player') {
+        const loc = locate(uid);
+        if (loc) {
+          const a: Action = { type: 'move', uid: from, lane: loc.lane, slot: loc.slot };
+          const why = battle.whyNot(a);
+          if (!why) return void perform(a);
+          if (why !== 'It is already there.') toast(why);
+          return;
+        }
+      }
+      cancelMove();
+      return inspectUnit(source, u, battle.state.lanes, isInjured(u));
+    }
+    if (u.side === 'player' && !busy && canMove(uid)) return selectMove(uid);
     inspectUnit(source, u, battle.state.lanes, isInjured(u));
   }
 
   function tapSlot(side: 'player' | 'enemy', lane: number, slot: number): void {
-    if (armed === null || busy) return;
+    if (busy) return;
+    if (moving !== null) {
+      if (side !== 'player') return cancelMove();
+      const a: Action = { type: 'move', uid: moving, lane, slot };
+      const why = battle.whyNot(a);
+      if (why) {
+        if (why !== 'It is already there.') toast(why);
+        return;
+      }
+      return void perform(a);
+    }
+    if (armed === null) return;
     const card = battle.state.hand[armed];
     if (!card) return;
     if (card.kind === 'ordnance' || side !== 'player') return void perform({ type: 'play', hand: armed, target: card.kind === 'ordnance' ? { lane, slot } : {} });
@@ -460,6 +553,7 @@ export function fightScreen(resumed: boolean): Screen {
     else if (unit) press = { kind: 'unit', id: Number(unit.dataset.uid), el: unit, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
     else {
       if (armed !== null && t.closest('.board') && !t.closest('.slot')) arm(null);
+      if (moving !== null && !t.closest('.slot')) cancelMove();
       return;
     }
     window.addEventListener('pointermove', onMove);
@@ -476,6 +570,7 @@ export function fightScreen(resumed: boolean): Screen {
       // Dragging one of your own units: light the slots it may move to.
       const u = battle.findUnit(p.id);
       if (!u || u.side !== 'player') return void (p.dragging = false);
+      moving = null;
       markMoves(p.id);
     }
     const ghost = p.el.cloneNode(true) as HTMLElement;
@@ -493,17 +588,20 @@ export function fightScreen(resumed: boolean): Screen {
 
   function markMoves(uid: number): void {
     clearTargets();
+    const here = locate(uid);
     el.classList.add('targeting');
     for (let lane = 0; lane < LANES; lane++) {
       for (let slot = 0; slot < SLOTS; slot++) {
         const a: Action = { type: 'move', uid, lane, slot };
         if (battle.whyNot(a) !== null) continue;
         const occupant = battle.state.lanes.player[lane][slot];
+        // A line closes up: an empty bay only counts where the unit would really stand (the next free one, in another lane).
+        if (!occupant && (lane === here?.lane || slot !== battle.state.lanes.player[lane].length)) continue;
         if (occupant) plates.get(occupant.uid)?.classList.add('legal-ins');
         else el.querySelector(`.slot[data-side="player"][data-lane="${lane}"][data-slot="${slot}"]`)?.classList.add('legal');
       }
     }
-    hint.textContent = 'Drop it on a slot, or on another of your units to swap places. Moving is free.';
+    hint.textContent = 'Drop it on a bay, or on another of your units to swap places. Moving is free.';
     hint.classList.add('on');
   }
 
@@ -638,17 +736,19 @@ export function fightScreen(resumed: boolean): Screen {
   });
 
   // ---- playback of the engine's events (rule 34) ----
-  const centre = (r: DOMRect): Pt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  /** Centre of the machine itself (not its plate), relative to the screen; a destroyed one is where it last stood. */
   const hostPoint = (node: HTMLElement | undefined, uid: number): { pt: Pt; rect: DOMRect } | null => {
     const hostRect = el.getBoundingClientRect();
-    if (node && node.isConnected) {
-      const r = node.getBoundingClientRect();
+    const sp = node && node.isConnected ? node.querySelector<HTMLElement>('.sprite') : null;
+    if (sp) {
+      const r = sp.getBoundingClientRect();
       const rect = new DOMRect(r.left - hostRect.left, r.top - hostRect.top, r.width, r.height);
-      return { pt: centre(rect), rect };
+      return { pt: { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.55 }, rect };
     }
-    const last = lastRects.get(uid);
-    return last ? { pt: centre(last), rect: last } : null;
+    const last = lastFig.get(uid)?.rect;
+    return last ? { pt: { x: last.left + last.width / 2, y: last.top + last.height * 0.55 }, rect: last } : null;
   };
+  const hostBox = (): DOMRect => el.getBoundingClientRect();
 
   function float(text: string, at: Pt, cls: string): void {
     const f = h('span', { class: `float ${cls}`, text });
@@ -729,20 +829,39 @@ export function fightScreen(resumed: boolean): Screen {
     checkResult();
   }
 
+  /** The sound of a damage, blocked, heat or status event; big hits get the heavy take. */
+  function sound(ev: BattleEvent): void {
+    const n = Math.abs(parseInt((ev.float ?? '').replace(/[^0-9-]/g, ''), 10) || 0);
+    const text = `${ev.float ?? ''} ${ev.text}`;
+    if (ev.kind === 'damage') playSfx(n >= 4 ? 'hit-heavy' : 'hit-light');
+    else if (ev.kind === 'blocked') playSfx('blocked');
+    else if (ev.kind === 'overheat') playSfx('overheat');
+    else if (ev.kind === 'heat') playSfx('vent', 0.35);
+    else if (/repair|\+\d+ hull/i.test(text)) playSfx('repair');
+    else if (/jam/i.test(text)) playSfx('jam');
+    else if (/lock/i.test(text)) playSfx('lock-on');
+    else playSfx('tick');
+  }
+
   /** Shows one event and returns how long to hold before the next. */
   async function step(events: BattleEvent[], i: number, live: boolean): Promise<number> {
     const ev = events[i];
     const uid = ev.uids[0];
     const node = uid !== undefined ? plates.get(uid) : undefined;
     const info = uid !== undefined ? hostPoint(node, uid) : null;
+    const side = node?.dataset.side as 'player' | 'enemy' | undefined;
     switch (ev.kind) {
       case 'wave':
+        if (live) playSfx('wave');
         await showBanner('Reinforcements', ev.text, 900);
         return 0;
-      case 'deploy':
-        node?.classList.add('arrive');
+      case 'deploy': {
+        if (live) playSfx(node?.dataset.art === 'drone' ? 'drone' : 'deploy');
+        if (live) arrive(node, floats, hostBox(), stepMs(side === 'enemy' ? 520 : 380));
+        else node?.classList.add('pulse');
         if (ev.float && info) float(ev.float, info.pt, 'ok');
-        return stepMs(280);
+        return stepMs(side === 'enemy' ? 520 : 380);
+      }
       case 'attack': {
         // The targets are the next damage or blocked events on the other side.
         let targetUid: number | undefined;
@@ -760,12 +879,13 @@ export function fightScreen(resumed: boolean): Screen {
         }
         const to = targetUid !== undefined ? hostPoint(plates.get(targetUid), targetUid) : null;
         if (live && info && to) {
-          node?.style.setProperty('--lx', `${Math.sign(to.pt.x - info.pt.x) * 14}px`);
-          node?.style.setProperty('--ly', `${Math.sign(to.pt.y - info.pt.y) * 10}px`);
-          node?.classList.add('lunge');
+          // The lunge and the strike effect share one clock: wind up, strike lands at the peak, return.
+          lunge(node, info.pt, to.pt, stepMs(380));
+          await sleep(skip ? 0 : stepMs(90));
           if (fx) await fx.strike(info.pt, to.pt, atk?.side === 'player' ? 0xf2a929 : 0xd9472f, blocked);
-        }
-        return stepMs(live ? 140 : 100);
+          else await sleep(skip ? 0 : stepMs(200));
+        } else if (info) node?.classList.add('pulse');
+        return stepMs(live ? 100 : 100);
       }
       case 'damage':
       case 'blocked':
@@ -774,38 +894,38 @@ export function fightScreen(resumed: boolean): Screen {
       case 'status': {
         if (!info) return stepMs(200);
         if (ev.float) float(ev.float, info.pt, FLOAT_CLASS[ev.kind] ?? 'ok');
+        if (live) sound(ev);
         if (live) {
           if (ev.kind === 'damage') {
-            node?.classList.add('shake');
+            recoil(node, side ?? 'player', stepMs(330));
             fx?.spark({ x: info.pt.x, y: info.pt.y });
           } else if (ev.kind === 'blocked') {
-            node?.classList.add('clang');
+            clank(node, stepMs(300));
             fx?.block(info.pt);
           } else if (ev.kind === 'overheat') {
             node?.classList.add('venting');
-            fx?.vent({ x: info.pt.x, y: info.rect.top + 20 });
-          } else if (ev.kind === 'heat') node?.classList.add('warm');
-          else node?.classList.add('pulse');
-        }
+            steam(floats, { x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 }, stepMs(700));
+            fx?.vent({ x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 });
+          } else if (ev.kind === 'heat') node?.classList.add('warmpop');
+          else {
+            node?.classList.add('pulse');
+            if (/Cycle\s*-/i.test(ev.float ?? '')) node?.querySelector('.stat-chips')?.append(h('em', { class: 'st-chip overclock', text: 'Overclock' }));
+          }
+        } else if (ev.kind === 'damage') node?.classList.add('flash');
+        else node?.classList.add('pulse');
         return stepMs(ev.kind === 'overheat' ? 520 : ev.kind === 'damage' ? 330 : 260);
       }
       case 'destroyed': {
         if (!info) return stepMs(200);
         if (ev.float) float(ev.float, info.pt, 'dmg');
-        if (live) {
-          const ghost = lastNodes.get(uid);
-          if (ghost && !node) {
-            ghost.classList.add('wreck');
-            ghost.style.position = 'absolute';
-            ghost.style.left = `${info.rect.left}px`;
-            ghost.style.top = `${info.rect.top}px`;
-            ghost.style.width = `${info.rect.width}px`;
-            ghost.style.height = `${info.rect.height}px`;
-            floats.append(ghost);
-            setTimeout(() => ghost.remove(), stepMs(700));
-          }
-          fx?.shatter(info.pt);
-        }
+        if (live) playSfx('destroyed');
+        // The snapshot still holds the wreck, so the figure is on the board: swap it for its shards.
+        const gone = node ? { rect: info.rect, src: figureArt(node.dataset.art ?? ''), flip: !!node.querySelector('.sprite.flip') } : lastFig.get(uid);
+        if (live && gone) {
+          shatterFigure(floats, gone.rect, gone.src, gone.flip, stepMs(700));
+          fx?.shatter({ x: info.pt.x, y: info.pt.y });
+          node?.classList.add('wreck');
+        } else node?.classList.add('wreck-soft');
         return stepMs(480);
       }
       default:
@@ -851,13 +971,22 @@ export function fightScreen(resumed: boolean): Screen {
   // ---- start ----
   say(resumed ? `Reopened on turn ${battle.state.turn}. Earlier log lines are not kept when the game is closed.` : (encounter.intro ?? encounter.name), battle.state.turn);
   renderAll();
+  if (!resumed && !settings().reduceMotion) {
+    // The first wave walks in from each edge. Input is never blocked: it is only a movement of the pictures.
+    const hr = el.getBoundingClientRect();
+    let k = 0;
+    for (const node of plates.values()) walkIn(node, hr, 650, (k++ % 6) * 70);
+  }
   if (!settings().reduceMotion) {
     void createFx(fxHost).then((f) => {
       if (destroyed) f.destroy();
       else fx = f;
     }).catch(() => undefined);
   }
-  if (!resumed) void showBanner(encounter.name, encounter.intro ?? '', 2600, false);
+  if (!resumed) {
+    playSfx('fight-start');
+    void showBanner(encounter.name, encounter.intro ?? '', 2600, false);
+  }
   queueMicrotask(checkResult);
 
   return {

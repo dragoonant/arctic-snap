@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-07 | **Milestone:** M2 done; audio and URL next
+**As of:** 2026-12-07 | **Milestone:** M4 and M5 done; pilots (M6) next
 
 ## What works now
 | Area | State | Evidence |
@@ -17,7 +17,8 @@ Rewrite this file at the end of every milestone; do not append.
 | Rule 24 | CSS and listeners in place | no e2e gate yet |
 | Rules 28-34 | Duty-board screens: drag to play, inspect, card-grid picks, log drawer, fills any window | `npm run e2e`; `docs/shots/` |
 | Art | 42 mechs (style approved by the owner), 6 pilots in manhwa style (owner has not confirmed), 1 backdrop | `tools/art/mechs.mjs` |
-| Audio | None | |
+| Audio | 9 music tracks, 22 effects x 3 takes, volume and mute settings | `tools/audio/`; a browser check listed the sounds fired; **not verified by ear** |
+| Board | Animated cut-out figures on deck bays with stat plates; tap or drag to move | `npm run e2e`; `docs/shots/` |
 
 ## Where to play
 A private playtest page (claude.ai artifact, owner only) is republished from `dist/` by hand until Pages is live.
@@ -29,6 +30,7 @@ A private playtest page (claude.ai artifact, owner only) is republished from `di
 See `PLAN.md` section 2 (Q1 to Q6).
 
 ## Next
-1. Owner plays it; fix what they find.
-2. Short items: tap-to-move for units, victory screen check, keep the fight log across a reload.
-3. M4 audio (Audio Studio). 4. Pages once the repo is public. 5. KB entry.
+1. M6 pilots: stat bonuses and one cooldown skill each (D13).
+2. M7 house card types: Rigs, Hymns, Stances (D14).
+3. M8 balance once those are in (D15).
+4. Pages once the repo is public; KB entry.

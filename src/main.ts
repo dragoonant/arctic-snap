@@ -5,7 +5,9 @@ import '@fontsource/barlow/700.css';
 import '@fontsource/barlow/800.css';
 import './ui/wall.css';
 import './ui/ui.css';
+import './ui/board.css';
 import { applySettings } from './ui/settings';
+import { initAudio, playMusic, playSfx, stopMusic } from './ui/audio';
 import { closeTop } from './ui/layers';
 import { ensureSprite } from './ui/plates';
 import { nav, show, state } from './ui/app';
@@ -27,12 +29,27 @@ for (const type of ['selectstart', 'contextmenu'] as const) {
 
 applySettings();
 ensureSprite();
+initAudio();
 
-nav.title = () => void show(titleScreen());
-nav.pilots = () => void show(pilotScreen());
-nav.map = () => void show(state.run && state.run.status !== 'active' ? endScreen() : mapScreen());
-nav.fight = (resumed) => void show(fightScreen(resumed));
-nav.end = () => void show(endScreen());
+// Every button gets the same switch click; screens add their own sounds on top.
+document.addEventListener('click', (event) => {
+  const el = event.target instanceof Element ? event.target.closest('button, [role="button"]') : null;
+  if (el && !(el as HTMLButtonElement).disabled) playSfx(el.matches('.hold, .confirm, [data-confirm]') ? 'ui-confirm' : 'ui-click', 0.6);
+});
+const stop = (): Parameters<typeof stopMusic>[0] => (state.run && state.run.status === 'active' ? (state.run.current() as Parameters<typeof stopMusic>[0]) : null);
+
+nav.title = () => (playMusic('title'), void show(titleScreen()));
+nav.pilots = () => (playMusic('title'), void show(pilotScreen()));
+const endMusic = (): void => playMusic(state.run?.status === 'won' ? 'victory' : 'defeat', false);
+nav.map = () => {
+  const over = !!state.run && state.run.status !== 'active';
+  if (over) endMusic();
+  // The map plays the band's own track, never the boss track: that starts with the fight.
+  else playMusic(stopMusic({ band: stop()?.band }));
+  void show(over ? endScreen() : mapScreen());
+};
+nav.fight = (resumed) => (playMusic(stopMusic(stop())), void show(fightScreen(resumed)));
+nav.end = () => (endMusic(), void show(endScreen()));
 nav.howto = () => void show(howtoScreen());
 
 document.addEventListener('keydown', (ev) => {

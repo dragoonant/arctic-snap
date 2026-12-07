@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M2 done 2026-12-07: duty-board screens on the real engine with all 42 mech pictures and six pilot portraits. Audio (M4) and the public URL (waiting on the repo being made public) are next.
+**Status:** M5 done 2026-12-07: animated mech figures on the board, music and sound in (not yet heard by the owner). Next: pilots (M6), house card types (M7), then balance (M8).
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -38,7 +38,7 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 |---|---|
 | 1 Playable first | Plays locally; no URL yet (Q3) |
 | 8 No native tooltips, numbers from the engine, never assume a choice | Engine side met: `legalActions`, `whyNot`, `apply`; the screens use them from M2 |
-| 9, 35 Audio judged by ear, several takes | No audio yet |
+| 9, 35 Audio judged by ear, several takes | Three takes of each of 22 effects, never the same twice running; 9 music tracks; levelled. Not verified by ear |
 | 11 Privacy | Commits are authored as Claude; nothing names the owner |
 | 12, 20 Questions in the UI, never block | In use |
 | 19 KB entry each milestone | Owed: no `the-long-watch.md` in tabletop-kb yet |
@@ -66,8 +66,8 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M1 | Engine contract and saves | Plain-JSON state with the RNG inside it; `legalActions` and `whyNot`; autosave and Continue (rule 22); sim invariants and a save round trip | done | 2026-12-07 |
 | M2 | Screens rebuilt to rules 28-34 under the approved concept | Battle, map and reward screens pass the rule walk at 1280 x 720, 1920 x 1080, 2560 x 1080 and a phone both ways; how-to-play and keyword help | done; still short: no tap-to-move for units (drag only), fight log not kept across a reload, victory screen not yet seen in a browser | 2026-12-07 |
 | M3 | Art | 42 mechs and 6 pilots in the game, keyed by unit id | done (pilot style not yet confirmed by the owner) | 2026-12-07 |
-| M4 | Audio | Music per band plus title and boss, several takes of every repeating sound, volume and mute settings; marked "not verified by ear" until the owner listens (rules 9, 35) | next | |
-| M5 | Board figures (D12) | Mechs stand on the board as animated cut-out figures with a base plate for Hull, Power, Cycle and Heat; e2e still green at five sizes | | |
+| M4 | Audio | Music per band plus title and boss, several takes of every repeating sound, volume and mute settings; marked "not verified by ear" until the owner listens (rules 9, 35) | done; **not verified by ear**: the owner has not listened yet | 2026-12-07 |
+| M5 | Board figures (D12) | Mechs stand on the board as animated cut-out figures with a base plate for Hull, Power, Cycle and Heat; e2e still green at five sizes | done; short: landscape phone board is cramped, keyword chips hidden on phone plates | 2026-12-07 |
 | M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | | |
 | M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | | |
 | M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | | |

@@ -114,7 +114,7 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
     h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
     h('i', { class: 'hook' }),
     h('div', { class: 'top-row' }, artEl(def), h('div', { class: `cyc${u.timer <= 1 ? ' soon' : ''}` }, h('span', { class: 'lbl', text: 'Cycle' }), h('b', { class: 'st st-big', text: String(u.timer) }))),
-    h('div', { class: 'name' }, h('h3', { class: 'st', text: def.name }), who ? h('span', { class: 'who', text: who }) : null),
+    h('div', { class: 'name' }, h('h3', { class: `st${def.name.length > 10 ? ' long' : ''}`, text: def.name, title: def.name }), who ? h('span', { class: 'who', text: who }) : null),
     h('div', { class: 'hullrow' }, h('span', { class: 'lbl', text: 'Hull' }), h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', {}, String(u.hull), h('small', { text: `/${def.hull}` }))),
     h(
       'div',
@@ -283,7 +283,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
       'div',
       { class: 'base' },
       h('i', { class: 'bpaint' }),
-      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace ? h('span', { class: 'who', text: def.pilot }) : null),
+      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace && !def.boss && def.name.length + def.pilot.length <= 14 ? h('span', { class: 'who', text: def.pilot }) : null),
       h(
         'div',
         { class: 'bs-main' },
@@ -291,7 +291,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
         h(
           'div',
           { class: 'bs-vit' },
-          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(u.hull), h('small', { text: `/${def.hull}` }))),
+          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(Math.max(0, u.hull)), h('small', { text: `/${def.hull}` }))),
           h(
             'div',
             { class: 'bs-line' },

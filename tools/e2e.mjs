@@ -24,7 +24,7 @@ const check = (ok, what) => {
   }
 };
 
-async function freePort(from = 5322) {
+async function freePort(from = 5330) {
   for (let port = from; port < from + 8; port++) {
     const free = await new Promise((resolve) => {
       const s = net.createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true))).listen(port);
@@ -87,6 +87,56 @@ async function drag(page, from, to) {
   await page.mouse.up();
 }
 
+/** Up to 24 quick stills; returns six of them, starting just before the first one where `flag` (a page-side test) is true. */
+async function grab(page, w, flag, total = 24) {
+  const frames = [];
+  const marks = [];
+  for (let i = 0; i < total; i++) {
+    marks.push(await page.evaluate(flag));
+    frames.push(await page.screenshot({ clip: { x: 0, y: 40, width: w, height: 450 }, scale: 'css' }));
+    if (marks.some(Boolean) && i >= marks.findIndex(Boolean) + 6) break;
+  }
+  const first = marks.findIndex(Boolean);
+  if (first < 0) return null;
+  const from = Math.max(0, Math.min(first - 1, frames.length - 6));
+  return frames.slice(from, from + 6);
+}
+const LUNGING = () => !!document.querySelector('.unit.lunging');
+const SHATTERING = () => document.querySelectorAll('.shard').length > 0;
+const saveFrames = (tag, frames) => frames.forEach((b, i) => fs.writeFileSync(path.join(SHOTS, `seq-${tag}-${i}.png`), b));
+
+/** Every unit on the board has a cut-out that loaded. */
+const figuresLoaded = (page) =>
+  page.evaluate(() => {
+    const us = [...document.querySelectorAll('.fight .unit.fig')];
+    return { n: us.length, bad: us.filter((u) => { const i = u.querySelector('.sprite img'); return !i || !i.complete || i.naturalWidth === 0; }).map((u) => u.dataset.name) };
+  });
+
+/** Tap one of your figures, then a lit bay: it moves. Returns what happened. */
+async function tapToMove(page) {
+  const unit = page.locator('.unit.ally').first();
+  const before = await unit.boundingBox();
+  const uid = await unit.getAttribute('data-uid');
+  await unit.click();
+  const picked = await page.locator('.unit.picked').count();
+  const lit = await page.locator('.slot.legal[data-side="player"]').count();
+  if (!picked || !lit) return { picked, lit, moved: false };
+  await page.locator('.slot.legal[data-side="player"]').first().click();
+  await idle(page);
+  await page.waitForTimeout(450);
+  const after = await page.locator(`.unit[data-uid="${uid}"]`).boundingBox();
+  return { picked, lit, moved: Math.abs(after.x - before.x) > 4 || Math.abs(after.y - before.y) > 4, cleared: (await page.locator('.unit.picked').count()) === 0 };
+}
+
+/** Opens inspect on a figure: tap it (once or twice: the first tap of your own figure picks it up). */
+async function openInspect(page, sel) {
+  for (let i = 0; i < 3 && !(await page.locator('.inspect').count()); i++) {
+    await page.locator(sel).first().click();
+    await page.waitForTimeout(220);
+  }
+  await page.waitForSelector('.inspect');
+}
+
 const idle = (page) => page.waitForFunction(() => !document.querySelector('.fight.busy'), null, { timeout: 30000 });
 
 async function startClimb(page) {
@@ -112,7 +162,7 @@ const readFight = (page) =>
     resupply: document.querySelector('.hoist')?.getAttribute('aria-label'),
   }));
 
-async function playFirstFight(page, first = { dragged: false, moved: false }) {
+async function playFirstFight(page, first = { dragged: false, moved: false }, cap = { attack: false, destroy: false }) {
   let hold = 0;
   for (let turn = 0; turn < 60; turn++) {
     await idle(page);
@@ -158,6 +208,13 @@ async function playFirstFight(page, first = { dragged: false, moved: false }) {
         await hand.nth(dmg.i).click();
         await enemies.nth(best).click();
       }
+      if (!cap.destroy) {
+        const frames = await grab(page, 1280, SHATTERING);
+        if (frames) {
+          cap.destroy = true;
+          saveFrames('destroy', frames);
+        }
+      }
       if (first.tapSkip === undefined) {
         first.tapSkip = true;
         await page.waitForTimeout(120);
@@ -180,7 +237,15 @@ async function playFirstFight(page, first = { dragged: false, moved: false }) {
     if (charged) await page.locator('.hoist').click();
     else {
       hold++;
+      const soon = await page.locator('.unit.foe[data-timer="1"]').count();
       await page.getByRole('button', { name: /Hold/ }).click();
+      if (soon && !cap.attack) {
+        const frames = await grab(page, 1280, LUNGING);
+        if (frames) {
+          cap.attack = true;
+          saveFrames('attack', frames);
+        }
+      }
     }
   }
   return false;
@@ -228,9 +293,26 @@ async function main() {
     await page.waitForSelector('.screen.fight');
     await page.waitForTimeout(500);
 
-    // inspect: a unit and a hand card, in place
+    const figs = await figuresLoaded(page);
+    check(figs.n >= 2 && figs.bad.length === 0, `every unit on the board has a figure image that loaded (${figs.n} units${figs.bad.length ? ', missing ' + figs.bad.join(',') : ''})`);
+    const tiny = await page.evaluate(() => {
+      const out = [];
+      document.querySelectorAll('.fight .unit.fig *').forEach((e) => {
+        const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (own && parseFloat(getComputedStyle(e).fontSize) < 11.95) out.push(`${e.className}:${getComputedStyle(e).fontSize}`);
+      });
+      return out;
+    });
+    check(tiny.length === 0, `no text on a figure plate under 12 px at 1280x720${tiny.length ? ': ' + tiny.slice(0, 4).join(' ') : ''}`);
+    const mv = await tapToMove(page);
+    check(mv.picked > 0 && mv.lit > 0, `tapping your figure picks it up and lights its legal bays (${mv.lit} lit)`);
+    check(mv.moved && mv.cleared, 'tapping a lit bay moves the figure there and clears the selection');
     await page.locator('.unit.ally').first().click();
-    await page.waitForSelector('.inspect');
+    await page.mouse.click(8, 8);
+    check((await page.locator('.unit.picked').count()) === 0, 'tapping elsewhere cancels a picked figure');
+
+    // inspect: a unit and a hand card, in place
+    await openInspect(page, '.unit.ally');
     check((await page.locator('.inspect-lines li').count()) >= 4, 'inspect on a unit lists its terms');
     await shot(page, '06-inspect');
     await page.keyboard.press('Escape');
@@ -280,7 +362,7 @@ async function main() {
       check(JSON.stringify(same.hand) === JSON.stringify(hold0.hand), `a refused drop leaves the hand as it was${JSON.stringify(same.hand) === JSON.stringify(hold0.hand) ? '' : ` ${JSON.stringify(hold0.hand)} -> ${JSON.stringify(same.hand)}`}`);
     }
 
-    const won = await playFirstFight(page);
+    const won = await playFirstFight(page, undefined, { attack: false, destroy: false });
     check(won, 'the first fight is won through real pointer input');
     if (!won) await shot(page, 'x-fight-lost');
 
@@ -336,7 +418,7 @@ async function main() {
         await tile.click();
         const confirm = page.locator('.confirm-host .btn');
         const text = (await confirm.innerText()).trim();
-        check(/^(Recruit|Take) /i.test(text), `pick asks to confirm with a named button (${text})`);
+        check(/^(Recruit|Take|Scrap|Bolt|Fit|Mount) /i.test(text), `pick asks to confirm with a named button (${text})`);
         await shot(page, '04-reward-pick');
         await confirm.click();
         await page.waitForSelector('.screen.map');
@@ -405,10 +487,13 @@ async function main() {
       await v.page.waitForSelector('.screen.fight');
       await v.page.waitForTimeout(2800);
       await look('fight');
+      const sf = await figuresLoaded(v.page);
+      if (sf.n < 2 || sf.bad.length) bad.push(`figures not loaded: ${JSON.stringify(sf)}`);
+      const cyc = await v.page.evaluate(() => Math.min(...[...document.querySelectorAll('.fight .unit.fig .bs-cyc b')].map((b) => parseFloat(getComputedStyle(b).fontSize))));
+      if (!(cyc >= 28)) bad.push(`Cycle numeral only ${cyc}px`);
       await shot(v.page, `z-${tag}-fight`);
       // inspect and a pile at this size
-      await v.page.locator('.unit.ally').first().click();
-      await v.page.waitForSelector('.inspect');
+      await openInspect(v.page, '.unit.ally');
       const ib = await v.page.locator('.inspect').boundingBox();
       if (ib.x < -1 || ib.y < -1 || ib.x + ib.width > w + 1 || ib.y + ib.height > h + 1) bad.push(`inspect off screen ${JSON.stringify(ib)}`);
       await shot(v.page, `z-${tag}-inspect`);

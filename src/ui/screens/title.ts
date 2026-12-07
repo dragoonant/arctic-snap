@@ -5,6 +5,7 @@ import { holderName } from '../../core/watch';
 import { describeSave, openSave, readSave } from '../../session';
 import { RUN_KEY, WATCH_KEY, clearRun, loadSave } from '../../storage';
 import { forgetSettings, settings, updateSettings } from '../settings';
+import { audioSettings, forgetAudio, playSfx, updateAudio } from '../audio';
 import { artEl } from '../plates';
 import { mechArt, pilotArt } from '../art';
 import { openSlate } from '../layers';
@@ -155,9 +156,16 @@ function openSettings(): void {
   const render = (): void => {
     const s = settings();
     const seg = (label: string, active: boolean, on: () => void): HTMLElement => h('button', { class: `seg${active ? ' on' : ''}`, type: 'button', 'aria-pressed': String(active), onclick: on, text: label });
+    const a = audioSettings();
+    const LEVELS: [string, number][] = [['Off', 0], ['Low', 0.25], ['Mid', 0.5], ['High', 0.8], ['Full', 1]];
+    const level = (name: string, value: number, set: (v: number) => void): HTMLElement =>
+      h('div', { class: 'set-row' }, h('span', { class: 'set-name', text: name }), h('div', { class: 'segs' }, ...LEVELS.map(([label, v]) => seg(label, Math.abs(value - v) < 0.01, () => { set(v); render(); }))));
     body.replaceChildren(
       h('div', { class: 'set-row' }, h('span', { class: 'set-name', text: 'Effects speed' }), h('div', { class: 'segs' }, seg('Normal', s.speed === 'normal', () => { updateSettings({ speed: 'normal' }); render(); }), seg('Fast', s.speed === 'fast', () => { updateSettings({ speed: 'fast' }); render(); }))),
       h('div', { class: 'set-row' }, h('span', { class: 'set-name', text: 'Reduce motion' }), h('div', { class: 'segs' }, seg('Off', !s.reduceMotion, () => { updateSettings({ reduceMotion: false }); render(); }), seg('On', s.reduceMotion, () => { updateSettings({ reduceMotion: true }); render(); }))),
+      level('Music', a.music, (v) => updateAudio({ music: v })),
+      level('Sound effects', a.sfx, (v) => { updateAudio({ sfx: v }); playSfx('hit-light'); }),
+      h('div', { class: 'set-row' }, h('span', { class: 'set-name', text: 'Mute everything' }), h('div', { class: 'segs' }, seg('Off', !a.muted, () => { updateAudio({ muted: false }); render(); }), seg('On', a.muted, () => { updateAudio({ muted: true }); render(); }))),
       h('p', { class: 'set-note', text: 'Reduce motion turns off lunges, shakes, shatters and the hangar shutter. Numbers and banners still show.' }),
       h('div', { class: 'set-row' }, h('span', { class: 'set-name', text: 'Saved data' }), button('Delete all saved data', () => confirmDelete(), { cls: 'small', color: 'var(--red)' })),
     );
@@ -183,6 +191,7 @@ function confirmDelete(): void {
             // Nothing stored if storage is blocked.
           }
           forgetSettings();
+          forgetAudio();
           nav.title();
         },
       },

@@ -145,5 +145,14 @@ export function initAudio(): void {
   });
 }
 
-/** Music for a band of the climb (0 Wastes, 1 Cloud Layer, 2 Dead Docks, 3 Orbit, 4 the Cradle). */
-export const bandMusic = (band: number): string => ['wastes', 'cloud', 'docks', 'orbit', 'cradle'][band] ?? 'wastes';
+/** Music for a stop of the climb, from its band name and what kind of fight it is. */
+export function stopMusic(stop: { band?: string; boss?: boolean; cradle?: boolean } | null | undefined): string {
+  if (stop?.cradle) return 'cradle';
+  if (stop?.boss) return 'boss';
+  const band = (stop?.band ?? '').toLowerCase();
+  if (band.includes('cloud')) return 'cloud';
+  if (band.includes('dock')) return 'docks';
+  if (band.includes('orbit')) return 'orbit';
+  if (band.includes('cradle')) return 'cradle';
+  return 'wastes';
+}

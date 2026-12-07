@@ -102,7 +102,7 @@ function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: numbe
 
 /** A unit on the board. */
 export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, injured = false): void {
-  open(source, unitPlate(u, lanes, { injured }), liveLines(u, lanes, injured), 290);
+  open(source, unitPlate(u, lanes, { injured, big: true }), liveLines(u, lanes, injured), 290);
 }
 
 /** A card, wherever it is shown. */
