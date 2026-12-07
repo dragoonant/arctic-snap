@@ -6,7 +6,7 @@ import { UnitDef } from '../src/core/types';
 import { EMBERLANCE_DECK, KESTREL, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WASTES, WATCH_ZERO } from '../src/data/content';
 
 const parts: CradleParts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-const makeRun = () => new Run({ ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, 1);
+const makeRun = () => new Run({ ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: [], mods: MODS }, 1);
 
 const unit = (over: Partial<UnitDef>): UnitDef => ({ id: 'u', name: 'U', hull: 10, power: 3, cycle: 3, heatCap: 4, heatPerAttack: 0, color: 0, ...over });
 

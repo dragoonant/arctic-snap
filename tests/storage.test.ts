@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Run } from '../src/core/run';
 import { emptySave } from '../src/core/watch';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS } from '../src/data/content';
+import { CLIMB, HYMNS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, STANCES } from '../src/data/content';
 import { RUN_KEY, WATCH_KEY, clearRun, loadRun, loadSave, storageProblem, storeRun, storeSave } from '../src/storage';
 import { Battle } from '../src/core/battle';
 
@@ -15,7 +15,7 @@ class FakeStore {
 
 const pilot = PILOTS[0];
 const ids = PILOTS.map((p) => p.ace.id);
-const run = () => new Run({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, 3);
+const run = () => new Run({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, 3);
 const parts = (battle: Battle | null = null) => ({ pilotId: pilot.ace.id, house: pilot.house, run: run().toJSON(), battle: battle ? battle.state : null });
 const put = (s: FakeStore, v: unknown) => s.data.set(RUN_KEY, typeof v === 'string' ? v : JSON.stringify(v));
 
@@ -28,14 +28,39 @@ describe('run save envelope', () => {
     const got = loadRun(ids, s);
     expect(got.ok).toBe(true);
     if (!got.ok) return;
-    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 1, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
+    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 2, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
     expect(got.save.battle).toStrictEqual(battle.state);
     expect(Battle.fromState(got.save.battle!).state).toStrictEqual(battle.state);
-    expect(Run.fromJSON({ ace: pilot.ace, deck: [], stops: [], recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, got.save.run).toJSON()).toStrictEqual(r.toJSON());
+    expect(Run.fromJSON({ ace: pilot.ace, deck: [], stops: [], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, got.save.run).toJSON()).toStrictEqual(r.toJSON());
 
     storeRun(parts(), s);
     const again = loadRun(ids, s);
     expect(again.ok && again.save.battle).toBeNull();
+  });
+
+  it('a mid-fight save keeps Rigs, a Stance, the Hymn and a cooling skill', () => {
+    const s = new FakeStore();
+    const r = run();
+    const battle = r.startBattle();
+    const ace = battle.allUnits('player')[0];
+    const card = (kind: string) => battle.state.deck.find((c) => c.kind === kind)!;
+    for (const c of [card('rig'), card('rig')]) battle.state.hand = [c], battle.apply({ type: 'play', hand: 0, target: { uid: ace.uid } });
+    battle.state.hand = [STANCES[0]];
+    battle.apply({ type: 'play', hand: 0, target: { uid: ace.uid } });
+    battle.state.hand = [HYMNS[0]];
+    battle.apply({ type: 'play', hand: 0, target: {} });
+    ace.hull = 3;
+    expect(battle.apply({ type: 'skill', uid: ace.uid })).toBe(true);
+    expect(storeRun({ ...parts(battle), run: r.toJSON() }, s)).toBe(true);
+    const got = loadRun(ids, s);
+    expect(got.ok).toBe(true);
+    if (!got.ok) return;
+    const back = Battle.fromState(got.save.battle!);
+    expect(back.state).toStrictEqual(battle.state);
+    const u = back.allUnits('player')[0];
+    expect([u.rigs.length, u.stance?.id, back.state.hymn?.card.id, u.cd]).toEqual([2, STANCES[0].id, HYMNS[0].id, 6]);
+    for (const b of [back, battle]) b.pass();
+    expect(back.state).toStrictEqual(battle.state);
   });
 
   it('reports no save, then clears one', () => {
@@ -64,8 +89,12 @@ describe('run save envelope', () => {
     expect(reason(s)).toMatch(/different game/);
     put(s, null);
     expect(reason(s)).toMatch(/different game/);
-    put(s, { ...env, version: 2 });
+    put(s, { ...env, version: 3 });
     expect(reason(s)).toMatch(/newer version/);
+    put(s, { ...env, version: 1 });
+    expect(reason(s)).toBe('This climb was saved by an older version of the game and cannot be reopened.');
+    put(s, { ...env, version: 0 });
+    expect(reason(s)).toMatch(/unknown old version/);
     put(s, { ...env, version: 'x' });
     expect(reason(s)).toMatch(/newer version/);
     put(s, { ...env, pilotId: 'gone' });

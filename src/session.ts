@@ -12,6 +12,7 @@ const contentFor = (pilot: PilotInfo, stops: Stop[], hullBonus = 0): RunContent 
   stops,
   recruits: RECRUITS,
   ordnance: ORDNANCE_POOL,
+  housePool: pilot.pool,
   mods: MODS,
 });
 

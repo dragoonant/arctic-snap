@@ -1,8 +1,9 @@
-import { unitPower } from '../core/battle';
-import { CardDef, Lanes, OrdnanceCard, Unit, UnitDef } from '../core/types';
+import { unitKeywords, unitMaxHull, unitPower } from '../core/battle';
+import { describeBonus } from '../core/pilot';
+import { ActiveHymn, CardDef, Lanes, OrdnanceCard, Unit, UnitDef } from '../core/types';
 import { h, svg } from './dom';
 import { figureArt, figureFlip, mechArt, pilotArt } from './art';
-import { keywordLines, statusLines } from './keywords';
+import { gearChips, keywordLines, statusLines } from './keywords';
 
 export const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
 const initials = (name: string): string =>
@@ -21,6 +22,10 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-acid" viewBox="0 0 64 64"><g fill="currentColor"><path d="M24 4h16v12l12 30a8 8 0 0 1-7 12H19a8 8 0 0 1-7-12l12-30z"/></g><g fill="#f0e8d4"><circle cx="28" cy="42" r="4"/><circle cx="38" cy="36" r="3"/><circle cx="36" cy="48" r="2.5"/></g></symbol>
 <symbol id="i-gear" viewBox="0 0 64 64"><g fill="currentColor"><path d="M26 4h12l2 8 6 3 7-4 8 8-4 7 3 6 8 2v12l-8 2-3 6 4 7-8 8-7-4-6 3-2 8H26l-2-8-6-3-7 4-8-8 4-7-3-6-8-2V26l8-2 3-6-4-7 8-8 7 4 6-3z" transform="scale(.9) translate(4 4)"/></g><circle cx="32" cy="32" r="9" fill="#f0e8d4"/></symbol>
 <symbol id="i-mech" viewBox="0 0 64 64"><g fill="currentColor"><rect x="14" y="6" width="36" height="26" rx="8"/><rect x="8" y="34" width="48" height="16" rx="3"/><rect x="14" y="50" width="12" height="10" rx="2"/><rect x="38" y="50" width="12" height="10" rx="2"/></g><rect x="20" y="14" width="24" height="8" rx="2" fill="#f0e8d4"/></symbol>
+<symbol id="i-rig" viewBox="0 0 64 64"><g fill="currentColor"><rect x="6" y="14" width="52" height="36" rx="4"/></g><g fill="#f0e8d4"><circle cx="15" cy="23" r="3.4"/><circle cx="49" cy="23" r="3.4"/><circle cx="15" cy="41" r="3.4"/><circle cx="49" cy="41" r="3.4"/><path d="M24 22h16v6H24zM24 36h16v6H24z"/></g></symbol>
+<symbol id="i-hymn" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M6 32c6-14 10-14 13 0s7 14 13 0 7-14 13 0 5 8 13 0"/></g><g fill="currentColor"><circle cx="19" cy="14" r="4"/><circle cx="45" cy="50" r="4"/></g></symbol>
+<symbol id="i-stance" viewBox="0 0 64 64"><g fill="currentColor"><path d="M8 52l14-24 8 4 6-20 6 6 10-8-6 22 6 4-12 26h-8l8-18-8-4-8 22z"/></g></symbol>
+<symbol id="i-skill" viewBox="0 0 64 64"><g fill="currentColor"><path d="M32 4l7 18 19 2-14 12 5 19-17-10-17 10 5-19L6 24l19-2z"/></g></symbol>
 <g id="link"><rect x="-6" y="0" width="12" height="17" rx="6" fill="none" stroke="#9a9086" stroke-width="3.2"/></g>
 </defs></svg>`;
 
@@ -89,16 +94,20 @@ export function artEl(def: UnitDef, withPilot = true): HTMLElement {
 
 export interface PlateOpts {
   injured?: boolean;
+  /** The Hymn being sung, for the numbers it changes. */
+  hymn?: ActiveHymn | null;
   /** Inspect view: the whole, uncut picture beside the Cycle. */
   big?: boolean;
 }
 
 export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElement {
   const def = u.def;
-  const power = unitPower(u, lanes);
-  const hpPct = Math.max(0, Math.min(100, (u.hull / def.hull) * 100));
-  const low = u.hull / def.hull <= 0.5;
-  const chips = [...keywordLines(def.keywords).map((k) => k.chip), ...statusLines(u).map((s) => s.chip)];
+  const power = unitPower(u, lanes, opts.hymn ?? null);
+  const max = unitMaxHull(u, opts.hymn ?? null);
+  const hpPct = Math.max(0, Math.min(100, (u.hull / max) * 100));
+  const low = u.hull / max <= 0.5;
+  const chips = [...keywordLines(unitKeywords(u)).map((k) => k.chip), ...statusLines(u).map((s) => s.chip)];
+  const gear = gearChips(u);
   const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
   const who = def.ace ? `Ace ${def.pilot ?? ''}` : (def.pilot ?? '');
   const el = h(
@@ -109,20 +118,20 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name },
       tabindex: '0',
       role: 'button',
-      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${def.hull}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${opts.injured ? ' Injured.' : ''}`,
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${opts.injured ? ' Injured.' : ''}`,
     },
     h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
     h('i', { class: 'hook' }),
     h('div', { class: 'top-row' }, artEl(def), h('div', { class: `cyc${u.timer <= 1 ? ' soon' : ''}` }, h('span', { class: 'lbl', text: 'Cycle' }), h('b', { class: 'st st-big', text: String(u.timer) }))),
     h('div', { class: 'name' }, h('h3', { class: `st${def.name.length > 10 ? ' long' : ''}`, text: def.name, title: def.name }), who ? h('span', { class: 'who', text: who }) : null),
-    h('div', { class: 'hullrow' }, h('span', { class: 'lbl', text: 'Hull' }), h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', {}, String(u.hull), h('small', { text: `/${def.hull}` }))),
+    h('div', { class: 'hullrow' }, h('span', { class: 'lbl', text: 'Hull' }), h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', {}, String(u.hull), h('small', { text: `/${max}` }))),
     h(
       'div',
       { class: 'mid' },
       h('div', { class: 'pow' }, h('span', { class: 'lbl', text: 'Power' }), h('b', { class: `st${power > def.power ? ' up' : ''}`, text: String(power) })),
       def.heatCap > 0 ? h('div', { class: 'heat' }, h('span', { class: 'lbl' }, 'Heat ', h('b', { text: `${u.heat}/${def.heatCap}` })), h('span', { class: 'lamps' }, lamps)) : null,
     ),
-    h('div', { class: 'kw' }, chips.map((c) => h('em', { text: c }))),
+    h('div', { class: 'kw' }, chips.map((c) => h('em', { text: c })), gear.map((g) => h('em', { class: `gear ${g.kind}`, text: g.name }))),
     def.boss ? h('span', { class: 'tag boss-tag', text: 'Boss' }) : null,
     def.ace ? h('span', { class: 'tag ace-tag', text: 'Ace' }) : null,
     opts.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
@@ -141,6 +150,13 @@ export interface FaceOpts {
   /** Stats to show instead of the card's own frame (the run's ace after mods). */
   def?: UnitDef;
 }
+
+/** House colours: the stripe on a Rig, Hymn or Stance card, and its tint. */
+export const HOUSE_CARD: Record<'rig' | 'hymn' | 'stance', { house: string; type: string; icon: string }> = {
+  rig: { house: '#e2b21f', type: 'Rig', icon: 'rig' },
+  hymn: { house: '#2fa79a', type: 'Hymn', icon: 'hymn' },
+  stance: { house: '#c8402c', type: 'Stance', icon: 'stance' },
+};
 
 export function cardFace(card: CardDef, o: FaceOpts = {}): HTMLElement {
   const common = (el: HTMLElement): HTMLElement => {
@@ -161,6 +177,22 @@ export function cardFace(card: CardDef, o: FaceOpts = {}): HTMLElement {
       ),
     );
   }
+  if (card.kind === 'rig' || card.kind === 'hymn' || card.kind === 'stance') {
+    const k = HOUSE_CARD[card.kind];
+    const extra = card.kind === 'hymn' ? `${card.turns} turns${card.exhaust ? ' · Used up' : ''}` : '';
+    return common(
+      h(
+        'div',
+        { class: `plate card house ${card.kind}`, style: `--house:${k.house}` },
+        h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
+        h('div', { class: 'kind' }, h('b', { class: 'st', text: k.type.toUpperCase() })),
+        h('div', { class: 'ico' }, icon(k.icon)),
+        h('h4', { class: 'st', text: card.name }),
+        extra ? h('div', { class: 'type', text: extra }) : null,
+        h('p', { text: card.text }),
+      ),
+    );
+  }
   return common(unitFace(o.def ?? card.unit, { ...o, text: card.text }));
 }
 
@@ -168,6 +200,8 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
   const hull = o.injured ? Math.ceil(def.hull / 2) : def.hull;
   const chips = keywordLines(def.keywords).map((k) => h('em', { text: k.chip }));
   const mods = (o.mods ?? def.mods ?? []).map((m) => h('em', { class: 'mod', text: m }));
+  const pilotChips = def.bonus && describeBonus(def.bonus) ? [h('em', { class: 'bonus', text: describeBonus(def.bonus) })] : [];
+  if (def.skill) pilotChips.push(h('em', { class: 'skill-chip', text: def.skill.name }));
   return h(
     'div',
     { class: `plate card mech${o.ace ? ' is-ace' : ''}${o.injured ? ' is-injured' : ''}`, style: `--house:${hex(def.color)}` },
@@ -182,7 +216,7 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
       h('span', {}, h('b', { text: String(def.power) }), h('i', { text: 'Power' })),
       h('span', {}, h('b', { text: String(def.cycle) }), h('i', { text: 'Cycle' })),
     ),
-    chips.length || mods.length ? h('div', { class: 'kw' }, chips, mods) : null,
+    chips.length || mods.length || pilotChips.length ? h('div', { class: 'kw' }, chips, mods, pilotChips) : null,
     o.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
   );
 }
@@ -196,7 +230,8 @@ export function groupCards(cards: CardDef[]): { card: CardDef; count: number }[]
     if (hit) hit.count++;
     else map.set(key, { card: c, count: 1 });
   }
-  return [...map.values()].sort((a, b) => (a.card.kind === b.card.kind ? a.card.name.localeCompare(b.card.name) : a.card.kind === 'unit' ? -1 : 1));
+  const order: Record<CardDef['kind'], number> = { unit: 0, ordnance: 1, rig: 2, hymn: 2, stance: 2 };
+  return [...map.values()].sort((a, b) => (a.card.kind === b.card.kind ? a.card.name.localeCompare(b.card.name) : order[a.card.kind] - order[b.card.kind]));
 }
 
 /** A salvage mod shown as a card. */
@@ -235,6 +270,8 @@ function figureStandIn(def: UnitDef): SVGSVGElement {
 
 export interface FigureOpts {
   injured?: boolean;
+  /** The Hymn being sung, for the numbers it changes. */
+  hymn?: ActiveHymn | null;
   /** Seconds into the sway loop, so the idle motion never restarts when the board is redrawn. */
   phase?: number;
 }
@@ -253,12 +290,14 @@ export function statusChips(u: Unit, injured: boolean): string[] {
  */
 export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLElement {
   const def = u.def;
-  const power = unitPower(u, lanes);
-  const hpPct = Math.max(0, Math.min(100, (u.hull / def.hull) * 100));
-  const low = u.hull / def.hull <= 0.5;
+  const power = unitPower(u, lanes, opts.hymn ?? null);
+  const max = unitMaxHull(u, opts.hymn ?? null);
+  const hpPct = Math.max(0, Math.min(100, (u.hull / max) * 100));
+  const low = u.hull / max <= 0.5;
   const heatRatio = def.heatCap > 0 ? Math.min(1, u.heat / def.heatCap) : 0;
   const hot = def.heatCap > 0 && u.heat >= def.heatCap - 1 && u.heat > 0;
-  const kw = keywordLines(def.keywords).map((k) => k.chip);
+  const kw = keywordLines(unitKeywords(u)).map((k) => k.chip);
+  const gear = gearChips(u);
   const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
   const src = figureArt(def.id);
   const flip = figureFlip(def.id, u.side);
@@ -275,9 +314,10 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id },
       tabindex: '0',
       role: 'button',
-      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${def.hull}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${status.length ? ` ${status.join(', ')}.` : ''}`,
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${status.length ? ` ${status.join(', ')}.` : ''}${gear.length ? ` Carries ${gear.map((g) => g.name).join(', ')}.` : ''}${def.skill ? ` Skill ${def.skill.name}, ${u.cd > 0 ? `ready in ${u.cd}` : 'ready'}.` : ''}`,
     },
     h('div', { class: 'stat-chips' }, status.map((t) => h('em', { class: `st-chip ${t.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}`, text: t }))),
+    gear.length ? h('div', { class: 'gear-chips' }, gear.map((g) => h('em', { class: `gear ${g.kind}`, text: g.name, title: undefined }))) : null,
     h('div', { class: 'fig-box' }, h('i', { class: 'shadow' }), h('div', { class: 'fig-body' }, h('div', { class: 'sway' }, sprite, h('i', { class: 'glow' })))),
     h(
       'div',
@@ -291,7 +331,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
         h(
           'div',
           { class: 'bs-vit' },
-          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(Math.max(0, u.hull)), h('small', { text: `/${def.hull}` }))),
+          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(Math.max(0, u.hull)), h('small', { text: `/${max}` }))),
           h(
             'div',
             { class: 'bs-line' },
@@ -303,7 +343,29 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
       kw.length ? h('div', { class: 'bs-kw' }, kw.map((c) => h('em', { text: c }))) : null,
       def.ace ? h('span', { class: 'pchip' }, pilotImg ? h('img', { src: pilotImg, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })) : null,
       def.boss ? h('span', { class: 'bs-boss', text: 'Boss' }) : null,
+      def.skill ? skillButton(u) : null,
     ),
   );
   return el;
+}
+
+/** The round skill button on a piloted unit's plate: lit when ready, dim with the number while it cools. */
+export function skillButton(u: Unit): HTMLElement {
+  const sk = u.def.skill!;
+  const jammed = u.timer > u.def.cycle;
+  const ready = u.cd === 0 && !jammed;
+  const mine = u.side === 'player';
+  const state = u.cd > 0 ? `ready in ${u.cd} ${u.cd === 1 ? 'turn' : 'turns'}` : jammed ? 'jammed' : 'ready';
+  return h(
+    'button',
+    {
+      class: `skill ${ready ? 'ready' : 'cool'}${mine ? '' : ' foe-skill'}${jammed ? ' jam' : ''}`,
+      type: 'button',
+      disabled: !mine,
+      dataset: { skill: u.uid },
+      'aria-label': `${sk.name}: ${sk.text} Cooldown ${sk.cooldown} turns, ${state}.`,
+    },
+    h('b', { class: 'st' }, u.cd > 0 ? String(u.cd) : icon('skill')),
+    h('span', { class: 'sk-name', text: sk.name }),
+  );
 }

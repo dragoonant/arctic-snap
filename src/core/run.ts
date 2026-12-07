@@ -25,7 +25,10 @@ export interface RunContent {
   deck: CardDef[];
   stops: Stop[];
   recruits: UnitCard[];
+  /** Generic ordnance any house may be offered. */
   ordnance: CardDef[];
+  /** Cards only this run's house may be offered. */
+  housePool: CardDef[];
   mods: Mod[];
 }
 
@@ -36,6 +39,8 @@ const cloneUnit = (u: UnitDef): UnitDef => {
   const copy: UnitDef = { ...u, mods: [...(u.mods ?? [])] };
   if (u.keywords) copy.keywords = { ...u.keywords };
   else delete copy.keywords;
+  if (u.bonus) copy.bonus = { ...u.bonus };
+  if (u.skill) copy.skill = structuredClone(u.skill);
   return copy;
 };
 const cloneCard = (c: CardDef): CardDef => (c.kind === 'unit' ? { ...c, unit: cloneUnit(c.unit) } : { ...c });
@@ -128,7 +133,7 @@ export class Run {
     }
     if (kind === 'salvage') {
       const mods: Offer[] = pick(this.content.mods).slice(0, 2).map((mod) => ({ type: 'mod', mod }));
-      const cards: Offer[] = pick(this.content.ordnance).slice(0, 1).map((card) => ({ type: 'card', card }));
+      const cards: Offer[] = pick([...this.content.ordnance, ...this.content.housePool]).slice(0, 1).map((card) => ({ type: 'card', card }));
       return [...mods, ...cards];
     }
     return [];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Run, RunContent } from '../src/core/run';
 import { EMBERLANCE_DECK, KESTREL, MODS, ORDNANCE_POOL, RECRUITS, WASTES } from '../src/data/content';
 
-const content: RunContent = { ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS };
+const content: RunContent = { ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: [], mods: MODS };
 
 describe('run', () => {
   it('gives each choice stop two different node kinds', () => {

@@ -1,13 +1,14 @@
 // Rough difficulty check: a simple bot plays whole climbs. Run with:
 //   npx vitest run --config tools/vitest.sim.config.ts
 import { it } from 'vitest';
-import { Battle } from '../src/core/battle';
+import { Battle, unitKeywords as unitKeywordsOf, unitMaxHull, unitPower } from '../src/core/battle';
+import { Action, MAX_RIGS, Unit } from '../src/core/types';
 import { Run, Stop } from '../src/core/run';
 import { buildCradle } from '../src/core/watch';
 import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-const RUNS = 40;
+const RUNS = Number(process.env.SIM_RUNS ?? 40);
 
 let steps = 0;
 
@@ -19,27 +20,92 @@ function check(b: Battle): void {
   for (const side of ['player', 'enemy'] as const) {
     for (const lane of s.lanes[side]) {
       if (lane.length > 3) throw new Error(`a ${side} lane holds ${lane.length} units`);
-      for (const u of lane) if (!(u.hull > 0 && u.hull <= u.def.hull)) throw new Error(`${u.def.name} has hull ${u.hull} of ${u.def.hull}`);
+      for (const u of lane) {
+        if (!(u.hull > 0 && u.hull <= unitMaxHull(u, s.hymn))) throw new Error(`${u.def.name} has hull ${u.hull} of ${unitMaxHull(u, s.hymn)}`);
+        if (u.cd < 0) throw new Error(`${u.def.name} has a negative cooldown`);
+        if (u.cd > (u.def.skill?.cooldown ?? 0)) throw new Error(`${u.def.name} cooldown ${u.cd} is above its skill's`);
+        if (u.rigs.length > MAX_RIGS) throw new Error(`${u.def.name} carries ${u.rigs.length} Rigs`);
+        if (side === 'enemy' && (u.rigs.length > 0 || u.stance)) throw new Error('an enemy holds a house card');
+      }
     }
   }
+  if (s.hymn && (s.hymn.left < 1 || s.hymn.left > s.hymn.card.turns)) throw new Error(`hymn has ${s.hymn.left} turns of ${s.hymn.card.turns}`);
   if (steps % 10 === 0 && JSON.stringify(Battle.fromState(JSON.parse(JSON.stringify(s))).state) !== JSON.stringify(s)) throw new Error('state changed across a JSON round trip');
 }
 
-function playFight(b: Battle): void {
+type Card = Battle['state']['hand'][number];
+
+/** Uses every ready skill that has a useful legal target. Returns how many fired. */
+function useSkills(b: Battle): number {
+  let used = 0;
+  if (process.env.SIM_NO_SKILLS) return 0;
+  for (let again = 0; again < 8; again++) {
+    const s = b.state;
+    const foes = b.allUnits('enemy');
+    if (foes.length === 0) break;
+    const boss = foes.find((u) => u.def.boss);
+    const front = boss ?? foes[0];
+    const allies = b.allUnits('player');
+    const hurt = [...allies].sort((x, y) => x.hull / unitMaxHull(x, s.hymn) - y.hull / unitMaxHull(y, s.hymn))[0];
+    const missing = (u: Unit): number => unitMaxHull(u, s.hymn) - u.hull;
+    const hasDamage = s.hand.some((c) => c.kind === 'ordnance' && !c.free && c.effect.damage !== undefined);
+    let fired = false;
+    for (const u of allies) {
+      const sk = u.def.skill;
+      if (!sk || u.cd > 0) continue;
+      if (process.env.SIM_OFF?.split(',').includes(sk.id) || (process.env.SIM_ACE_ONLY && !u.def.ace) || (process.env.SIM_WING_ONLY && u.def.ace)) continue;
+      let action: Action | null = null;
+      const on = (target?: Unit): Action => ({ type: 'skill', uid: u.uid, ...(target ? { target: { uid: target.uid } } : {}) });
+      switch (sk.id) {
+        case 'jury-rig': if (missing(u) >= 2) action = on(); break;
+        case 'dig-in': if (foes.some((f) => f.timer <= 3)) action = on(); break;
+        case 'crescendo': if (allies.some((a) => a.def.id === 'drone')) action = on(); break;
+        case 'switch-seats': if (u.timer >= 2) action = b.legalActions().find((a) => a.type === 'skill' && a.uid === u.uid) ?? null; break;
+        case 'called-shot': if (front && ((unitKeywordsOf(front).plating ?? 0) > 0 || front.def.keywords?.ward || front.def.keywords?.riposte)) action = on(); break;
+        case 'vent-forward': if (u.heat >= 2) action = on(); break;
+        case 'flare-up': if (u.heat < u.def.heatCap - 2) action = on(); break;
+        case 'stare-down': if (front && front.timer <= 2) action = on(front); break;
+        case 'mark': if (front && !front.lockOn && hasDamage) action = on(front); break;
+        case 'patch-up': if (hurt && missing(hurt) >= 3) action = on(hurt); break;
+        case 'hammer-down': case 'pin-down': action = on(front); break;
+        case 'tune': action = on(allies[0]); break;
+        case 'toll': if (allies.some((a) => missing(a) >= 2)) action = on(); break;
+        case 'scramble': if (allies.filter((a) => a.def.id === 'drone').length < 2) action = on(); break;
+        case 'shield-wall': action = on(allies.find((a) => a.def.ace) ?? allies[0]); break;
+        case 'dive': case 'clean-sweep': action = on(); break;
+        case 'quick-reload': if (u.timer >= 3) action = on(); break;
+        case 'quench': if (u.heat >= 2 || missing(u) >= 3) action = on(); break;
+        case 'rile': if (front && front.corrode === 0) action = on(front); break;
+      }
+      if (action && b.whyNot(action) === null && b.apply(action)) {
+        used++;
+        fired = true;
+        check(b);
+        break;
+      }
+    }
+    if (!fired) break;
+  }
+  return used;
+}
+
+function playFight(b: Battle, stats: { skills: number; houseCards: number }): void {
   let guard = 0;
   while (b.state.result === 'ongoing' && guard++ < 800) {
     check(b);
+    stats.skills += useSkills(b);
+    if (b.state.result !== 'ongoing') break;
     const s = b.state;
     const foes = b.allUnits('enemy');
     const boss = foes.find((u) => u.def.boss);
     const front = boss ?? foes[0];
     const allies = b.allUnits('player');
-    const ace = allies[0];
-    const find = (pred: (c: (typeof s.hand)[number]) => boolean) => s.hand.findIndex(pred);
+    const ace = allies.find((u) => u.def.ace) ?? allies[0];
+    const find = (pred: (c: Card) => boolean) => s.hand.findIndex(pred);
     const eff = (key: string) => find((c) => c.kind === 'ordnance' && !c.free && (c.effect as Record<string, unknown>)[key] !== undefined);
 
     const scrap = find((c) => c.id === 'scrap');
-    const hurt = allies.find((u) => u.hull <= u.def.hull - 2);
+    const hurt = allies.find((u) => u.hull <= unitMaxHull(u, s.hymn) - 2);
     if (scrap >= 0 && hurt && find((c) => c.id === 'scrap-cannon') < 0) {
       b.playCard(scrap, { uid: hurt.uid });
       continue;
@@ -47,6 +113,29 @@ function playFight(b: Battle): void {
     let done = false;
     const unitCard = find((c) => c.kind === 'unit');
     if (unitCard >= 0) done = b.playCard(unitCard, { lane: 1 }) || b.playCard(unitCard, { lane: 0 });
+
+    // House cards: keep a Hymn going, bolt Rigs on the ace or the strongest ally, give the front attacker a Stance.
+    if (!done) {
+      const hymn = find((c) => c.kind === 'hymn' && (c.id !== 'hymn-lullaby' || foes.some((f) => f.timer <= 1)) && s.hymn?.card.id !== c.id);
+      if (hymn >= 0 && !s.hymn) done = b.playCard(hymn, {});
+      if (done) stats.houseCards++;
+    }
+    if (!done) {
+      const strongest = [...allies].filter((u) => u.def.id !== 'drone').sort((x, y) => unitPower(y, s.lanes) - unitPower(x, s.lanes))[0];
+      const order = [ace, strongest, ...allies].filter((u): u is Unit => !!u);
+      for (const kind of ['rig', 'stance'] as const) {
+        if (process.env['SIM_NO_' + kind.toUpperCase()]) continue;
+        const i = find((c) => c.kind === kind);
+        if (i < 0 || done) continue;
+        for (const u of order) {
+          if (b.whyNot({ type: 'play', hand: i, target: { uid: u.uid } }) === null) {
+            done = b.playCard(i, { uid: u.uid });
+            if (done) stats.houseCards++;
+            break;
+          }
+        }
+      }
+    }
     if (!done && front) {
       const scraps = s.hand.filter((c) => c.id === 'scrap').length;
       const order = [scraps >= 2 ? 'scrapDamage' : '', 'corrode', front.lockOn ? '' : 'lockOn', 'damage', 'jam'].filter(Boolean);
@@ -59,11 +148,11 @@ function playFight(b: Battle): void {
       }
     }
     if (!done) {
-      const weakest = [...allies].sort((x, y) => x.hull / x.def.hull - y.hull / y.def.hull)[0];
+      const weakest = [...allies].sort((x, y) => x.hull / unitMaxHull(x, s.hymn) - y.hull / unitMaxHull(y, s.hymn))[0];
       for (const key of ['repair', 'gainScrap', 'overclockAllies', 'overclock']) {
         const i = eff(key);
         if (i < 0) continue;
-        if (key === 'repair' && weakest.hull > weakest.def.hull - 3) continue;
+        if (key === 'repair' && weakest.hull > unitMaxHull(weakest, s.hymn) - 3) continue;
         done = b.playCard(i, { uid: key === 'repair' ? weakest.uid : ace.uid });
         if (done) break;
       }
@@ -79,16 +168,16 @@ function playFight(b: Battle): void {
 
 const deaths = new Map<string, number>();
 
-function climb(pilot: (typeof PILOTS)[number], seed: number): { status: string; band: string } {
+function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: number; houseCards: number }): { status: string; band: string } {
   const cradle: Stop = { kind: 'fight', encounter: buildCradle(null, parts), boss: true, cradle: true, band: 'The Cradle' };
-  const run = new Run({ ace: pilot.ace, deck: pilot.deck, stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS }, seed);
+  const run = new Run({ ace: pilot.ace, deck: pilot.deck, stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, seed);
   let band = '';
   while (run.status === 'active') {
     const stop = run.current()!;
     band = stop.band ?? band;
     if (stop.kind === 'fight') {
       const b = run.startBattle();
-      playFight(b);
+      playFight(b, stats);
       if (b.state.result === 'ongoing') b.state.result = 'lost';
       if (b.state.result === 'lost') deaths.set(stop.encounter.name, (deaths.get(stop.encounter.name) ?? 0) + 1);
       run.finishBattle(b);
@@ -105,18 +194,21 @@ function climb(pilot: (typeof PILOTS)[number], seed: number): { status: string; 
   return { status: run.status, band };
 }
 
-it('climb difficulty', () => {
+it('climb difficulty', { timeout: 300000 }, () => {
   const bands = ['The Wastes', 'The Cloud Layer', 'The Dead Docks', 'Orbit', 'The Cradle'];
   console.log('ROW ' + 'pilot'.padEnd(14) + bands.map((b) => ('died:' + b.replace('The ', '').slice(0, 6)).padStart(13)).join('') + '   won');
   for (const pilot of PILOTS) {
+    if (process.env.SIM_PILOT && pilot.ace.pilot !== process.env.SIM_PILOT) continue;
     const died = new Map<string, number>();
+    const stats = { skills: 0, houseCards: 0 };
     let won = 0;
     for (let seed = 1; seed <= RUNS; seed++) {
-      const r = climb(pilot, seed);
+      const r = climb(pilot, seed, stats);
       if (r.status === 'won') won++;
       else died.set(r.band, (died.get(r.band) ?? 0) + 1);
     }
     console.log('ROW ' + pilot.ace.pilot!.padEnd(14) + bands.map((b) => String(died.get(b) ?? 0).padStart(13)).join('') + String(won).padStart(6));
+    console.log(`     ${pilot.ace.pilot}: ${stats.skills} skills used, ${stats.houseCards} house cards played over ${RUNS} climbs`);
   }
   console.log('ROW deaths by fight: ' + [...deaths].map(([k, v]) => `${k} ${v}`).join(', '));
 });

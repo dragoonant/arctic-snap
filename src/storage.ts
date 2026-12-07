@@ -6,7 +6,7 @@ export const RUN_KEY = 'long-watch-save';
 export const WATCH_KEY = 'long-watch-watch';
 const OLD_WATCH_KEY = 'the-long-watch/save-v1';
 export const GAME_ID = 'the-long-watch';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** The run in progress, as one versioned envelope. */
 export interface RunSave {
@@ -110,7 +110,8 @@ export function loadRun(pilotIds: string[], store: Store | undefined = browserSt
   }
   if (typeof data !== 'object' || data === null || data.game !== GAME_ID) return { ok: false, reason: 'The saved climb belongs to a different game.' };
   if (typeof data.version !== 'number' || data.version > SAVE_VERSION) return { ok: false, reason: 'The saved climb was made by a newer version of the game.' };
-  if (data.version < 1) return { ok: false, reason: 'The saved climb is from an unknown old version.' };
+  if (!Number.isInteger(data.version) || data.version < 1) return { ok: false, reason: 'The saved climb is from an unknown old version.' };
+  if (data.version < SAVE_VERSION) return { ok: false, reason: 'This climb was saved by an older version of the game and cannot be reopened.' };
   if (typeof data.pilotId !== 'string' || !pilotIds.includes(data.pilotId)) return { ok: false, reason: 'The saved climb uses a pilot that no longer exists.' };
   if (typeof data.run !== 'object' || data.run === null || (data.battle !== null && typeof data.battle !== 'object')) {
     return { ok: false, reason: 'The saved climb is missing its contents.' };

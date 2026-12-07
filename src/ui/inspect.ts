@@ -1,7 +1,8 @@
-import { unitPower } from '../core/battle';
-import { CardDef, Lanes, Unit, UnitDef } from '../core/types';
+import { unitKeywords, unitMaxHull, unitPower } from '../core/battle';
+import { describeBonus, frameStats } from '../core/pilot';
+import { ActiveHymn, CardDef, Lanes, Unit, UnitDef } from '../core/types';
 import { h } from './dom';
-import { keywordLines, statusLines, TERMS } from './keywords';
+import { gearChips, keywordLines, statusLines, TERMS } from './keywords';
 import { pushLayer } from './layers';
 import { settings } from './settings';
 import { cardFace, unitFace, unitPlate } from './plates';
@@ -13,14 +14,34 @@ interface Line {
 
 const term = (key: string): string => TERMS.find((t) => t.key === key)!.text;
 
+type Stat = 'hull' | 'power' | 'cycle' | 'heatCap';
+
+/** "9 +2 Mako": the frame's number and what the pilot adds, or '' for a mech with no bonus on that stat. */
+function fromPilot(def: UnitDef, stat: Stat): string {
+  const b = def.bonus?.[stat];
+  if (!b) return '';
+  return ` (${frameStats(def)[stat]} ${b > 0 ? '+' : ''}${b} ${def.pilot ?? 'pilot'})`;
+}
+
+/** The pilot, what they add to the mech and the skill they bring. */
+function pilotLines(def: UnitDef, state?: string): Line[] {
+  if (!def.pilot || def.ace === undefined && !def.skill && !def.bonus) return [];
+  const out: Line[] = [];
+  const bonus = describeBonus(def.bonus);
+  if (def.bonus) out.push({ name: `Pilot: ${def.pilot}${bonus ? ` (${bonus})` : ''}`, text: `${bonus ? `Adds ${bonus} to the frame. ` : ''}${term('pilot')}` });
+  if (def.skill) out.push({ name: `Skill: ${def.skill.name} (cooldown ${def.skill.cooldown})`, text: `${def.skill.text} ${state ?? ''}`.trim() });
+  return out;
+}
+
 function defLines(def: UnitDef, extra: { injured?: boolean } = {}): Line[] {
   const out: Line[] = [
-    { name: `Cycle ${def.cycle}`, text: term('cycle') },
-    { name: `Hull ${def.hull}`, text: term('hull') },
-    { name: `Power ${def.power}`, text: term('power') },
+    { name: `Cycle ${def.cycle}${fromPilot(def, 'cycle')}`, text: term('cycle') },
+    { name: `Hull ${def.hull}${fromPilot(def, 'hull')}`, text: term('hull') },
+    { name: `Power ${def.power}${fromPilot(def, 'power')}`, text: term('power') },
   ];
+  out.push(...pilotLines(def));
   if (def.heatCap > 0) {
-    out.push({ name: `Heat cap ${def.heatCap}`, text: `${term('heat')}${def.heatPerAttack > 0 ? ` This unit gains ${def.heatPerAttack} Heat each time it attacks.` : ' This unit does not heat up by attacking.'}` });
+    out.push({ name: `Heat cap ${def.heatCap}${fromPilot(def, 'heatCap')}`, text: `${term('heat')}${def.heatPerAttack > 0 ? ` This unit gains ${def.heatPerAttack} Heat each time it attacks.` : ' This unit does not heat up by attacking.'}` });
   }
   for (const k of keywordLines(def.keywords)) out.push({ name: k.name === 'Attacks' ? k.chip : k.chip, text: k.text });
   if (def.mods?.length) out.push({ name: `Mods: ${def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
@@ -30,16 +51,25 @@ function defLines(def: UnitDef, extra: { injured?: boolean } = {}): Line[] {
   return out;
 }
 
-function liveLines(u: Unit, lanes: Lanes, injured: boolean): Line[] {
-  const power = unitPower(u, lanes);
+function liveLines(u: Unit, lanes: Lanes, injured: boolean, hymn: ActiveHymn | null): Line[] {
+  const power = unitPower(u, lanes, hymn);
+  const max = unitMaxHull(u, hymn);
+  const st = u.stance?.stance;
+  const heatPower = st?.cold ? 0 : u.heat;
+  const extra = power - u.def.power - heatPower - u.bonusPower;
+  const rigPower = u.rigs.reduce((n, r) => n + (r.rig.power ?? 0), 0);
+  const fromGear = rigPower + (st?.power ?? 0);
+  const harmony = extra - fromGear;
   const out: Line[] = [
-    { name: `Cycle: acts in ${u.timer}`, text: `${term('cycle')} Its full Cycle is ${u.def.cycle}.` },
-    { name: `Hull ${u.hull} of ${u.def.hull}`, text: term('hull') },
-    { name: `Power ${power}`, text: `Base ${u.def.power}${u.heat ? `, +${u.heat} from Heat` : ''}${u.bonusPower ? `, +${u.bonusPower} gained this fight` : ''}${power - u.def.power - u.heat - u.bonusPower > 0 ? `, +${power - u.def.power - u.heat - u.bonusPower} from Harmony` : ''}. ${term('power')}` },
+    { name: `Cycle: acts in ${u.timer}`, text: `${term('cycle')} Its full Cycle is ${u.def.cycle}${fromPilot(u.def, 'cycle')}.` },
+    { name: `Hull ${u.hull} of ${max}${fromPilot(u.def, 'hull')}`, text: term('hull') },
+    { name: `Power ${power}${fromPilot(u.def, 'power')}`, text: `Base ${u.def.power}${u.def.bonus?.power ? ` (including ${u.def.bonus.power > 0 ? '+' : ''}${u.def.bonus.power} from ${u.def.pilot})` : ''}${heatPower ? `, +${heatPower} from Heat` : ''}${u.bonusPower ? `, +${u.bonusPower} gained this fight` : ''}${fromGear ? `, ${fromGear > 0 ? '+' : ''}${fromGear} from Rigs and Stance` : ''}${harmony > 0 ? `, +${harmony} from Harmony` : ''}${harmony < 0 ? `, ${harmony} from the Hymn` : ''}. ${term('power')}` },
   ];
-  if (u.def.heatCap > 0) out.push({ name: `Heat ${u.heat} of ${u.def.heatCap}`, text: `${term('heat')}${u.def.heatPerAttack > 0 ? ` It gains ${u.def.heatPerAttack} Heat each time it attacks.` : ''}` });
+  out.push(...pilotLines(u.def, u.def.skill ? (u.cd > 0 ? `Ready again in ${u.cd} ${u.cd === 1 ? 'turn' : 'turns'}.` : 'Ready.') : undefined));
+  for (const g of gearChips(u)) out.push({ name: `${g.kind === 'rig' ? 'Rig' : 'Stance'}: ${g.name}`, text: `${g.text} ${term(g.kind)}` });
+  if (u.def.heatCap > 0) out.push({ name: `Heat ${u.heat} of ${u.def.heatCap}${fromPilot(u.def, 'heatCap')}`, text: `${term('heat')}${u.def.heatPerAttack > 0 ? ` It gains ${u.def.heatPerAttack} Heat each time it attacks.` : ''}` });
   for (const s of statusLines(u)) out.push({ name: s.chip, text: s.text });
-  for (const k of keywordLines(u.def.keywords)) out.push({ name: k.chip, text: k.text });
+  for (const k of keywordLines(unitKeywords(u))) out.push({ name: k.chip, text: k.text });
   if (u.def.mods?.length) out.push({ name: `Mods: ${u.def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
   if (u.def.ace) out.push({ name: 'Ace', text: term('ace') });
   if (u.def.boss) out.push({ name: 'Boss', text: term('boss') });
@@ -49,6 +79,9 @@ function liveLines(u: Unit, lanes: Lanes, injured: boolean): Line[] {
 
 function cardLines(card: CardDef, injured = false): Line[] {
   if (card.kind === 'unit') return [{ name: 'Mech card', text: `${card.text} Play it into any open slot of a lane. It deploys at full Hull${injured ? ', or half Hull because it is injured' : ''}.` }, ...defLines(card.unit, { injured })];
+  if (card.kind === 'rig') return [{ name: 'Rig', text: `${card.text} Play it on one of your mechs.` }, { name: 'Rig rules', text: term('rig') }];
+  if (card.kind === 'hymn') return [{ name: `Hymn, ${card.turns} turns`, text: `${card.text} Drop it anywhere on the board.${card.exhaust ? ' It is used up once sung.' : ''}` }, { name: 'Hymn rules', text: term('hymn') }];
+  if (card.kind === 'stance') return [{ name: 'Stance', text: `${card.text} Play it on one of your mechs.` }, { name: 'Stance rules', text: term('stance') }];
   const out: Line[] = [{ name: 'Ordnance', text: `${card.text} Target: ${card.target === 'enemy' ? 'an enemy unit' : card.target === 'ally' ? 'one of your units' : 'any unit'}.` }];
   const e = card.effect;
   if (card.free) out.push({ name: 'Free', text: term('free') });
@@ -101,8 +134,13 @@ function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: numbe
 }
 
 /** A unit on the board. */
-export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, injured = false): void {
-  open(source, unitPlate(u, lanes, { injured, big: true }), liveLines(u, lanes, injured), 290);
+export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, injured = false, hymn: ActiveHymn | null = null): void {
+  open(source, unitPlate(u, lanes, { injured, big: true, hymn }), liveLines(u, lanes, injured, hymn), 290);
+}
+
+/** The Hymn being sung: its card enlarged, with the turns left. */
+export function inspectHymn(source: HTMLElement, active: ActiveHymn): void {
+  open(source, cardFace(active.card), [{ name: `${active.left} ${active.left === 1 ? 'turn' : 'turns'} left`, text: `${active.card.text} It started at ${active.card.turns} turns and loses one at the end of each turn.` }, { name: 'Hymn rules', text: term('hymn') }], 230);
 }
 
 /** A card, wherever it is shown. */

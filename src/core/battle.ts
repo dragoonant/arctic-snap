@@ -1,12 +1,17 @@
 import {
+  ActiveHymn,
   Action,
   BattleEvent,
   BattleState,
   CardDef,
+  Effect,
   Encounter,
+  FEEDER_LIMIT,
   HAND_MAX,
   HAND_SIZE,
+  Keywords,
   Lanes,
+  MAX_RIGS,
   OrdnanceCard,
   LANES,
   SLOTS,
@@ -42,11 +47,42 @@ export const SCRAP: OrdnanceCard = {
   exhaust: true,
 };
 
+/** Whether the unit is delayed past its full Cycle (jammed or cooling off after an overheat). */
+export const isJammed = (u: Unit): boolean => u.timer > u.def.cycle;
+
+/** The unit's keywords as they stand now: its frame's, plus Rigs, its Stance and any skill Plating. */
+export function unitKeywords(u: Unit): Keywords {
+  const base = u.def.keywords ?? {};
+  const st = u.stance?.stance;
+  if (!st && u.rigs.length === 0 && u.shield === 0) return base;
+  const plating = (base.plating ?? 0) + u.shield + (st?.plating ?? 0) + u.rigs.reduce((n, r) => n + (r.rig.plating ?? 0), 0);
+  const retaliate = (base.retaliate ?? 0) + u.rigs.reduce((n, r) => n + (r.rig.retaliate ?? 0), 0);
+  const out: Keywords = { ...base };
+  if (plating > 0) out.plating = plating;
+  if (retaliate > 0) out.retaliate = retaliate;
+  if (st?.snipe) out.snipe = true;
+  if (st?.attacks) out.multi = (base.multi ?? 1) + st.attacks;
+  return out;
+}
+
+const isDrone = (u: Unit): boolean => u.def.id === DRONE.id;
+
+/** The unit's Hull ceiling: its frame, Rigs and any Hymn. */
+export function unitMaxHull(u: Unit, hymn: ActiveHymn | null = null): number {
+  const rigs = u.rigs.reduce((n, r) => n + (r.rig.hull ?? 0), 0);
+  const aura = u.side === 'player' && isDrone(u) ? (hymn?.card.hymn.droneHull ?? 0) : 0;
+  return u.def.hull + rigs + aura;
+}
+
 /** A unit's current attack Power, given the board it stands on. */
-export function unitPower(unit: Unit, lanes: Lanes): number {
+export function unitPower(unit: Unit, lanes: Lanes, hymn: ActiveHymn | null = null): number {
   const harmony = unit.def.keywords?.harmony ?? 0;
-  const drones = harmony > 0 ? lanes[unit.side].flat().filter((u) => u.def.id === DRONE.id && u.uid !== unit.uid).length : 0;
-  return unit.def.power + unit.heat + unit.bonusPower + harmony * drones;
+  const drones = harmony > 0 ? lanes[unit.side].flat().filter((u) => isDrone(u) && u.uid !== unit.uid).length : 0;
+  const st = unit.stance?.stance;
+  let p = unit.def.power + (st?.cold ? 0 : unit.heat) + unit.bonusPower + harmony * drones + (st?.power ?? 0);
+  for (const r of unit.rigs) p += r.rig.power ?? 0;
+  if (unit.side === 'player' && hymn) p += (hymn.card.hymn.power ?? 0) + (isDrone(unit) ? (hymn.card.hymn.dronePower ?? 0) : 0);
+  return Math.max(0, p);
 }
 
 /**
@@ -56,6 +92,8 @@ export function unitPower(unit: Unit, lanes: Lanes): number {
 export class Battle {
   readonly state: BattleState;
   private events: BattleEvent[] = [];
+  /** The unit whose attack or vent is dealing damage right now (for Requiem). */
+  private source: Unit | undefined;
 
   constructor(deck: CardDef[], ace: UnitDef, encounter: Encounter, opts: BattleOptions = {}) {
     const rng = { rng: (opts.seed ?? 1) >>> 0 };
@@ -78,6 +116,7 @@ export class Battle {
       nextUid: 1,
       fallen: [],
       lostWingmates: [],
+      hymn: null,
     };
     this.state.lanes.player[0].push(this.makeUnit(ace, 'player'));
     this.releaseWave();
@@ -90,9 +129,10 @@ export class Battle {
   static fromState(raw: BattleState): Battle {
     checkState(raw);
     // Skips the constructor on purpose: it would deal a fresh fight.
-    const b = Object.create(Battle.prototype) as { state: BattleState; events: BattleEvent[] };
+    const b = Object.create(Battle.prototype) as { state: BattleState; events: BattleEvent[]; source: Unit | undefined };
     b.state = structuredClone(raw);
     b.events = [];
+    b.source = undefined;
     return b as unknown as Battle;
   }
 
@@ -117,40 +157,53 @@ export class Battle {
     return this.allUnits().find((u) => u.uid === uid);
   }
 
-  /** Whether the card in hand can be played on the given unit. */
+  /** Whether the card in hand can be played on the given unit. Hymns and mech cards are not played on a unit. */
   canTarget(card: CardDef, unit: Unit): boolean {
+    if (card.kind === 'rig' || card.kind === 'stance') return unit.side === 'player' && !isDrone(unit);
     if (card.kind !== 'ordnance') return false;
     if (card.target === 'any') return true;
     return card.target === 'enemy' ? unit.side === 'enemy' : unit.side === 'player';
   }
 
-  /** Plays a card from hand. Uses the turn's card play, then ends the turn. */
+  /** Plays a card from hand. Uses the turn's card play, then ends the turn (unless the card is Free). */
   playCard(handIndex: number, target: Target): boolean {
     const s = this.state;
-    if (s.result !== 'ongoing') return false;
+    if (this.whyNot({ type: 'play', hand: handIndex, target }) !== null) return false;
     const card = s.hand[handIndex];
-    if (!card) return false;
 
     if (card.kind === 'unit') {
       const lane = target.lane ?? -1;
-      if (lane < 0 || lane >= LANES) return false;
       const row = s.lanes.player[lane];
-      if (row.length >= SLOTS) return false;
       const unit = this.makeUnit(card.unit, 'player', card.injured);
       const slot = Math.min(Math.max(target.slot ?? row.length, 0), row.length);
       row.splice(slot, 0, unit);
       s.hand.splice(handIndex, 1);
       this.emit('deploy', `${unit.def.name} deploys.`, [unit.uid]);
-    } else {
-      const unit = target.uid === undefined ? undefined : this.findUnit(target.uid);
-      if (!unit || !this.canTarget(card, unit)) return false;
+    } else if (card.kind === 'hymn') {
       s.hand.splice(handIndex, 1);
       if (!card.exhaust) s.discard.push(card);
-      this.emit('info', `${card.name} on ${unit.def.name}.`, [unit.uid]);
-      this.applyEffect(card, unit);
-      if (card.free) {
-        this.checkWon();
-        return true;
+      this.sing(card);
+    } else {
+      const unit = this.findUnit(target.uid!)!;
+      s.hand.splice(handIndex, 1);
+      if (card.kind === 'rig') {
+        // A Rig stays on the mech for the rest of the fight: it is not in any pile.
+        unit.rigs.push(card);
+        if (card.rig.hull) unit.hull += card.rig.hull;
+        this.emit('status', `${card.name} is bolted onto ${unit.def.name}.`, [unit.uid], card.name);
+      } else if (card.kind === 'stance') {
+        s.discard.push(card);
+        unit.stance = card;
+        if (card.stance.cold) unit.heat = 0;
+        this.emit('status', `${unit.def.name} takes the ${card.name} stance.`, [unit.uid], card.name);
+      } else {
+        if (!card.exhaust) s.discard.push(card);
+        this.emit('info', `${card.name} on ${unit.def.name}.`, [unit.uid]);
+        this.applyEffect(card.effect, unit);
+        if (card.free) {
+          this.checkWon();
+          return true;
+        }
       }
     }
     this.finishAction();
@@ -159,24 +212,17 @@ export class Battle {
 
   /** Free action: move a player unit, swapping if the slot is occupied. */
   moveUnit(uid: number, lane: number, slot: number): boolean {
-    const s = this.state;
-    if (s.result !== 'ongoing') return false;
-    if (lane < 0 || lane >= LANES) return false;
-    const lanes = s.lanes.player;
-    const from = lanes.findIndex((row) => row.some((u) => u.uid === uid));
-    if (from < 0) return false;
-    const fromSlot = lanes[from].findIndex((u) => u.uid === uid);
-    const unit = lanes[from][fromSlot];
-    const occupant = lanes[lane][slot];
-    if (occupant) {
-      if (occupant.uid === uid) return false;
-      lanes[lane][slot] = unit;
-      lanes[from][fromSlot] = occupant;
-      return true;
-    }
-    if (from !== lane && lanes[lane].length >= SLOTS) return false;
-    lanes[from].splice(fromSlot, 1);
-    lanes[lane].push(unit);
+    if (this.state.result !== 'ongoing') return false;
+    const unit = this.findUnit(uid);
+    if (!unit || unit.side !== 'player') return false;
+    return this.shift(unit, lane, slot);
+  }
+
+  /** Free action: a player unit uses its pilot skill. Does not use the turn. */
+  useSkill(uid: number, target: Target = {}): boolean {
+    if (this.whyNot({ type: 'skill', uid, target }) !== null) return false;
+    this.runSkill(this.findUnit(uid)!, target);
+    this.checkWon();
     return true;
   }
 
@@ -212,8 +258,15 @@ export class Battle {
           const len = s.lanes.player[lane].length;
           for (let slot = 0; len < SLOTS && slot <= len; slot++) out.push({ type: 'play', hand, target: { lane, slot } });
         }
+      } else if (card.kind === 'hymn') {
+        const a: Action = { type: 'play', hand, target: {} };
+        if (this.whyNot(a) === null) out.push(a);
       } else {
-        for (const u of this.allUnits()) if (this.canTarget(card, u)) out.push({ type: 'play', hand, target: { uid: u.uid } });
+        for (const u of this.allUnits()) {
+          if (!this.canTarget(card, u)) continue;
+          const a: Action = { type: 'play', hand, target: { uid: u.uid } };
+          if (card.kind === 'ordnance' || this.whyNot(a) === null) out.push(a);
+        }
       }
     });
     for (const u of this.allUnits('player')) {
@@ -221,9 +274,27 @@ export class Battle {
         // Occupied slots swap; the first empty slot stands for "move to the back".
         for (let slot = 0; slot <= s.lanes.player[lane].length && slot < SLOTS; slot++) {
           const move: Action = { type: 'move', uid: u.uid, lane, slot };
-          const row = s.lanes.player[lane];
-          const noop = row[slot]?.uid === u.uid || (slot === row.length && row[row.length - 1]?.uid === u.uid);
-          if (!noop && this.whyNot(move) === null) out.push(move);
+          if (!this.isNoop(u, lane, slot) && this.whyNot(move) === null) out.push(move);
+        }
+      }
+    }
+    for (const u of this.allUnits('player')) {
+      const sk = u.def.skill;
+      if (!sk) continue;
+      if (sk.target === 'none') {
+        const a: Action = { type: 'skill', uid: u.uid };
+        if (this.whyNot(a) === null) out.push(a);
+      } else if (sk.target === 'slot') {
+        for (let lane = 0; lane < LANES; lane++) {
+          for (let slot = 0; slot <= s.lanes.player[lane].length && slot < SLOTS; slot++) {
+            const a: Action = { type: 'skill', uid: u.uid, target: { lane, slot } };
+            if (!this.isNoop(u, lane, slot) && this.whyNot(a) === null) out.push(a);
+          }
+        }
+      } else {
+        for (const t of this.allUnits(sk.target === 'enemy' ? 'enemy' : 'player')) {
+          const a: Action = { type: 'skill', uid: u.uid, target: { uid: t.uid } };
+          if (this.whyNot(a) === null) out.push(a);
         }
       }
     }
@@ -244,12 +315,23 @@ export class Battle {
       case 'play': {
         const card = isInt(action.hand) ? s.hand[action.hand] : undefined;
         if (!card) return 'There is no card there.';
+        if (card.kind === 'hymn') return s.hymn?.card.id === card.id ? `${card.name} is already being sung.` : null;
         const t = action.target;
         if (typeof t !== 'object' || t === null) return card.kind === 'unit' ? 'Pick a lane.' : 'Pick a target.';
         if (card.kind === 'unit') {
           if (!isInt(t.lane) || t.lane < 0 || t.lane >= LANES) return 'Pick a lane.';
           if (t.slot !== undefined && !isInt(t.slot)) return 'Pick a slot.';
           return s.lanes.player[t.lane].length >= SLOTS ? 'That lane is full.' : null;
+        }
+        if (card.kind === 'rig' || card.kind === 'stance') {
+          const noun = card.kind === 'rig' ? 'Rigs bolt' : 'Stances go';
+          if (t.uid === undefined) return 'Pick one of your mechs.';
+          const unit = this.findUnit(t.uid);
+          if (!unit) return 'That unit is not on the board.';
+          if (!this.canTarget(card, unit)) return unit.side === 'player' ? `${noun} onto mechs, not Drones.` : `${noun} onto your own mechs.`;
+          if (card.kind === 'rig' && unit.rigs.length >= MAX_RIGS) return `${unit.def.name} already carries ${MAX_RIGS} Rigs.`;
+          if (card.kind === 'stance' && unit.stance?.id === card.id) return `${unit.def.name} already holds ${card.name}.`;
+          return null;
         }
         if (t.uid === undefined) return card.target === 'enemy' ? 'Pick an enemy.' : card.target === 'ally' ? 'Pick one of your units.' : 'Pick a target.';
         const unit = this.findUnit(t.uid);
@@ -261,12 +343,14 @@ export class Battle {
         const lanes = s.lanes.player;
         const from = lanes.findIndex((row) => row.some((u) => u.uid === action.uid));
         if (from < 0) return 'Pick one of your units.';
-        if (!isInt(action.lane) || action.lane < 0 || action.lane >= LANES) return 'Pick a lane.';
-        if (!isInt(action.slot) || action.slot < 0 || action.slot >= SLOTS) return 'Pick a slot.';
-        const occupant = lanes[action.lane][action.slot];
-        if (occupant?.uid === action.uid) return 'It is already there.';
-        if (!occupant && from !== action.lane && lanes[action.lane].length >= SLOTS) return 'That lane is full.';
-        return null;
+        return this.moveWhyNot(lanes[from].find((u) => u.uid === action.uid)!, action.lane, action.slot);
+      }
+      case 'skill': {
+        const u = isInt(action.uid) ? this.findUnit(action.uid) : undefined;
+        if (!u || u.side !== 'player') return 'Pick one of your units.';
+        const t = action.target;
+        if (t !== undefined && (typeof t !== 'object' || t === null)) return 'Pick a target.';
+        return this.skillWhyNot(u, t);
       }
       default:
         return 'That is not an action.';
@@ -281,11 +365,152 @@ export class Battle {
         return this.playCard(action.hand, action.target);
       case 'move':
         return this.moveUnit(action.uid, action.lane, action.slot);
+      case 'skill':
+        return this.useSkill(action.uid, action.target ?? {});
       case 'resupply':
         return this.resupply();
       default:
         return this.pass();
     }
+  }
+
+  // ---- moves and skills ----
+
+  private moveWhyNot(u: Unit, lane: unknown, slot: unknown): string | null {
+    const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+    if (!isInt(lane) || lane < 0 || lane >= LANES) return 'Pick a lane.';
+    if (!isInt(slot) || slot < 0 || slot >= SLOTS) return 'Pick a slot.';
+    const rows = this.state.lanes[u.side];
+    const from = rows.findIndex((row) => row.some((x) => x.uid === u.uid));
+    const occupant = rows[lane][slot];
+    if (occupant?.uid === u.uid) return 'It is already there.';
+    if (!occupant && from !== lane && rows[lane].length >= SLOTS) return 'That lane is full.';
+    return null;
+  }
+
+  /** Whether a move to this slot would change nothing (the unit's own slot, or the back of its own lane). */
+  private isNoop(u: Unit, lane: number, slot: number): boolean {
+    const row = this.state.lanes[u.side][lane];
+    return row[slot]?.uid === u.uid || (slot === row.length && row[row.length - 1]?.uid === u.uid);
+  }
+
+  private shift(unit: Unit, lane: number, slot: number): boolean {
+    if (lane < 0 || lane >= LANES) return false;
+    const lanes = this.state.lanes[unit.side];
+    const from = lanes.findIndex((row) => row.some((u) => u.uid === unit.uid));
+    if (from < 0) return false;
+    const fromSlot = lanes[from].findIndex((u) => u.uid === unit.uid);
+    const occupant = lanes[lane][slot];
+    if (occupant) {
+      if (occupant.uid === unit.uid) return false;
+      lanes[lane][slot] = unit;
+      lanes[from][fromSlot] = occupant;
+      return true;
+    }
+    if (from !== lane && lanes[lane].length >= SLOTS) return false;
+    lanes[from].splice(fromSlot, 1);
+    lanes[lane].push(unit);
+    return true;
+  }
+
+  /** Why this unit cannot use its skill (on this target) right now, or null. Works for either side. */
+  private skillWhyNot(u: Unit, t: Target | undefined): string | null {
+    const sk = u.def.skill;
+    if (!sk) return `${u.def.name} has no pilot skill.`;
+    if (u.cd > 0) return `${sk.name} is ready again in ${u.cd} ${u.cd === 1 ? 'turn' : 'turns'}.`;
+    if (isJammed(u)) return `${u.def.name} is jammed and cannot use ${sk.name}.`;
+    const e = sk.effect;
+    if (sk.target === 'enemy' || sk.target === 'ally') {
+      if (t?.uid === undefined) return sk.target === 'enemy' ? 'Pick an enemy.' : 'Pick one of your units.';
+      const tu = this.findUnit(t.uid);
+      if (!tu) return 'That unit is not on the board.';
+      if ((sk.target === 'enemy') === (tu.side === u.side)) return sk.target === 'enemy' ? 'Pick an enemy.' : 'Pick one of your units.';
+    } else if (sk.target === 'slot') {
+      if (t?.lane === undefined || t.slot === undefined) return 'Pick a slot.';
+      const why = this.moveWhyNot(u, t.lane, t.slot);
+      if (why) return why;
+    }
+    const foes = this.allUnits(other(u.side));
+    if (e.droneStrike && !this.allUnits(u.side).some(isDrone)) return `${u.def.name} has no Drones to call.`;
+    if (e.droneStrike && foes.length === 0) return 'There is nothing to hit.';
+    if (e.launch && this.allUnits(u.side).filter(isDrone).length >= MAX_DRONES) return `${MAX_DRONES} Drones are already out.`;
+    if (e.vent && u.heat < 1) return `${u.def.name} has no Heat to vent.`;
+    if ((e.vent || e.strike || e.sweepDamage) && foes.length === 0) return 'There is nothing to hit.';
+    return null;
+  }
+
+  private runSkill(u: Unit, t: Target): void {
+    const sk = u.def.skill!;
+    const e = sk.effect;
+    const subject = sk.target === 'enemy' || sk.target === 'ally' ? this.findUnit(t.uid!)! : u;
+    u.cd = sk.cooldown;
+    this.emit('skill', `${u.def.pilot ?? u.def.name} uses ${sk.name}.`, [u.uid], sk.name);
+    if (e.reseat && t.lane !== undefined && t.slot !== undefined && this.shift(u, t.lane, t.slot)) {
+      u.timer = Math.max(1, u.timer - e.reseat);
+      this.emit('status', `${u.def.name} changes seats.`, [u.uid], `CYCLE -${e.reseat}`);
+    }
+    if (e.guard) {
+      subject.shield = Math.max(subject.shield, e.guard);
+      this.emit('status', `${subject.def.name} digs in.`, [subject.uid], `PLATING ${e.guard}`);
+    }
+    if (e.aim) {
+      u.aim = true;
+      this.emit('status', `${u.def.name} lines up a shot.`, [u.uid], 'CALLED SHOT');
+    }
+    if (e.droneStrike) {
+      for (const d of this.allUnits(u.side).filter(isDrone)) if (this.alive(d) && this.state.result === 'ongoing') this.attack(d);
+    }
+    if (e.strike && this.alive(u) && this.state.result === 'ongoing') this.attack(u);
+    if (e.launch) {
+      const lane = this.state.lanes[u.side].findIndex((row) => row.some((x) => x.uid === u.uid));
+      this.spawn(DRONE, u.side, Math.max(0, lane));
+    }
+    if (e.repairAllies) for (const a of this.allUnits(u.side)) this.repair(a, e.repairAllies);
+    if (e.sweepDamage) {
+      for (const f of this.state.lanes[other(u.side)].map((row) => row[0]).filter((x): x is Unit => x !== undefined)) {
+        this.withSource(u, () => this.hit(f, e.sweepDamage!));
+      }
+    }
+    if (e.vent) {
+      const vent = u.heat;
+      u.heat = 0;
+      this.emit('heat', `${u.def.name} vents ${vent} Heat forward.`, [u.uid], 'VENT');
+      const lane = this.state.lanes[u.side].findIndex((row) => row.some((x) => x.uid === u.uid));
+      const foes = this.state.lanes[other(u.side)];
+      const row = foes[lane].length > 0 ? foes[lane] : foes[1 - lane];
+      if (row[0]) this.withSource(u, () => this.hit(row[0], vent));
+    }
+    const plain: Effect = { ...e };
+    if (u.side !== 'player') delete plain.gainScrap;
+    if (this.alive(subject)) this.applyEffect(plain, subject);
+  }
+
+  /** The enemy side uses a ready skill at the start of its unit's action when it has something worth doing. */
+  private autoSkill(u: Unit): void {
+    const sk = u.def.skill;
+    if (!sk || u.cd > 0) return;
+    const e = sk.effect;
+    let target: Target = {};
+    if (sk.target === 'enemy') {
+      const t = this.pickTargets(u)[0];
+      if (!t) return;
+      target = { uid: t.uid };
+    } else if (sk.target === 'ally') {
+      const mine = this.allUnits(u.side);
+      const hurt = [...mine].sort((a, b) => a.hull / unitMaxHull(a, null) - b.hull / unitMaxHull(b, null))[0];
+      const t = e.repair && hurt.hull < unitMaxHull(hurt, null) ? hurt : e.repair ? undefined : u;
+      if (!t) return;
+      target = { uid: t.uid };
+    } else if (sk.target === 'slot') {
+      const lane = this.state.lanes[u.side].findIndex((row) => row.some((x) => x.uid === u.uid));
+      target = { lane: 1 - lane, slot: 0 };
+    } else {
+      const hurtAllies = this.allUnits(u.side).some((a) => a.hull < unitMaxHull(a, null));
+      const worth = e.guard || e.aim || e.droneStrike || e.strike || e.launch || e.vent || e.sweepDamage || (e.repair && u.hull < unitMaxHull(u, null)) || (e.repairAllies && hurtAllies) || (e.overclock && u.timer > 1) || (e.coolant && u.heat > 0);
+      if (!worth) return;
+    }
+    if (this.skillWhyNot(u, target) !== null) return;
+    this.runSkill(u, target);
   }
 
   // ---- internals ----
@@ -295,16 +520,32 @@ export class Battle {
   }
 
   private makeUnit(def: UnitDef, side: Side, injured = false): Unit {
-    const hull = injured ? Math.ceil(def.hull / 2) : def.hull;
-    return { uid: this.state.nextUid++, def, side, hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0 };
+    const unit: Unit = { uid: this.state.nextUid++, def, side, hull: def.hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0, cd: 0, shield: 0, aim: false, rigs: [], stance: null };
+    const max = unitMaxHull(unit, this.state.hymn);
+    unit.hull = injured ? Math.ceil(max / 2) : max;
+    return unit;
   }
 
   private emit(kind: BattleEvent['kind'], text: string, uids: number[], float?: string): void {
-    this.events.push({ kind, text, uids, float, snapshot: structuredClone(this.state.lanes) });
+    this.events.push({ kind, text, uids, float, snapshot: structuredClone(this.state.lanes), hymn: structuredClone(this.state.hymn) });
   }
 
   private alive(unit: Unit): boolean {
     return unit.hull > 0 && this.findUnit(unit.uid) !== undefined;
+  }
+
+  private withSource<T>(src: Unit, fn: () => T): T {
+    const prev = this.source;
+    this.source = src;
+    try {
+      return fn();
+    } finally {
+      this.source = prev;
+    }
+  }
+
+  private maxHull(u: Unit): number {
+    return unitMaxHull(u, this.state.hymn);
   }
 
   private draw(): void {
@@ -320,8 +561,24 @@ export class Battle {
     }
   }
 
-  private applyEffect(card: Extract<CardDef, { kind: 'ordnance' }>, unit: Unit): void {
-    const e = card.effect;
+  /** Starts a Hymn, replacing the one being sung. */
+  private sing(card: Extract<CardDef, { kind: 'hymn' }>): void {
+    const s = this.state;
+    const before = s.hymn?.card.hymn.droneHull ?? 0;
+    s.hymn = { card, left: card.turns };
+    this.emit('status', `${card.name} is sung.`, [], card.name);
+    const gain = (card.hymn.droneHull ?? 0) - before;
+    for (const d of this.allUnits('player').filter(isDrone)) {
+      if (gain > 0) d.hull += gain;
+    }
+    this.clampHulls();
+  }
+
+  private clampHulls(): void {
+    for (const u of this.allUnits()) u.hull = Math.min(u.hull, this.maxHull(u));
+  }
+
+  private applyEffect(e: Effect, unit: Unit): void {
     if (e.lockOn) {
       unit.lockOn = true;
       this.emit('status', `${unit.def.name} is locked on.`, [unit.uid], 'LOCK-ON');
@@ -368,7 +625,7 @@ export class Battle {
 
   private repair(unit: Unit, amount: number): void {
     const before = unit.hull;
-    unit.hull = Math.min(unit.def.hull, unit.hull + amount);
+    unit.hull = Math.min(this.maxHull(unit), unit.hull + amount);
     if (unit.hull > before) this.emit('status', `${unit.def.name} is repaired.`, [unit.uid], `+${unit.hull - before}`);
   }
 
@@ -393,28 +650,29 @@ export class Battle {
     }
   }
 
-  /** A direct hit: Lock-on doubles it and Plating can ignore it. */
-  private hit(target: Unit, amount: number): void {
+  /** A direct hit: Lock-on doubles it, Stance can add to it, and Plating can ignore it. */
+  private hit(target: Unit, amount: number, platingApplies = true): void {
     if (!this.alive(target)) return;
     let dmg = amount;
     if (target.lockOn) {
       dmg *= 2;
       target.lockOn = false;
     }
-    this.damage(target, dmg, true);
+    dmg += target.stance?.stance.takes ?? 0;
+    this.damage(target, dmg, platingApplies);
     if (target.def.keywords?.furnace && this.alive(target)) this.addHeat(target, 1);
   }
 
   private damage(target: Unit, amount: number, platingApplies: boolean): void {
     if (!this.alive(target) || amount <= 0) return;
     const kw = target.def.keywords ?? {};
-    const guard = kw.choirShield ? this.allUnits(target.side).find((u) => u.def.id === DRONE.id) : undefined;
+    const guard = kw.choirShield ? this.allUnits(target.side).find(isDrone) : undefined;
     if (guard) {
       this.emit('blocked', `A drone takes the hit for ${target.def.name}.`, [target.uid], 'SHIELDED');
       this.damage(guard, amount, platingApplies);
       return;
     }
-    const plating = target.def.keywords?.plating ?? 0;
+    const plating = unitKeywords(target).plating ?? 0;
     if (platingApplies && amount < plating) {
       this.emit('blocked', `${target.def.name}'s plating ignores ${amount} damage.`, [target.uid], 'PLATED');
       return;
@@ -432,7 +690,7 @@ export class Battle {
     const kw = unit.def.keywords ?? {};
     if (kw.secondWind && !unit.spent && unit.heat === 0) {
       unit.spent = true;
-      unit.hull = Math.ceil(unit.def.hull / 2);
+      unit.hull = Math.ceil(this.maxHull(unit) / 2);
       this.emit('status', `${unit.def.name} gets a second wind.`, [unit.uid], 'SECOND WIND');
       return;
     }
@@ -441,6 +699,8 @@ export class Battle {
     const lane = rows.findIndex((row) => row.some((u) => u.uid === unit.uid));
     const slot = rows[lane].findIndex((u) => u.uid === unit.uid);
     rows[lane].splice(slot, 1);
+    // Rigs go to the discard pile; a Stance was already there.
+    if (unit.rigs.length > 0) this.state.discard.push(...unit.rigs);
     if (unit.def.ace) {
       this.state.result = 'lost';
       return;
@@ -450,7 +710,9 @@ export class Battle {
 
     if (kw.split) {
       const { split: _split, ...rest } = kw;
-      const half = (name: string): UnitDef => ({ ...unit.def, id: `${unit.def.id}-${name.toLowerCase()}`, name, hull: Math.ceil(unit.def.hull / 2), keywords: rest });
+      // The halves are not seated pilots: they have no bonus and no skill of their own.
+      const { skill: _skill, bonus: _bonus, ...frame } = unit.def;
+      const half = (name: string): UnitDef => ({ ...frame, id: `${unit.def.id}-${name.toLowerCase()}`, name, hull: Math.ceil(unit.def.hull / 2), keywords: rest });
       this.spawn(half('Pip'), unit.side, lane, slot);
       this.spawn(half('Pop'), unit.side, lane, slot + 1);
     }
@@ -460,6 +722,12 @@ export class Battle {
       foe.bonusPower += absorb;
       this.emit('status', `${foe.def.name} absorbs the wreck.`, [foe.uid], `POWER +${absorb}`);
       this.repair(foe, 3);
+    }
+    const requiem = this.state.hymn?.card.hymn.requiem ?? 0;
+    const killer = this.source;
+    if (unit.side === 'player' && requiem > 0 && killer && killer.side === 'enemy' && this.alive(killer)) {
+      this.emit('info', `Requiem: ${killer.def.name} pays for it.`, [killer.uid]);
+      this.damage(killer, requiem, true);
     }
   }
 
@@ -473,6 +741,7 @@ export class Battle {
   }
 
   private addHeat(unit: Unit, amount: number): void {
+    if (unit.stance?.stance.cold) return;
     unit.heat += amount;
     if (unit.heat < unit.def.heatCap) {
       this.emit('heat', `${unit.def.name} heats up.`, [unit.uid], `HEAT ${unit.heat}`);
@@ -483,14 +752,16 @@ export class Battle {
     unit.heat = 0;
     unit.timer += unit.def.cycle;
     this.emit('overheat', `${unit.def.name} overheats and vents ${vent}.`, [unit.uid], 'OVERHEAT');
-    for (const n of hitList) this.damage(n, vent, true);
+    this.withSource(unit, () => {
+      for (const n of hitList) this.damage(n, vent, true);
+    });
   }
 
   private pickTargets(unit: Unit): Unit[] {
     const mine = this.state.lanes[unit.side];
     const foes = this.state.lanes[other(unit.side)];
     const lane = mine.findIndex((row) => row.some((u) => u.uid === unit.uid));
-    const kw = unit.def.keywords ?? {};
+    const kw = unitKeywords(unit);
     if (kw.sweep) return foes.map((row) => row[0]).filter((u): u is Unit => u !== undefined);
     const row = foes[lane].length > 0 ? foes[lane] : foes[1 - lane];
     if (row.length === 0) return [];
@@ -500,25 +771,48 @@ export class Battle {
   }
 
   private act(unit: Unit): void {
-    const kw = unit.def.keywords ?? {};
+    const kw = unitKeywords(unit);
     unit.timer = unit.def.cycle;
-    let attacked = false;
-    for (let n = 0; n < (kw.multi ?? 1); n++) {
+    unit.shield = 0;
+    if (unit.side === 'enemy') this.autoSkill(unit);
+    if (!this.alive(unit) || this.state.result !== 'ongoing') return;
+    const acting = unitKeywords(unit);
+    let made = 0;
+    for (let n = 0; n < (acting.multi ?? 1); n++) {
       if (!this.alive(unit) || this.state.result !== 'ongoing') break;
-      attacked = this.attack(unit) || attacked;
+      if (this.attack(unit)) made++;
     }
     if (!this.alive(unit) || this.state.result !== 'ongoing') return;
+    const attacked = made > 0;
 
-    if (attacked && unit.side === 'player' && kw.scrapper) this.gainScrap(kw.scrapper);
+    if (attacked && unit.side === 'player') {
+      if (kw.scrapper) this.gainScrap(kw.scrapper);
+      for (const r of unit.rigs) {
+        if (r.rig.scrapOnAttack && this.state.hand.filter((c) => c.id === SCRAP.id).length < FEEDER_LIMIT) this.gainScrap(1);
+      }
+    }
+    if (attacked && unit.rigs.some((r) => r.rig.pullOnAttack)) this.pullRear(unit);
     if (kw.mender) {
       for (const ally of this.allUnits(unit.side)) if (ally.uid !== unit.uid) this.repair(ally, kw.mender);
     }
     if (kw.hangar) {
       const lane = this.state.lanes[unit.side].findIndex((row) => row.some((u) => u.uid === unit.uid));
-      const drones = this.allUnits(unit.side).filter((u) => u.def.id === DRONE.id).length;
+      const drones = this.allUnits(unit.side).filter(isDrone).length;
       if (drones < MAX_DRONES) this.spawn(DRONE, unit.side, lane);
     }
-    if (attacked && unit.def.heatPerAttack > 0) this.addHeat(unit, unit.def.heatPerAttack);
+    const heat = attacked ? Math.max(0, unit.def.heatPerAttack) + (unit.stance?.stance.heat ?? 0) * made : 0;
+    if (heat > 0) this.addHeat(unit, heat);
+  }
+
+  /** Tow Winch: the rearmost enemy in the unit's lane is pulled to the front. */
+  private pullRear(unit: Unit): void {
+    const lane = this.state.lanes[unit.side].findIndex((row) => row.some((u) => u.uid === unit.uid));
+    const foes = this.state.lanes[other(unit.side)];
+    const row = foes[lane].length > 0 ? foes[lane] : foes[1 - lane];
+    if (row.length < 2) return;
+    const rear = row.pop()!;
+    row.unshift(rear);
+    this.emit('status', `${rear.def.name} is dragged to the front.`, [rear.uid], 'PULLED');
   }
 
   /** One attack. Returns false if there was nothing to hit. */
@@ -526,21 +820,27 @@ export class Battle {
     const targets = this.pickTargets(unit);
     if (targets.length === 0) return false;
     const lanes = this.state.lanes;
-    const dmg = unitPower(unit, lanes);
+    const dmg = unitPower(unit, lanes, this.state.hymn);
+    const aimed = unit.aim;
+    unit.aim = false;
     this.emit('attack', `${unit.def.name} attacks for ${dmg}.`, [unit.uid]);
-    for (const t of targets) {
-      if (!this.alive(t)) continue;
-      const warded = t.timer > 2 ? (t.def.keywords?.ward ?? 0) : 0;
-      const retaliate = (t.def.keywords?.retaliate ?? 0) + warded;
-      const riposte = t.def.keywords?.riposte ?? 0;
-      const careless = dmg < unitPower(t, lanes);
-      this.hit(t, dmg);
-      if (retaliate > 0 && this.alive(unit)) this.damage(unit, retaliate, false);
-      if (riposte > 0 && careless && this.alive(t) && this.alive(unit)) {
-        this.emit('info', `${t.def.name} ripostes.`, [t.uid], 'RIPOSTE');
-        this.damage(unit, riposte, false);
+    this.withSource(unit, () => {
+      for (const t of targets) {
+        if (!this.alive(t)) continue;
+        const tkw = unitKeywords(t);
+        const warded = t.timer > 2 && !aimed ? (tkw.ward ?? 0) : 0;
+        const retaliate = (tkw.retaliate ?? 0) + warded;
+        const riposte = aimed ? 0 : (tkw.riposte ?? 0);
+        const careless = dmg < unitPower(t, lanes, this.state.hymn);
+        this.hit(t, dmg, !aimed);
+        if (unit.stance?.stance.lockOnHit && this.alive(t)) t.lockOn = true;
+        if (retaliate > 0 && this.alive(unit)) this.withSource(t, () => this.damage(unit, retaliate, false));
+        if (riposte > 0 && careless && this.alive(t) && this.alive(unit)) {
+          this.emit('info', `${t.def.name} ripostes.`, [t.uid], 'RIPOSTE');
+          this.withSource(t, () => this.damage(unit, riposte, false));
+        }
       }
-    }
+    });
     return true;
   }
 
@@ -597,7 +897,9 @@ export class Battle {
       this.damage(u, amount, false);
     }
 
+    const hush = s.hymn?.card.hymn.hush === true;
     for (const side of ['player', 'enemy'] as Side[]) {
+      if (side === 'enemy' && hush) continue;
       for (const u of this.allUnits(side)) {
         if (s.result !== 'ongoing') return;
         if (!this.alive(u)) continue;
@@ -607,6 +909,8 @@ export class Battle {
     }
     if (s.result !== 'ongoing') return;
     this.reviveTethered();
+    this.hymnTurn();
+    if (s.result !== 'ongoing') return;
 
     if (s.waves.length > 0) {
       s.waveTimer -= 1;
@@ -616,8 +920,24 @@ export class Battle {
     this.placePending();
     if (this.checkWon()) return;
 
+    for (const u of this.allUnits()) u.cd = Math.max(0, u.cd - 1);
     s.resupply = Math.min(s.resupplyMax, s.resupply + 1);
     s.turn += 1;
+  }
+
+  /** The end-of-turn part of a Hymn, then one turn off its count. */
+  private hymnTurn(): void {
+    const s = this.state;
+    const active = s.hymn;
+    if (!active) return;
+    const mend = active.card.hymn.mend ?? 0;
+    if (mend > 0) for (const a of this.allUnits('player')) this.repair(a, mend);
+    active.left -= 1;
+    if (active.left <= 0) {
+      s.hymn = null;
+      this.emit('info', `${active.card.name} falls silent.`, []);
+      this.clampHulls();
+    }
   }
 }
 
@@ -630,7 +950,12 @@ function checkState(s: BattleState): void {
   for (const side of ['player', 'enemy'] as const) {
     const rows = s.lanes?.[side];
     if (!Array.isArray(rows) || rows.length !== LANES) bad(`${side} lanes`);
-    for (const row of rows) if (!Array.isArray(row) || row.length > SLOTS) bad(`${side} lane`);
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length > SLOTS) bad(`${side} lane`);
+      for (const u of row) {
+        if (typeof u !== 'object' || u === null || !Array.isArray(u.rigs) || typeof u.cd !== 'number') bad(`${side} unit`);
+      }
+    }
   }
   for (const key of ['deck', 'hand', 'discard', 'pending', 'waves', 'fallen', 'lostWingmates'] as const) {
     if (!Array.isArray(s[key])) bad(key);
@@ -638,5 +963,6 @@ function checkState(s: BattleState): void {
   for (const key of ['resupply', 'resupplyMax', 'turn', 'waveTimer', 'rng', 'nextUid'] as const) {
     if (typeof s[key] !== 'number' || !Number.isFinite(s[key])) bad(key);
   }
+  if (s.hymn === undefined || (s.hymn !== null && (typeof s.hymn !== 'object' || typeof s.hymn.left !== 'number'))) bad('hymn');
   if (!['ongoing', 'won', 'lost'].includes(s.result)) bad('result');
 }

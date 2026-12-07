@@ -99,7 +99,7 @@ describe('plain-JSON fight state', () => {
   });
 });
 
-const content = (pilot = PILOTS[0]): RunContent => ({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, mods: MODS });
+const content = (pilot = PILOTS[0]): RunContent => ({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS });
 
 describe('plain-JSON run', () => {
   it('a restored run gives the same offers and the same next fight', () => {
