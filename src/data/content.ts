@@ -8,26 +8,26 @@ const pilot = (id: string, name: string, bonus: PilotDef['bonus'], skill: PilotD
 const skill = (id: string, name: string, text: string, cooldown: number, target: PilotDef['skill']['target'], effect: PilotDef['skill']['effect']): PilotDef['skill'] => ({ id, name, text, cooldown, target, effect });
 
 export const PILOT_DEFS: PilotDef[] = [
-  pilot('mako', 'Mako', { hull: 2 }, skill('jury-rig', 'Jury-Rig', 'Repair 2 Hull on this mech and add 1 Scrap to your hand.', 6, 'none', { repair: 2, gainScrap: 1 })),
+  pilot('mako', 'Mako', { hull: 2 }, skill('jury-rig', 'Jury-Rig', 'Repair 1 Hull on this mech and add 1 Scrap to your hand.', 6, 'none', { repair: 1, gainScrap: 1 })),
   pilot('bram', 'Old Bram', { power: 1 }, skill('dig-in', 'Dig In', 'This mech has Plating 2 until its next action.', 5, 'none', { guard: 2 })),
-  pilot('ione', 'Ione', { heatCap: 1, hull: 1 }, skill('crescendo', 'Crescendo', 'Every Drone on your side attacks now.', 4, 'none', { droneStrike: true })),
-  pilot('twins', 'Pip and Pop', { cycle: -1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 3, 'slot', { reseat: 1 })),
-  pilot('kestrel', 'Kestrel', { power: 1 }, skill('called-shot', 'Called Shot', 'This mech\'s next attack ignores Plating, Ward and Riposte.', 4, 'none', { aim: true })),
+  pilot('ione', 'Ione', { power: 1, hull: 1 }, skill('crescendo', 'Crescendo', 'Every Drone on your side attacks now.', 4, 'none', { droneStrike: true })),
+  pilot('twins', 'Pip and Pop', { cycle: -1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 5, 'slot', { reseat: 1 })),
+  pilot('kestrel', 'Kestrel', { power: 1, heatCap: 1 }, skill('called-shot', 'Called Shot', 'This mech\'s next attack ignores Plating, Ward and Riposte.', 4, 'none', { aim: true })),
   pilot('falk', 'Falk', { hull: 2 }, skill('vent-forward', 'Vent Forward', 'Lose all Heat and deal that much damage to the front enemy in this lane. Needs 1 Heat.', 4, 'none', { vent: true })),
   pilot('tomo', 'Tomo', { power: 1 }, skill('flare-up', 'Flare Up', 'Gain 1 Heat and drop this mech\'s Cycle timer by 1.', 4, 'none', { heat: 1, overclock: 1 })),
   pilot('sable', 'Sable', { hull: 1 }, skill('stare-down', 'Stare Down', 'Add 2 to an enemy\'s Cycle timer.', 5, 'enemy', { jam: 2 })),
   pilot('juno', 'Juno', { cycle: -1 }, skill('mark', 'Mark', 'Lock-on: the next hit on an enemy is doubled.', 5, 'enemy', { lockOn: true })),
-  pilot('nell', 'Nell', { hull: 1 }, skill('patch-up', 'Patch Up', 'Repair 3 Hull on an ally.', 5, 'ally', { repair: 3 })),
+  pilot('nell', 'Nell', { hull: 1 }, skill('patch-up', 'Patch Up', 'Repair 2 Hull on an ally.', 5, 'ally', { repair: 2 })),
   pilot('gus', 'Gus', { hull: 2 }, skill('hammer-down', 'Hammer Down', 'Deal 2 damage to an enemy.', 5, 'enemy', { damage: 2 })),
   pilot('tam', 'Tam', { cycle: -1 }, skill('pin-down', 'Pin Down', 'Deal 1 damage to an enemy and add 1 to its Cycle timer.', 5, 'enemy', { damage: 1, jam: 1 })),
   pilot('ravi', 'Ravi', { hull: 1 }, skill('tune', 'Tune', 'Reduce an ally\'s Cycle timer by 1.', 4, 'ally', { overclock: 1 })),
-  pilot('osha', 'Osha', { hull: 2 }, skill('toll', 'Toll', 'Repair every ally 2 Hull.', 5, 'none', { repairAllies: 2 })),
+  pilot('osha', 'Osha', { hull: 2 }, skill('toll', 'Toll', 'Repair every ally 1 Hull.', 5, 'none', { repairAllies: 1 })),
   pilot('lio', 'Lio', { cycle: -1 }, skill('scramble', 'Scramble', 'Launch a Drone (up to 2 on a side).', 5, 'none', { launch: true })),
   pilot('odile', 'Odile', { hull: 1 }, skill('shield-wall', 'Shield Wall', 'An ally has Plating 2 until its next action.', 5, 'ally', { guard: 2 })),
   pilot('ren', 'Ren', { hull: 1 }, skill('dive', 'Dive', 'This mech attacks now.', 4, 'none', { strike: true })),
   pilot('abel', 'Abel', { cycle: -1 }, skill('quick-reload', 'Quick Reload', 'Drop this mech\'s Cycle timer by 2 (not below 1).', 5, 'none', { overclock: 2 })),
   pilot('wren', 'Wren', { power: 1 }, skill('clean-sweep', 'Clean Sweep', 'Deal 1 damage to the front enemy in both lanes.', 4, 'none', { sweepDamage: 1 })),
-  pilot('dara', 'Dara', { heatCap: 1 }, skill('quench', 'Quench', 'Remove all Heat from this mech and repair 2 Hull.', 4, 'none', { coolant: true, repair: 2 })),
+  pilot('dara', 'Dara', { heatCap: 1 }, skill('quench', 'Quench', 'Remove all Heat from this mech and repair 1 Hull.', 4, 'none', { coolant: true, repair: 1 })),
   pilot('ib', 'Ib', { hull: 1 }, skill('rile', 'Rile', 'Corrode 2: an enemy takes damage each turn, shrinking by 1.', 4, 'enemy', { corrode: 2 })),
 ];
 
@@ -159,12 +159,12 @@ const GUNNER: UnitDef = {
 const COLLECTOR: UnitDef = {
   id: 'tithe-collector',
   name: 'Tithe Collector',
-  hull: 18,
+  hull: 22,
   power: 4,
   cycle: 4,
   heatCap: 6,
   heatPerAttack: 0,
-  keywords: { plating: 4 },
+  keywords: { plating: 3 },
   boss: true,
   color: 0x4c5a66,
 };
@@ -239,13 +239,13 @@ const ACOLYTE = foe('vigil-acolyte', 'Acolyte', 0xd8d2c0, { hull: 5, power: 1, k
 const ZEALOT = foe('vigil-zealot', 'Zealot', 0xb04a4a, { hull: 6, keywords: { grit: 1 } });
 const THURIFER = foe('vigil-thurifer', 'Thurifer', 0x9a7ab0, { cycle: 4, keywords: { barrage: true } });
 const BEARER = foe('vigil-bearer', 'Relic Bearer', 0xc8b060, { hull: 8, cycle: 4, keywords: { plating: 2 } });
-const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 22, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
+const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 28, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
 
 const PILGRIM_STAIR: Encounter = {
   name: 'The Pilgrim Stair',
   intro: 'Above the clouds, the Vigil keeps the stair. They pray to the ones who never came down.',
   waves: [
-    { units: [ZEALOT, ACOLYTE], delay: 0 },
+    { units: [ZEALOT, ZEALOT, ACOLYTE], delay: 0 },
     { units: [BEARER, THURIFER, ACOLYTE], delay: 7 },
   ],
 };
@@ -255,7 +255,7 @@ const HALL_OF_SAINTS: Encounter = {
   intro: 'Every Watch-holder has a shrine here. The Vigil will not let you add to them.',
   waves: [
     { units: [BEARER, ZEALOT, ACOLYTE], delay: 0 },
-    { units: [THURIFER, ZEALOT, ZEALOT, ACOLYTE], delay: 7 },
+    { units: [THURIFER, ZEALOT, ZEALOT, ACOLYTE, BEARER], delay: 7 },
   ],
 };
 
@@ -277,15 +277,15 @@ const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 7 });
 const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { power: 3, cycle: 4, keywords: { snipe: true } });
 const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 10, power: 1, cycle: 4, keywords: { retaliate: 1 } });
 const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 6, cycle: 4, keywords: { barrage: true } });
-const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 13, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
-const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 13, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
+const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 17, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
+const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 17, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
 
 const CARGO_RING: Encounter = {
   name: 'The Cargo Ring',
   intro: 'The Dockborn have held these docks for generations. To them you are the invader.',
   waves: [
-    { units: [MARINE, MARINE, HARPOONER], delay: 0 },
-    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE], delay: 7 },
+    { units: [MARINE, HARPOONER, HARPOONER], delay: 0 },
+    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE, HARPOONER], delay: 7 },
   ],
 };
 
@@ -293,8 +293,8 @@ const LONG_GANTRY: Encounter = {
   name: 'The Long Gantry',
   intro: 'A narrow gantry over nothing at all. The Dockborn fight in formation.',
   waves: [
-    { units: [SHIELDBEARER, HARPOONER, MARINE], delay: 0 },
-    { units: [DOCK_GUNNER, HARPOONER, SHIELDBEARER, MARINE], delay: 7 },
+    { units: [SHIELDBEARER, HARPOONER, MARINE, DOCK_GUNNER], delay: 0 },
+    { units: [DOCK_GUNNER, HARPOONER, SHIELDBEARER, MARINE, MARINE], delay: 7 },
   ],
 };
 
@@ -303,7 +303,7 @@ const CAPTAINS_TABLE: Encounter = {
   intro: 'The Twin Captains fight as one. Unless both fall in the same turn, the one standing raises the other.',
   victory: 'THE DOCKS STAND DOWN',
   waves: [
-    { units: [MARINE, HARPOONER], delay: 0 },
+    { units: [MARINE, HARPOONER, SHIELDBEARER], delay: 0 },
     { units: [ARDEN, VOSS], delay: 7 },
   ],
 };
@@ -323,8 +323,8 @@ const OUTER_RING: Encounter = {
   name: 'The Outer Ring',
   intro: 'No pilots up here. Only the fleet, doing what it was told long ago.',
   waves: [
-    { units: [LANCER, SCOPE, LANCER], delay: 0 },
-    { units: [AEGIS, WARDEN_HIVE, MORTAR], delay: 7 },
+    { units: [LANCER, SCOPE, LANCER, AEGIS], delay: 0 },
+    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER], delay: 7 },
   ],
 };
 
@@ -332,8 +332,8 @@ const KILL_CORRIDOR: Encounter = {
   name: 'The Kill Corridor',
   intro: 'Every gun on the ring can see this corridor.',
   waves: [
-    { units: [AEGIS, SCOPE, MORTAR], delay: 0 },
-    { units: [LANCER, LANCER, WARDEN_HIVE, AEGIS], delay: 8 },
+    { units: [AEGIS, SCOPE, MORTAR, LANCER], delay: 0 },
+    { units: [LANCER, LANCER, WARDEN_HIVE, AEGIS, SCOPE], delay: 7 },
   ],
 };
 
@@ -342,7 +342,7 @@ const FURNACE_FIGHT: Encounter = {
   intro: 'The Furnace drinks heat from every hit. At 6 it vents onto your whole squad, so make each hit count.',
   victory: 'THE FLEET FALLS QUIET',
   waves: [
-    { units: [LANCER, SCOPE], delay: 0 },
+    { units: [LANCER, SCOPE, AEGIS], delay: 0 },
     { units: [FURNACE, WARDEN_HIVE], delay: 8 },
   ],
 };
@@ -451,19 +451,19 @@ export const RIGS: RigCard[] = [
 
 /** The Choir: sung to the whole board for a few turns. */
 export const HYMNS: HymnCard[] = [
-  hymn('hymn-mending', 'Hymn of Mending', 'At the end of each turn, repair every ally 1.', 3, { mend: 1 }),
-  hymn('hymn-marching', 'Marching Hymn', 'Your mechs have +1 Power.', 3, { power: 1 }),
+  hymn('hymn-mending', 'Hymn of Mending', 'At the end of each turn, repair every ally 1.', 4, { mend: 1 }),
+  hymn('hymn-marching', 'Marching Hymn', 'Your mechs have +1 Power.', 4, { power: 1 }),
   hymn('hymn-lullaby', 'Lullaby', 'Enemy Cycle timers do not tick. Used up.', 2, { hush: true }, true),
-  hymn('hymn-descant', 'Descant of Drones', 'Drones have +1 Power and +1 Hull.', 3, { dronePower: 1, droneHull: 1 }),
-  hymn('hymn-requiem', 'Requiem', 'When an ally is destroyed, the unit that destroyed it takes 3 damage.', 3, { requiem: 3 }),
+  hymn('hymn-descant', 'Descant of Drones', 'Drones have +1 Power and +1 Hull.', 4, { dronePower: 1, droneHull: 1 }),
+  hymn('hymn-requiem', 'Requiem', 'When an ally is destroyed, the unit that destroyed it takes 3 damage.', 4, { requiem: 3 }),
 ];
 
 /** Emberlance: a mech holds one Stance at a time. */
 export const STANCES: StanceCard[] = [
-  stance('lance-forward', 'Lance Forward', '+2 Power, but takes +1 damage from every hit.', { power: 2, takes: 1 }),
-  stance('guard', 'Guard', 'Plating 2, but -1 Power.', { plating: 2, power: -1 }),
-  stance('overdrive', 'Overdrive', 'Attacks twice each action, and gains +1 extra Heat per attack.', { attacks: 1, heat: 1 }),
-  stance('cold-iron', 'Cold Iron', 'Gains no Heat and gets no Power from Heat.', { cold: true }),
+  stance('lance-forward', 'Lance Forward', '+3 Power, but takes +1 damage from every hit.', { power: 3, takes: 1 }),
+  stance('guard', 'Guard', 'Plating 2.', { plating: 2 }),
+  stance('overdrive', 'Overdrive', 'Attacks twice each action.', { attacks: 1 }),
+  stance('cold-iron', 'Cold Iron', '+2 Power, but gains no Heat and gets no Power from Heat.', { cold: true, power: 2 }),
   stance('sharpshooter', 'Sharpshooter', 'Snipe: hits the rearmost enemy. -1 Power.', { snipe: true, power: -1 }),
   stance('duelist', 'Duelist', 'Each enemy it hits is locked on: the next hit on it is doubled.', { lockOnHit: true }),
 ];
@@ -475,7 +475,7 @@ const stanceCard = (id: string): StanceCard => byId(STANCES, id);
 
 // ---- House ordnance and the three starting decks ----
 
-const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up every Scrap in hand: deal 3 damage to an enemy for each.', 'enemy', { scrapDamage: 3 });
+const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up every Scrap in hand: deal 2 damage to an enemy for each.', 'enemy', { scrapDamage: 2 });
 const HAUL = ord('haul', 'Haul', 'Add 3 Scrap to your hand.', 'ally', { gainScrap: 3 });
 const WELD = ord('weld', 'Weld', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 });
 const TEMPO = ord('tempo', 'Tempo', 'Reduce every ally Cycle timer by 1.', 'ally', { overclockAllies: 1 });

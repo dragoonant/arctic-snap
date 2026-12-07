@@ -8,7 +8,7 @@ import { buildCradle } from '../src/core/watch';
 import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE.
+// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_HEAT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant).
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 const RUNS = Number(ENV.SIM_RUNS ?? 40);
 
@@ -91,6 +91,35 @@ function useSkills(b: Battle): number {
   return used;
 }
 
+/** Which Stance in hand to hold: the first of a fixed preference. Returns the hand index, or -1. */
+function pickStance(hand: Card[], front: Unit | undefined): number {
+  const plated = (front && (unitKeywordsOf(front).plating ?? 0) > 0) || !!front?.def.boss;
+  const pref = plated
+    ? ['overdrive', 'lance-forward', 'duelist', 'guard', 'sharpshooter', 'cold-iron']
+    : ['duelist', 'overdrive', 'lance-forward', 'guard', 'sharpshooter', 'cold-iron'];
+  for (const id of pref) {
+    const i = hand.findIndex((c) => c.id === id);
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+/** Emberlance's heat cards: Stoke a unit that has room to run hot, Coolant one about to overheat or hurt. */
+function playHeatCards(b: Battle, allies: Unit[], ace: Unit): boolean {
+  const s = b.state;
+  const stoke = s.hand.findIndex((c) => c.kind === 'ordnance' && c.effect.heat !== undefined && c.effect.damage === undefined);
+  if (stoke >= 0) {
+    const target = [ace, ...allies].find((u) => !u.stance?.stance.cold && u.def.heatPerAttack > 0 && u.heat + 2 <= u.def.heatCap - 2 && u.def.id !== 'drone');
+    if (target && b.playCard(stoke, { uid: target.uid })) return true;
+  }
+  const cool = s.hand.findIndex((c) => c.kind === 'ordnance' && c.effect.coolant);
+  if (cool >= 0) {
+    const target = [ace, ...allies].find((u) => u.heat >= u.def.heatCap - 1 && u.heat >= 3) ?? (ace.hull <= unitMaxHull(ace, s.hymn) - 3 ? ace : undefined);
+    if (target && b.playCard(cool, { uid: target.uid })) return true;
+  }
+  return false;
+}
+
 function playFight(b: Battle, stats: { skills: number; houseCards: number }): void {
   let guard = 0;
   while (b.state.result === 'ongoing' && guard++ < 800) {
@@ -127,9 +156,10 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
       const order = [ace, strongest, ...allies].filter((u): u is Unit => !!u);
       for (const kind of ['rig', 'stance'] as const) {
         if (ENV['SIM_NO_' + kind.toUpperCase()]) continue;
-        const i = find((c) => c.kind === kind);
+        const i = kind === 'stance' && !ENV.SIM_NAIVE_HEAT ? pickStance(s.hand, front) : find((c) => c.kind === kind);
         if (i < 0 || done) continue;
         for (const u of order) {
+          if (kind === 'stance' && !ENV.SIM_NAIVE_HEAT && u.stance) continue;
           if (b.whyNot({ type: 'play', hand: i, target: { uid: u.uid } }) === null) {
             done = b.playCard(i, { uid: u.uid });
             if (done) stats.houseCards++;
@@ -149,6 +179,7 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
         }
       }
     }
+    if (!done && !ENV.SIM_NAIVE_HEAT) done = playHeatCards(b, allies, ace);
     if (!done) {
       const weakest = [...allies].sort((x, y) => x.hull / unitMaxHull(x, s.hymn) - y.hull / unitMaxHull(y, s.hymn))[0];
       for (const key of ['repair', 'gainScrap', 'overclockAllies', 'overclock']) {
@@ -169,19 +200,27 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
 }
 
 const deaths = new Map<string, number>();
+let pilotDeaths = new Map<string, number>();
+let pilotReached = new Map<string, number>();
 
 function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: number; houseCards: number }): { status: string; band: string } {
+  const keep = (c: { id: string }): boolean => !ENV.SIM_DROP?.split(',').includes(c.id);
   const cradle: Stop = { kind: 'fight', encounter: buildCradle(null, parts), boss: true, cradle: true, band: 'The Cradle' };
-  const run = new Run({ ace: pilot.ace, deck: pilot.deck, stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, seed);
+  const run = new Run({ ace: pilot.ace, deck: pilot.deck.filter(keep), stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool.filter(keep), mods: MODS }, seed);
   let band = '';
   while (run.status === 'active') {
     const stop = run.current()!;
     band = stop.band ?? band;
     if (stop.kind === 'fight') {
       const b = run.startBattle();
+      pilotReached.set(stop.encounter.name, (pilotReached.get(stop.encounter.name) ?? 0) + 1);
       playFight(b, stats);
+      if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log('TRACE ' + b.takeEvents().map((e) => e.text).join(' | '));
       if (b.state.result === 'ongoing') b.state.result = 'lost';
-      if (b.state.result === 'lost') deaths.set(stop.encounter.name, (deaths.get(stop.encounter.name) ?? 0) + 1);
+      if (b.state.result === 'lost') {
+          deaths.set(stop.encounter.name, (deaths.get(stop.encounter.name) ?? 0) + 1);
+          pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
+        }
       run.finishBattle(b);
       continue;
     }
@@ -202,6 +241,8 @@ it('climb difficulty', { timeout: 300000 }, () => {
   for (const pilot of PILOTS) {
     if (ENV.SIM_PILOT && pilot.ace.pilot !== ENV.SIM_PILOT) continue;
     const died = new Map<string, number>();
+    pilotDeaths = new Map();
+    pilotReached = new Map();
     const stats = { skills: 0, houseCards: 0 };
     let won = 0;
     for (let seed = 1; seed <= RUNS; seed++) {
@@ -210,6 +251,8 @@ it('climb difficulty', { timeout: 300000 }, () => {
       else died.set(r.band, (died.get(r.band) ?? 0) + 1);
     }
     console.log('ROW ' + pilot.ace.pilot!.padEnd(14) + bands.map((b) => String(died.get(b) ?? 0).padStart(13)).join('') + String(won).padStart(6));
+    console.log(`REACHED ${pilot.ace.pilot}|` + [...pilotReached].map(([k, v]) => `${k}=${v}/${pilotDeaths.get(k) ?? 0}`).join('|'));
+    console.log(`DEATHS ${pilot.ace.pilot}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
     console.log(`     ${pilot.ace.pilot}: ${stats.skills} skills used, ${stats.houseCards} house cards played over ${RUNS} climbs`);
   }
   console.log('ROW deaths by fight: ' + [...deaths].map(([k, v]) => `${k} ${v}`).join(', '));

@@ -40,9 +40,9 @@ export const SCRAP: OrdnanceCard = {
   kind: 'ordnance',
   id: 'scrap',
   name: 'Scrap',
-  text: 'Free. Repair 2 Hull on an ally. Used up.',
+  text: 'Free. Repair 1 Hull on an ally. Used up.',
   target: 'ally',
-  effect: { repair: 2 },
+  effect: { repair: 1 },
   free: true,
   exhaust: true,
 };
