@@ -1,7 +1,7 @@
 import { unitPower } from '../core/battle';
 import { CardDef, Lanes, OrdnanceCard, Unit, UnitDef } from '../core/types';
 import { h, svg } from './dom';
-import { mechArt, pilotArt } from './art';
+import { figureArt, figureFlip, mechArt, pilotArt } from './art';
 import { keywordLines, statusLines } from './keywords';
 
 export const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
@@ -89,7 +89,8 @@ export function artEl(def: UnitDef, withPilot = true): HTMLElement {
 
 export interface PlateOpts {
   injured?: boolean;
-  /** Shown as "was destroyed last fight" on the plate. */
+  /** Inspect view: the whole, uncut picture beside the Cycle. */
+  big?: boolean;
 }
 
 export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElement {
@@ -103,7 +104,7 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
   const el = h(
     'article',
     {
-      class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}`,
+      class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}${opts.big ? ' big' : ''}`,
       style: `--house:${hex(def.color)}`,
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name },
       tabindex: '0',
@@ -219,4 +220,90 @@ export function hoistSvg(charge: number, max: number): SVGSVGElement {
     <rect x="${Math.max(0, 9)}" y="108" width="${Math.min(141, 9 + max * 32 - 2)}" height="7" rx="2" fill="#6b625a" stroke="#1b1511" stroke-width="1.2"/>
     ${crates}
   </svg>`);
+}
+
+// ---- the machine itself, standing on the fight board ----
+
+/** Silhouettes for units that have no cut-out yet, in the same box as a figure. */
+function figureStandIn(def: UnitDef): SVGSVGElement {
+  const c = hex(def.color);
+  return svg(`<svg class="fig-standin" viewBox="0 0 100 100" aria-hidden="true"><g fill="#2a211b" stroke="#1b1511" stroke-width="1.5">
+    <rect x="34" y="22" width="32" height="24" rx="8" fill="${c}"/><rect x="22" y="46" width="56" height="26" rx="5" fill="${c}"/>
+    <rect x="28" y="72" width="16" height="22" rx="3"/><rect x="56" y="72" width="16" height="22" rx="3"/></g>
+    <rect x="40" y="29" width="20" height="6" rx="2" fill="#f3efe3"/></svg>`);
+}
+
+export interface FigureOpts {
+  injured?: boolean;
+  /** Seconds into the sway loop, so the idle motion never restarts when the board is redrawn. */
+  phase?: number;
+}
+
+/** The statuses that stay on a unit, as plain names. */
+export function statusChips(u: Unit, injured: boolean): string[] {
+  const out = statusLines(u).map((s) => s.chip);
+  if (u.timer > u.def.cycle) out.push('Jammed');
+  if (injured) out.push('Injured');
+  return out;
+}
+
+/**
+ * One unit on the board: its cut-out figure over a contact shadow, and a small base plate under the feet
+ * with the numbers (Cycle, Hull, Power, Heat), the name, keyword chips and the pilot.
+ */
+export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLElement {
+  const def = u.def;
+  const power = unitPower(u, lanes);
+  const hpPct = Math.max(0, Math.min(100, (u.hull / def.hull) * 100));
+  const low = u.hull / def.hull <= 0.5;
+  const heatRatio = def.heatCap > 0 ? Math.min(1, u.heat / def.heatCap) : 0;
+  const hot = def.heatCap > 0 && u.heat >= def.heatCap - 1 && u.heat > 0;
+  const kw = keywordLines(def.keywords).map((k) => k.chip);
+  const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
+  const src = figureArt(def.id);
+  const flip = figureFlip(def.id, u.side);
+  const status = statusChips(u, opts.injured === true);
+  const pilotImg = def.ace ? pilotArt(def.id) : undefined;
+  const side = u.side === 'player' ? 'ally' : 'foe';
+  const sprite = h('div', { class: 'sprite' }, src ? h('img', { src, alt: '', draggable: 'false' }) : figureStandIn(def));
+  if (flip) sprite.classList.add('flip');
+  const el = h(
+    'article',
+    {
+      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}`,
+      style: `--house:${hex(def.color)};--heat:${heatRatio.toFixed(2)};--src:${src ? `url(${src})` : 'none'};--dir:${u.side === 'player' ? 1 : -1};--phase:${(opts.phase ?? 0).toFixed(2)}s`,
+      dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id },
+      tabindex: '0',
+      role: 'button',
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${def.hull}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${status.length ? ` ${status.join(', ')}.` : ''}`,
+    },
+    h('div', { class: 'stat-chips' }, status.map((t) => h('em', { class: `st-chip ${t.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}`, text: t }))),
+    h('div', { class: 'fig-box' }, h('i', { class: 'shadow' }), h('div', { class: 'fig-body' }, h('div', { class: 'sway' }, sprite, h('i', { class: 'glow' })))),
+    h(
+      'div',
+      { class: 'base' },
+      h('i', { class: 'bpaint' }),
+      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace ? h('span', { class: 'who', text: def.pilot }) : null),
+      h(
+        'div',
+        { class: 'bs-main' },
+        h('div', { class: `bs-cyc${u.timer <= 1 ? ' soon' : ''}` }, h('span', { class: 'lbl', text: 'Cycle' }), h('b', { class: 'st', text: String(u.timer) })),
+        h(
+          'div',
+          { class: 'bs-vit' },
+          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(u.hull), h('small', { text: `/${def.hull}` }))),
+          h(
+            'div',
+            { class: 'bs-line' },
+            h('div', { class: 'bs-pow' }, h('span', { class: 'lbl', text: 'Power' }), h('b', { class: `st${power > def.power ? ' up' : ''}`, text: String(power) })),
+            def.heatCap > 0 ? h('div', { class: 'bs-heat', 'aria-hidden': 'true' }, h('span', { class: 'lbl', text: 'Heat' }), h('span', { class: 'lamps' }, lamps)) : null,
+          ),
+        ),
+      ),
+      kw.length ? h('div', { class: 'bs-kw' }, kw.map((c) => h('em', { text: c }))) : null,
+      def.ace ? h('span', { class: 'pchip' }, pilotImg ? h('img', { src: pilotImg, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })) : null,
+      def.boss ? h('span', { class: 'bs-boss', text: 'Boss' }) : null,
+    ),
+  );
+  return el;
 }
