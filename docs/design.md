@@ -58,7 +58,7 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
 
 Pilots: a mech's printed numbers are its frame. The pilot adds a bonus (Hull,
 Power, Cycle or Heat cap) and one skill. Plates show the total; inspect shows
-the split ("Hull 11 (9 +2 Mako)"). A skill is used from the round button on the
+the split ("Hull 8 (7 +1 Mako)"). A skill is used from the round button on the
 plate, costs no turn, then cools down for a set number of end-of-turns. A
 jammed unit cannot use it, and a unit keeps its cooldown when moved. The
 Watch-holder boss and its escorts keep their pilot's skill and the enemy uses
@@ -77,7 +77,7 @@ Keywords: Jam, Overclock, Plating, Retaliate, Lock-on, Corrode, Tether,
 Barrage, Snipe, Sweep.
 
 Puzzle bosses use one or two rules that punish careless play, for example the
-Tithe Collector's Plating 4, which ignores every hit under 4 damage.
+Tithe Collector's Plating 3, which ignores every hit under 3 damage.
 
 ## Run shape
 
@@ -93,7 +93,7 @@ two fights and a boss, with a stop after each (25 stops in all).
 
 | Band | Enemies | Boss | Boss rule |
 |---|---|---|---|
-| The Wastes | Tithe raiders, gunners, drones | Tithe Collector | Plating 4: ignores hits under 4 |
+| The Wastes | Tithe raiders, gunners, drones | Tithe Collector | Plating 3: ignores hits under 3 |
 | The Cloud Layer | Vigil acolytes (heal), zealots (Grit), thurifers (Barrage), relic bearers (Plating) | The Reliquary | Ward 2: attackers take 2, except while its timer is 2 or less |
 | The Dead Docks | Dockborn marines, harpooners (Snipe), shieldbearers (Retaliate), deck gunners (Barrage) | Captains Arden and Voss | Tether: the survivor raises the other at half Hull unless both fall in one turn |
 | Orbit | Warden lancers, aegis (Plating), hives (Drones), mortars (Barrage), scopes (Snipe) | Warden Furnace | Gains 1 Heat per hit; at 6 it vents onto your whole squad |
@@ -103,19 +103,21 @@ two fights and a boss, with a stop after each (25 stops in all).
 
 | House | Mechanics | Pilot | As ace | As Watch-holder |
 |---|---|---|---|---|
-| Rustwrights | Scrap (free junk cards that repair 2, or fuel for Scrap Cannon); Grit | Mako | Grit 1 | Absorb: +1 Power and repair 3 when one of your units falls |
+| Rustwrights | Scrap (free junk cards that repair 1, or fuel for Scrap Cannon: 3 damage each, at most 3 Scrap); Grit | Mako | Grit 1 | Absorb: +1 Power and repair 3 when one of your units falls |
 | | | Old Bram | Scrapper 1 | Second Wind: returns at half Hull once, unless he has Heat |
 | The Choir | Drones (up to 2 per side), Harmony, Mender | Ione | Hangar, Harmony 1 | Choir Shield: a Drone takes her damage for her |
 | | | Pip and Pop | Attacks twice | Split: breaks into two halves at half Hull each |
 | Emberlance | Heat | Kestrel | +1 Heat per attack | Riposte 2: a unit that hits her for less than her Power takes 2 |
 | | | Falk | Barrage, +2 Heat per attack | Purge: his overheat vents onto your whole squad |
 
-Pilot bonuses and skills as built (cooldown in turns): Mako +2 Hull, Jury-Rig
-(repair 2, +1 Scrap, 6); Old Bram +1 Power, Dig In (Plating 2, 5); Ione +1 Heat
-cap and +1 Hull, Crescendo (4); Pip and Pop -1 Cycle, Switch Seats (3); Kestrel
-+1 Power, Called Shot (ignores defences, 4); Falk +2 Hull, Vent Forward (4).
-Wingmates have a bonus and a skill too (Patch Up, Hammer Down, Pin Down, Toll,
-Shield Wall, Quench and others).
+Pilot bonuses and skills as built (cooldown in turns): Mako +1 Hull, Jury-Rig
+(repair 1, +1 Scrap, 6); Old Bram +1 Power, Dig In (Plating 2, 5); Ione +1
+Power, Crescendo (3); Pip and Pop +1 Hull, Switch Seats (6); Kestrel +1 Power and
++1 Heat cap, Called Shot (ignores Plating, Ward, Riposte and Retaliate, 4); Falk
++2 Hull, Vent Forward (4). Wingmates have a bonus and a skill too (Patch Up
+repairs 2, Toll repairs every ally 1, Quench repairs 1, Stare Down adds 1 to a
+Cycle timer, Flare Up takes 2 off the Cycle for 1 Heat, Hammer Down, Pin Down,
+Shield Wall and others).
 
 House cards as built: Rigs Welded Plate, Spare Arm, Scrap Feeder, Ballast, Tow
 Winch, Spite Spikes. Hymns Mending, Marching, Lullaby, Descant of Drones,
@@ -138,9 +140,92 @@ or five house cards.
 
 Not built yet: events; house-specific recruits; real art; sound.
 
-Difficulty has only been checked with a simple bot (`npm run sim`), which plays
-whole climbs against Watch Zero and wins about a quarter of them. It has not
-been tuned by human play, and the bot does poorly with Ione and Kestrel.
+Difficulty is measured with a simple bot (`npm run sim`), which plays whole
+climbs against Watch Zero. It has not been tuned by human play; see Balance
+below.
+
+## Balance (as of M8)
+
+Target (PLAN D16): a simple bot wins about 1 climb in 10 with every pilot
+(6% to 16%, no pilot more than about 2.5 times another), deaths spread over the
+climb with no fight above about 30% of a pilot's deaths, at least 60% of climbs
+past the first boss, and every house winning by its own card type and skills. A
+human plays better than the bot, so this should feel like losing the first few
+climbs.
+
+Final table: bot climbs won of 400 per pilot (`SIM_RUNS=400 npm run sim`), then
+the climbs that ended in each band.
+
+| Pilot | Won | Wastes | Cloud | Docks | Orbit | Cradle |
+|---|---|---|---|---|---|---|
+| Mako | 55 (13.8%) | 2 | 74 | 61 | 144 | 64 |
+| Old Bram | 60 (15.0%) | 1 | 116 | 36 | 135 | 52 |
+| Ione | 44 (11.0%) | 11 | 102 | 51 | 129 | 63 |
+| Pip and Pop | 59 (14.8%) | 41 | 99 | 48 | 125 | 28 |
+| Kestrel | 52 (13.0%) | 34 | 66 | 107 | 94 | 47 |
+| Falk | 47 (11.8%) | 41 | 128 | 114 | 47 | 23 |
+
+The biggest single fight is 16% to 19% of a pilot's deaths for Mako, Bram, Pip and
+Pop and Kestrel (the Cradle, Hall of Saints, the Pilgrim Stair, the Outer Ring),
+29% for Ione (the Furnace) and 24% for Falk (the Reliquary). At least 89% of climbs get past the Toll Road for
+every pilot. For comparison the pre-M8 numbers were (of 120) Mako 86, Bram 86,
+Pip and Pop 57, Ione 19, Falk 11, Kestrel 6.
+
+Levers pulled (old to new, why):
+- Scrap repairs 2 to 1 and Scrap Cannon 3 each with no limit to 3 each and at most
+  3 Scrap used (new `scrapMax`): Scrap can still be fuel or a heal, not both
+  without limit. Jury-Rig repairs 2 to 1 (it kept Mako alive), Mako's bonus +2
+  Hull to +1, Old Bram's frame Hull 11 to 9.
+- Rigs: Welded Plate Plating +1 to +2, so Rigs are worth about a quarter of
+  Mako's wins and almost half of Bram's.
+- Emberlance: Stances were net losses for the bot (Falk won 55 of 120 with no
+  Stances at all, 19 with them). Lance Forward +2 to +3 Power; Guard loses its -1
+  Power; Overdrive no longer adds an extra Heat per attack; Cold Iron gains +2
+  Power. They had no healing, so the deck now holds two Coolant Flush (repair 2) and
+  one Stoke (was the reverse). Called Shot also ignores
+  Retaliate. Stare Down adds 1 to a Cycle timer (was 2). Flare Up takes 2 off the
+  Cycle (was 1) and Tomo has +2 Heat cap, because it was overheating onto the ace.
+  Kestrel +1 Heat cap, Falk +1 Hull (was +2), Homesick frame Hull 10 to 8.
+- Choir: Hymns last 4 turns (was 3) except Lullaby; Descant of Drones gives
+  Drones +2 Power (was +1) so a Drone gets through Plating 3. Ione's bonus is +1
+  Power (was +1 Hull and +1 Heat cap, which she cannot use), Cantor Hull 8 to 7,
+  Crescendo cooldown 4 to 3. Duet Hull 10 to 9 and Cycle 5 to 6; Pip and Pop's
+  bonus is +1 Hull (was -1 Cycle); Switch Seats cooldown 3 to 6.
+- Healing skills each -1: Toll 1 per ally, Quench repairs 1, Patch Up repairs 2.
+- Enemies, per fight (no global multiplier): Tithe Collector Plating 4 to 3 and
+  Hull 18 to 24; Scrap Line, Weigh Station and Toll Road each gain a Raider or
+  Gunner; Pilgrim Stair, Hall of Saints, Cargo Ring and Long Gantry gain a unit
+  in a wave; Reliquary Hull 22 to 26; Dock Marine Hull 7 to 9, Shieldbearer 10 to
+  11; Captains Hull 13 to 21 and the Table opens with a Shieldbearer; Warden
+  Lancer Hull 8 to 9, Aegis 10 to 11; Outer Ring, Kill Corridor and Furnace gain
+  units and the Furnace Hull 30 to 36; Watch Zero Hull 40 to 48, Cradle Sentinel
+  Hull 9 to 10. Changes that spiked one house and were dropped: a Hive in the
+  Kill Corridor, a Thurifer in the Hall of Saints, Reliquary Power 4.
+
+Ablations (`SIM_NO_*`, `SIM_OFF`, wins of 300; full table in the M8 log): with all
+skills off every pilot wins 0 to 7. Rigs off: Mako 37 to 28, Bram 40 to 21. Hymns
+off: Ione 31 to 1, Pip and Pop 38 to 6. Stances off: Kestrel 40 to 7, Falk 30 to
+18. The ace's own skill off: Mako 37 to 17, Bram 40 to 31, Ione 31 to 26, Pip and
+Pop 38 to 13, Kestrel 40 to 28, Falk 30 to 23.
+
+Known soft spots:
+- The bot never moves units, so Switch Seats (which can move Pip and Pop out of
+  the front slot) is worth about two thirds of that pilot's wins, and Jury-Rig
+  about half of Mako's. A human can already move any unit for free, so Switch
+  Seats is worth less to them than to the bot.
+- Stare Down is about 40% to 50% of the Emberlance wins and healing wingmate
+  skills (Patch Up, Toll, Quench) about 35% to 40% of the Rustwrights' and Pip and
+  Pop's: when 1 climb in 10 is won, any one source of survival is a large share.
+- The bot cannot solve the puzzle bosses (it never saves its hits for the
+  Reliquary's open window and cannot focus the Captains), so those fights are
+  harder for the bot than for a person.
+- Falk dies at the Reliquary (24% of his deaths) and Ione at the Furnace (29%).
+- The sim bot was changed in M8 (a Stance chosen by situation and never swapped
+  on a mech that has one, Stoke and Coolant played, Descant only with a Drone out,
+  Scrap spent on heals while a Cannon is held, Falk venting before he overheats,
+  Called Shot against Retaliate). On the final numbers, `SIM_NAIVE_BOT=1` (the
+  old bot) wins of 300: Mako 47, Bram 41, Ione 31, Pip and Pop 25, Kestrel 6,
+  Falk 2; the new bot wins about 41, 45, 33, 44, 39 and 35.
 
 Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
 Watch rules in `src/core/watch.ts`, content in `src/data/content.ts`, screens

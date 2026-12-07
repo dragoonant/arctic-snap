@@ -8,14 +8,14 @@ const pilot = (id: string, name: string, bonus: PilotDef['bonus'], skill: PilotD
 const skill = (id: string, name: string, text: string, cooldown: number, target: PilotDef['skill']['target'], effect: PilotDef['skill']['effect']): PilotDef['skill'] => ({ id, name, text, cooldown, target, effect });
 
 export const PILOT_DEFS: PilotDef[] = [
-  pilot('mako', 'Mako', { hull: 2 }, skill('jury-rig', 'Jury-Rig', 'Repair 1 Hull on this mech and add 1 Scrap to your hand.', 6, 'none', { repair: 1, gainScrap: 1 })),
+  pilot('mako', 'Mako', { hull: 1 }, skill('jury-rig', 'Jury-Rig', 'Repair 1 Hull on this mech and add 1 Scrap to your hand.', 6, 'none', { repair: 1, gainScrap: 1 })),
   pilot('bram', 'Old Bram', { power: 1 }, skill('dig-in', 'Dig In', 'This mech has Plating 2 until its next action.', 5, 'none', { guard: 2 })),
-  pilot('ione', 'Ione', { power: 1, hull: 1 }, skill('crescendo', 'Crescendo', 'Every Drone on your side attacks now.', 4, 'none', { droneStrike: true })),
-  pilot('twins', 'Pip and Pop', { cycle: -1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 5, 'slot', { reseat: 1 })),
-  pilot('kestrel', 'Kestrel', { power: 1, heatCap: 1 }, skill('called-shot', 'Called Shot', 'This mech\'s next attack ignores Plating, Ward and Riposte.', 4, 'none', { aim: true })),
-  pilot('falk', 'Falk', { hull: 2 }, skill('vent-forward', 'Vent Forward', 'Lose all Heat and deal that much damage to the front enemy in this lane. Needs 1 Heat.', 4, 'none', { vent: true })),
-  pilot('tomo', 'Tomo', { power: 1 }, skill('flare-up', 'Flare Up', 'Gain 1 Heat and drop this mech\'s Cycle timer by 1.', 4, 'none', { heat: 1, overclock: 1 })),
-  pilot('sable', 'Sable', { hull: 1 }, skill('stare-down', 'Stare Down', 'Add 2 to an enemy\'s Cycle timer.', 5, 'enemy', { jam: 2 })),
+  pilot('ione', 'Ione', { power: 1 }, skill('crescendo', 'Crescendo', 'Every Drone on your side attacks now.', 3, 'none', { droneStrike: true })),
+  pilot('twins', 'Pip and Pop', { hull: 1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 6, 'slot', { reseat: 1 })),
+  pilot('kestrel', 'Kestrel', { power: 1, heatCap: 1 }, skill('called-shot', 'Called Shot', 'This mech\'s next attack ignores Plating, Ward, Riposte and Retaliate.', 4, 'none', { aim: true })),
+  pilot('falk', 'Falk', { hull: 1 }, skill('vent-forward', 'Vent Forward', 'Lose all Heat and deal that much damage to the front enemy in this lane. Needs 1 Heat.', 4, 'none', { vent: true })),
+  pilot('tomo', 'Tomo', { power: 1, heatCap: 2 }, skill('flare-up', 'Flare Up', 'Gain 1 Heat and drop this mech\'s Cycle timer by 2 (not below 1).', 4, 'none', { heat: 1, overclock: 2 })),
+  pilot('sable', 'Sable', { hull: 1 }, skill('stare-down', 'Stare Down', 'Add 1 to an enemy\'s Cycle timer.', 5, 'enemy', { jam: 1 })),
   pilot('juno', 'Juno', { cycle: -1 }, skill('mark', 'Mark', 'Lock-on: the next hit on an enemy is doubled.', 5, 'enemy', { lockOn: true })),
   pilot('nell', 'Nell', { hull: 1 }, skill('patch-up', 'Patch Up', 'Repair 2 Hull on an ally.', 5, 'ally', { repair: 2 })),
   pilot('gus', 'Gus', { hull: 2 }, skill('hammer-down', 'Hammer Down', 'Deal 2 damage to an enemy.', 5, 'enemy', { damage: 2 })),
@@ -45,7 +45,7 @@ export const KESTREL: UnitDef = seated(
 );
 
 export const FALK: UnitDef = seated(
-  { id: 'homesick', name: 'Homesick', hull: 10, power: 2, cycle: 4, heatCap: 5, heatPerAttack: 2, keywords: { barrage: true }, ace: true, color: 0x4f8fd9 },
+  { id: 'homesick', name: 'Homesick', hull: 8, power: 2, cycle: 4, heatCap: 5, heatPerAttack: 2, keywords: { barrage: true }, ace: true, color: 0x4f8fd9 },
   'falk',
 );
 
@@ -159,7 +159,7 @@ const GUNNER: UnitDef = {
 const COLLECTOR: UnitDef = {
   id: 'tithe-collector',
   name: 'Tithe Collector',
-  hull: 22,
+  hull: 24,
   power: 4,
   cycle: 4,
   heatCap: 6,
@@ -206,7 +206,7 @@ const SCRAP_LINE: Encounter = {
   name: 'Scrap Line',
   intro: 'Tithe pickets on the scrap line. They want a toll you do not have.',
   waves: [
-    { units: [RAIDER, DRONE], delay: 0 },
+    { units: [RAIDER, DRONE, GUNNER], delay: 0 },
     { units: [DRONE, GUNNER, RAIDER], delay: 5 },
   ],
 };
@@ -216,7 +216,7 @@ const WEIGH_STATION: Encounter = {
   intro: 'The Tithe weighs everything that passes. Today that is you.',
   waves: [
     { units: [RAIDER, RAIDER, DRONE], delay: 0 },
-    { units: [BRUISER, GUNNER, DRONE], delay: 6 },
+    { units: [BRUISER, GUNNER, DRONE, RAIDER], delay: 6 },
   ],
 };
 
@@ -225,7 +225,7 @@ export const TITHE_TOLL: Encounter = {
   intro: 'The Tithe Collector blocks the road to the Spire. Small hits will not scratch it.',
   victory: 'THE ROAD IS OPEN',
   waves: [
-    { units: [RAIDER, DRONE, DRONE], delay: 0 },
+    { units: [RAIDER, RAIDER, DRONE, DRONE], delay: 0 },
     { units: [RAIDER, GUNNER, DRONE], delay: 6 },
     { units: [COLLECTOR, RAIDER], delay: 7 },
   ],
@@ -239,14 +239,14 @@ const ACOLYTE = foe('vigil-acolyte', 'Acolyte', 0xd8d2c0, { hull: 5, power: 1, k
 const ZEALOT = foe('vigil-zealot', 'Zealot', 0xb04a4a, { hull: 6, keywords: { grit: 1 } });
 const THURIFER = foe('vigil-thurifer', 'Thurifer', 0x9a7ab0, { cycle: 4, keywords: { barrage: true } });
 const BEARER = foe('vigil-bearer', 'Relic Bearer', 0xc8b060, { hull: 8, cycle: 4, keywords: { plating: 2 } });
-const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 28, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
+const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 26, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
 
 const PILGRIM_STAIR: Encounter = {
   name: 'The Pilgrim Stair',
   intro: 'Above the clouds, the Vigil keeps the stair. They pray to the ones who never came down.',
   waves: [
     { units: [ZEALOT, ZEALOT, ACOLYTE], delay: 0 },
-    { units: [BEARER, THURIFER, ACOLYTE], delay: 7 },
+    { units: [BEARER, THURIFER, THURIFER, ACOLYTE, ZEALOT], delay: 7 },
   ],
 };
 
@@ -264,7 +264,7 @@ const RELIQUARY_FIGHT: Encounter = {
   intro: 'The Reliquary punishes every blow, except when its timer is at 2 or less.',
   victory: 'THE SAINTS ARE SILENT',
   waves: [
-    { units: [ZEALOT, ACOLYTE], delay: 0 },
+    { units: [ZEALOT, ACOLYTE, BEARER], delay: 0 },
     { units: [RELIQUARY, ACOLYTE], delay: 7 },
   ],
 };
@@ -273,19 +273,19 @@ export const CLOUD_LAYER: Stop[] = band('The Cloud Layer', PILGRIM_STAIR, HALL_O
 
 // ---- The Dockborn: descendants of the Spire's crew, who have never touched ground ----
 
-const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 7 });
+const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 9 });
 const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { power: 3, cycle: 4, keywords: { snipe: true } });
-const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 10, power: 1, cycle: 4, keywords: { retaliate: 1 } });
+const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 11, power: 1, cycle: 4, keywords: { retaliate: 1 } });
 const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 6, cycle: 4, keywords: { barrage: true } });
-const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 17, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
-const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 17, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
+const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 21, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
+const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 21, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
 
 const CARGO_RING: Encounter = {
   name: 'The Cargo Ring',
   intro: 'The Dockborn have held these docks for generations. To them you are the invader.',
   waves: [
-    { units: [MARINE, HARPOONER, HARPOONER], delay: 0 },
-    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE, HARPOONER], delay: 7 },
+    { units: [MARINE, HARPOONER, HARPOONER, SHIELDBEARER], delay: 0 },
+    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE, HARPOONER, DOCK_GUNNER], delay: 7 },
   ],
 };
 
@@ -312,19 +312,19 @@ export const DEAD_DOCKS: Stop[] = band('The Dead Docks', CARGO_RING, LONG_GANTRY
 
 // ---- The Wardens: the fleet's own machines ----
 
-const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 8, power: 3 });
-const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 10, cycle: 4, keywords: { plating: 2 } });
+const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 9, power: 3 });
+const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 11, cycle: 4, keywords: { plating: 2 } });
 const WARDEN_HIVE = foe('warden-hive', 'Warden Hive', 0x8898c8, { hull: 7, power: 1, keywords: { hangar: true } });
 const MORTAR = foe('warden-mortar', 'Warden Mortar', 0x98887a, { hull: 7, power: 3, cycle: 5, keywords: { barrage: true } });
 const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { power: 3, keywords: { snipe: true } });
-const FURNACE = foe('warden-furnace', 'Warden Furnace', 0xd06030, { hull: 30, power: 2, cycle: 4, heatCap: 6, keywords: { furnace: true, purge: true }, boss: true });
+const FURNACE = foe('warden-furnace', 'Warden Furnace', 0xd06030, { hull: 36, power: 2, cycle: 4, heatCap: 6, keywords: { furnace: true, purge: true }, boss: true });
 
 const OUTER_RING: Encounter = {
   name: 'The Outer Ring',
   intro: 'No pilots up here. Only the fleet, doing what it was told long ago.',
   waves: [
     { units: [LANCER, SCOPE, LANCER, AEGIS], delay: 0 },
-    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER], delay: 7 },
+    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER, SCOPE], delay: 7 },
   ],
 };
 
@@ -416,8 +416,8 @@ export const MODS: Mod[] = [
 
 // ---- Rustwrights: junk as fuel, stronger when battered ----
 
-export const MAKO: UnitDef = seated(frame('potluck', 'Potluck', 'Mako', 0xc98a3a, { hull: 7, cycle: 3, heatCap: 4, keywords: { grit: 1 }, ace: true }), 'mako');
-export const BRAM: UnitDef = seated(frame('second-wind', 'Second Wind', 'Old Bram', 0x8c7a5a, { hull: 11, power: 2, cycle: 4, heatCap: 4, keywords: { scrapper: 1 }, ace: true }), 'bram');
+export const MAKO: UnitDef = seated(frame('potluck', 'Potluck', 'Mako', 0xc98a3a, { hull: 6, cycle: 3, heatCap: 4, keywords: { grit: 1 }, ace: true }), 'mako');
+export const BRAM: UnitDef = seated(frame('second-wind', 'Second Wind', 'Old Bram', 0x8c7a5a, { hull: 9, power: 2, cycle: 4, heatCap: 4, keywords: { scrapper: 1 }, ace: true }), 'bram');
 
 const TINKER = seated(frame('tinker', 'Tinker', 'Nell', 0xb5a04a, { hull: 4, power: 1, keywords: { scrapper: 1 } }), 'nell');
 const ANVIL = seated(frame('anvil', 'Anvil', 'Gus', 0x77706a, { hull: 6, power: 1, cycle: 4, keywords: { grit: 1 } }), 'gus');
@@ -425,8 +425,8 @@ const RIVET = seated(frame('rivet', 'Rivet', 'Tam', 0xa86a4a, { hull: 4, cycle: 
 
 // ---- The Choir: drone swarms and units that sing together ----
 
-export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 8, power: 1, cycle: 3, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
-export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 10, power: 2, cycle: 5, keywords: { multi: 2 }, ace: true }), 'twins');
+export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 7, power: 1, cycle: 3, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
+export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 8, power: 2, cycle: 6, keywords: { multi: 2 }, ace: true }), 'twins');
 
 const DESCANT = seated(frame('descant', 'Descant', 'Ravi', 0x5ac8b0, { hull: 3, power: 1, keywords: { harmony: 1 } }), 'ravi');
 const BELL = seated(frame('bell', 'Bell', 'Osha', 0xd9c86a, { hull: 5, power: 1, cycle: 4, keywords: { mender: 1 } }), 'osha');
@@ -441,7 +441,7 @@ const stance = (id: string, name: string, text: string, effect: StanceCard['stan
 
 /** Rustwrights: bolted onto a mech for the rest of the fight. */
 export const RIGS: RigCard[] = [
-  rig('welded-plate', 'Welded Plate', 'Plating +1.', { plating: 1 }),
+  rig('welded-plate', 'Welded Plate', 'Plating +2.', { plating: 2 }),
   rig('spare-arm', 'Spare Arm', '+1 Power.', { power: 1 }),
   rig('scrap-feeder', 'Scrap Feeder', 'Adds 1 Scrap to your hand each time this mech attacks, while you hold fewer than 3.', { scrapOnAttack: true }),
   rig('ballast', 'Ballast', '+3 Hull now and to its maximum.', { hull: 3 }),
@@ -454,7 +454,7 @@ export const HYMNS: HymnCard[] = [
   hymn('hymn-mending', 'Hymn of Mending', 'At the end of each turn, repair every ally 1.', 4, { mend: 1 }),
   hymn('hymn-marching', 'Marching Hymn', 'Your mechs have +1 Power.', 4, { power: 1 }),
   hymn('hymn-lullaby', 'Lullaby', 'Enemy Cycle timers do not tick. Used up.', 2, { hush: true }, true),
-  hymn('hymn-descant', 'Descant of Drones', 'Drones have +1 Power and +1 Hull.', 4, { dronePower: 1, droneHull: 1 }),
+  hymn('hymn-descant', 'Descant of Drones', 'Drones have +2 Power and +1 Hull.', 4, { dronePower: 2, droneHull: 1 }),
   hymn('hymn-requiem', 'Requiem', 'When an ally is destroyed, the unit that destroyed it takes 3 damage.', 4, { requiem: 3 }),
 ];
 
@@ -475,7 +475,7 @@ const stanceCard = (id: string): StanceCard => byId(STANCES, id);
 
 // ---- House ordnance and the three starting decks ----
 
-const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up every Scrap in hand: deal 2 damage to an enemy for each.', 'enemy', { scrapDamage: 2 });
+const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up to 3 Scrap from your hand: deal 3 damage to an enemy for each.', 'enemy', { scrapDamage: 3, scrapMax: 3 });
 const HAUL = ord('haul', 'Haul', 'Add 3 Scrap to your hand.', 'ally', { gainScrap: 3 });
 const WELD = ord('weld', 'Weld', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 });
 const TEMPO = ord('tempo', 'Tempo', 'Reduce every ally Cycle timer by 1.', 'ally', { overclockAllies: 1 });
@@ -524,7 +524,7 @@ export const EMBERLANCE_DECK: CardDef[] = [
   SLUG,
   PAINT,
   STOKE,
-  STOKE,
+  COOLANT,
   COOLANT,
   stanceCard('lance-forward'),
   stanceCard('guard'),
@@ -614,7 +614,7 @@ export const WATCH_ZERO: UnitDef = {
   id: 'watch-zero',
   name: 'Watch Zero',
   pilot: 'the Founder',
-  hull: 40,
+  hull: 48,
   power: 5,
   cycle: 4,
   heatCap: 6,
@@ -627,7 +627,7 @@ export const WATCH_ZERO: UnitDef = {
 export const SENTINEL: UnitDef = {
   id: 'cradle-sentinel',
   name: 'Cradle Sentinel',
-  hull: 9,
+  hull: 10,
   power: 3,
   cycle: 3,
   heatCap: 3,

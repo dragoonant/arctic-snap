@@ -8,9 +8,9 @@ import { buildCradle } from '../src/core/watch';
 import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_HEAT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant).
+// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_NO_HYMN, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_BOT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant, any Hymn including Descant of Drones with no Drone out, hoards all Scrap while a Scrap Cannon is in hand, fires the Cannon only with 2 Scrap, vents Falk's Heat as soon as he has 2 instead of when he is 2 short of overheating).
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
-const RUNS = Number(ENV.SIM_RUNS ?? 40);
+const RUNS = Number(ENV.SIM_RUNS ?? 200);
 
 let steps = 0;
 
@@ -63,8 +63,8 @@ function useSkills(b: Battle): number {
         case 'dig-in': if (foes.some((f) => f.timer <= 3)) action = on(); break;
         case 'crescendo': if (allies.some((a) => a.def.id === 'drone')) action = on(); break;
         case 'switch-seats': if (u.timer >= 2) action = b.legalActions().find((a) => a.type === 'skill' && a.uid === u.uid) ?? null; break;
-        case 'called-shot': if (front && ((unitKeywordsOf(front).plating ?? 0) > 0 || front.def.keywords?.ward || front.def.keywords?.riposte)) action = on(); break;
-        case 'vent-forward': if (u.heat >= 2) action = on(); break;
+        case 'called-shot': if (front && ((unitKeywordsOf(front).plating ?? 0) > 0 || front.def.keywords?.ward || front.def.keywords?.riposte || (unitKeywordsOf(front).retaliate ?? 0) > 0)) action = on(); break;
+        case 'vent-forward': if (u.heat >= (ENV.SIM_NAIVE_BOT ? 2 : u.def.heatCap - 2)) action = on(); break;
         case 'flare-up': if (u.heat < u.def.heatCap - 2) action = on(); break;
         case 'stare-down': if (front && front.timer <= 2) action = on(front); break;
         case 'mark': if (front && !front.lockOn && hasDamage) action = on(front); break;
@@ -137,7 +137,10 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
 
     const scrap = find((c) => c.id === 'scrap');
     const hurt = allies.find((u) => u.hull <= unitMaxHull(u, s.hymn) - 2);
-    if (scrap >= 0 && hurt && find((c) => c.id === 'scrap-cannon') < 0) {
+    // Scrap heals unless a Scrap Cannon is held; then it keeps 1 for the Cannon (Scrap in hand also blocks the hand refilling to 5) and spends the rest (the pre-M8 bot hoarded all of it).
+    const scrapHeld = s.hand.filter((c) => c.id === 'scrap').length;
+    const keepForCannon = find((c) => c.id === 'scrap-cannon') >= 0 ? (ENV.SIM_NAIVE_BOT ? Infinity : 1) : 0;
+    if (scrap >= 0 && hurt && scrapHeld > keepForCannon) {
       b.playCard(scrap, { uid: hurt.uid });
       continue;
     }
@@ -147,8 +150,8 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
 
     // House cards: keep a Hymn going, bolt Rigs on the ace or the strongest ally, give the front attacker a Stance.
     if (!done) {
-      const hymn = find((c) => c.kind === 'hymn' && (c.id !== 'hymn-lullaby' || foes.some((f) => f.timer <= 1)) && s.hymn?.card.id !== c.id);
-      if (hymn >= 0 && !s.hymn) done = b.playCard(hymn, {});
+      const hymn = find((c) => c.kind === 'hymn' && (c.id !== 'hymn-lullaby' || foes.some((f) => f.timer <= 1)) && (c.id !== 'hymn-descant' || !!ENV.SIM_NAIVE_BOT || allies.some((a) => a.def.id === 'drone')) && s.hymn?.card.id !== c.id);
+      if (hymn >= 0 && !s.hymn && !ENV.SIM_NO_HYMN) done = b.playCard(hymn, {});
       if (done) stats.houseCards++;
     }
     if (!done) {
@@ -156,10 +159,10 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
       const order = [ace, strongest, ...allies].filter((u): u is Unit => !!u);
       for (const kind of ['rig', 'stance'] as const) {
         if (ENV['SIM_NO_' + kind.toUpperCase()]) continue;
-        const i = kind === 'stance' && !ENV.SIM_NAIVE_HEAT ? pickStance(s.hand, front) : find((c) => c.kind === kind);
+        const i = kind === 'stance' && !ENV.SIM_NAIVE_BOT ? pickStance(s.hand, front) : find((c) => c.kind === kind);
         if (i < 0 || done) continue;
         for (const u of order) {
-          if (kind === 'stance' && !ENV.SIM_NAIVE_HEAT && u.stance) continue;
+          if (kind === 'stance' && !ENV.SIM_NAIVE_BOT && u.stance) continue;
           if (b.whyNot({ type: 'play', hand: i, target: { uid: u.uid } }) === null) {
             done = b.playCard(i, { uid: u.uid });
             if (done) stats.houseCards++;
@@ -170,7 +173,7 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
     }
     if (!done && front) {
       const scraps = s.hand.filter((c) => c.id === 'scrap').length;
-      const order = [scraps >= 2 ? 'scrapDamage' : '', 'corrode', front.lockOn ? '' : 'lockOn', 'damage', 'jam'].filter(Boolean);
+      const order = [scraps >= (ENV.SIM_NAIVE_BOT ? 2 : 1) ? 'scrapDamage' : '', 'corrode', front.lockOn ? '' : 'lockOn', 'damage', 'jam'].filter(Boolean);
       for (const key of order) {
         const i = eff(key);
         if (i >= 0) {
@@ -179,7 +182,7 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
         }
       }
     }
-    if (!done && !ENV.SIM_NAIVE_HEAT) done = playHeatCards(b, allies, ace);
+    if (!done && !ENV.SIM_NAIVE_BOT) done = playHeatCards(b, allies, ace);
     if (!done) {
       const weakest = [...allies].sort((x, y) => x.hull / unitMaxHull(x, s.hymn) - y.hull / unitMaxHull(y, s.hymn))[0];
       for (const key of ['repair', 'gainScrap', 'overclockAllies', 'overclock']) {

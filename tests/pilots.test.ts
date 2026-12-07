@@ -25,29 +25,29 @@ const json = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 describe('pilots: bonus and frame', () => {
   it('seating adds the bonus to the frame and keeps the frame readable', () => {
     const m = seatPilot(base({ hull: 7 }), pd('mako'));
-    expect(m.hull).toBe(9);
+    expect(m.hull).toBe(8);
     expect(m.pilot).toBe('Mako');
-    expect(m.bonus).toEqual({ hull: 2 });
+    expect(m.bonus).toEqual({ hull: 1 });
     expect(frameStats(m).hull).toBe(7);
-    expect(describeBonus(m.bonus)).toBe('+2 Hull');
-    expect(describeBonus(seatPilot(base({ heatCap: 2 }), pd('ione')).bonus)).toBe('+1 Hull, +1 Heat cap');
+    expect(describeBonus(m.bonus)).toBe('+1 Hull');
+    expect(describeBonus(seatPilot(base({ heatCap: 2 }), pd('kestrel')).bonus)).toBe('+1 Power, +1 Heat cap');
   });
 
   it('a Cycle bonus never takes the Cycle under 2', () => {
-    expect(seatPilot(base({ cycle: 3 }), pd('twins')).cycle).toBe(2);
-    const floor = seatPilot(base({ cycle: 2 }), pd('twins'));
+    expect(seatPilot(base({ cycle: 3 }), pd('juno')).cycle).toBe(2);
+    const floor = seatPilot(base({ cycle: 2 }), pd('juno'));
     expect(floor.cycle).toBe(2);
     expect(floor.bonus).toEqual({});
   });
 
   it('the six aces have the bonuses and skills they were given', () => {
     const want: [UnitDef, string, object, string, number, string][] = [
-      [MAKO, 'Mako', { hull: 2 }, 'Jury-Rig', 6, 'none'],
+      [MAKO, 'Mako', { hull: 1 }, 'Jury-Rig', 6, 'none'],
       [BRAM, 'Old Bram', { power: 1 }, 'Dig In', 5, 'none'],
-      [IONE, 'Ione', { heatCap: 1, hull: 1 }, 'Crescendo', 4, 'none'],
-      [TWINS, 'Pip and Pop', { cycle: -1 }, 'Switch Seats', 3, 'slot'],
-      [KESTREL, 'Kestrel', { power: 1 }, 'Called Shot', 4, 'none'],
-      [FALK, 'Falk', { hull: 2 }, 'Vent Forward', 4, 'none'],
+      [IONE, 'Ione', { power: 1 }, 'Crescendo', 3, 'none'],
+      [TWINS, 'Pip and Pop', { hull: 1 }, 'Switch Seats', 6, 'slot'],
+      [KESTREL, 'Kestrel', { power: 1, heatCap: 1 }, 'Called Shot', 4, 'none'],
+      [FALK, 'Falk', { hull: 1 }, 'Vent Forward', 4, 'none'],
     ];
     for (const [def, pilot, bonus, name, cd, target] of want) {
       expect(def.pilot).toBe(pilot);
@@ -185,7 +185,7 @@ describe('the six aces', () => {
     const { b, ace } = arena('mako', { hull: 10 });
     ace.hull = 4;
     b.apply(skillAction(ace.uid));
-    expect(ace.hull).toBe(6 + 0);
+    expect(ace.hull).toBe(5);
     expect(b.state.hand.map((c) => c.id)).toEqual(['scrap']);
     expect(pd('mako').skill.cooldown).toBe(6);
   });
@@ -218,7 +218,7 @@ describe('the six aces', () => {
   it('Pip and Pop: Switch Seats moves or swaps, and the Cycle timer drops by 1 but not below 1', () => {
     const wing: CardDef = { kind: 'unit', id: 'w', name: 'W', text: '', unit: base({ id: 'w', name: 'W', cycle: 99 }) };
     const { b, ace } = arena('twins', { cycle: 5 }, undefined, [wing]);
-    expect(ace.def.cycle).toBe(4);
+    expect(ace.def.cycle).toBe(5);
     ace.timer = 4;
     expect(b.whyNot(skillAction(ace.uid))).toBe('Pick a slot.');
     expect(b.whyNot(skillAction(ace.uid, { lane: 0, slot: 0 }))).toBe('It is already there.');
@@ -244,8 +244,8 @@ describe('the six aces', () => {
     expect(legal[0].uid).toBe(ace.uid);
   });
 
-  it('Kestrel: Called Shot ignores Plating, Ward and Riposte on her next attack only', () => {
-    const wall = base({ cycle: 99, hull: 40, power: 5, keywords: { plating: 9, ward: 2, riposte: 2 } });
+  it('Kestrel: Called Shot ignores Plating, Ward, Riposte and Retaliate on her next attack only', () => {
+    const wall = base({ cycle: 99, hull: 40, power: 5, keywords: { plating: 9, ward: 2, riposte: 2, retaliate: 2 } });
     const { b, ace } = arena('kestrel', { cycle: 1, power: 2, hull: 30 }, [wall]);
     b.pass(); // an ordinary attack: blocked by Plating 9, and Ward/Riposte punish it
     expect(b.allUnits('enemy')[0].hull).toBe(40);
@@ -257,7 +257,7 @@ describe('the six aces', () => {
     b.pass();
     expect(ace.aim).toBe(false);
     expect(b.allUnits('enemy')[0].hull).toBe(37); // Power 3, Plating ignored
-    expect(ace.hull).toBe(hurt); // no Ward, no Riposte
+    expect(ace.hull).toBe(hurt); // no Ward, no Riposte, no Retaliate
     b.pass();
     expect(b.allUnits('enemy')[0].hull).toBe(37); // plated again
   });
@@ -278,18 +278,18 @@ describe('the six aces', () => {
 describe('the other pilot skills', () => {
   const foes = (): UnitDef[] => [base({ cycle: 99, hull: 40, power: 0 }), base({ cycle: 99, hull: 40, power: 0 })];
 
-  it('Tomo: Flare Up gains 1 Heat and 1 off the Cycle', () => {
+  it('Tomo: Flare Up gains 1 Heat and 2 off the Cycle', () => {
     const { b, ace } = arena('tomo', { cycle: 5, heatCap: 5 }, foes());
     ace.timer = 5;
     b.apply(skillAction(ace.uid));
-    expect([ace.heat, ace.timer]).toEqual([1, 4]);
+    expect([ace.heat, ace.timer]).toEqual([1, 3]);
   });
 
-  it('Sable: Stare Down adds 2 to an enemy Cycle timer', () => {
+  it('Sable: Stare Down adds 1 to an enemy Cycle timer', () => {
     const { b, ace } = arena('sable', {}, foes());
     const e = b.allUnits('enemy')[0];
     b.apply(skillAction(ace.uid, { uid: e.uid }));
-    expect(e.timer).toBe(101);
+    expect(e.timer).toBe(100);
   });
 
   it('Juno: Mark locks an enemy on, so the next hit is doubled', () => {
@@ -301,11 +301,11 @@ describe('the other pilot skills', () => {
     expect(e.hull).toBe(34);
   });
 
-  it('Nell: Patch Up repairs an ally 3', () => {
+  it('Nell: Patch Up repairs an ally 2', () => {
     const { b, ace } = arena('nell', { hull: 10 }, foes());
     ace.hull = 2;
     b.apply(skillAction(ace.uid, { uid: ace.uid }));
-    expect(ace.hull).toBe(5);
+    expect(ace.hull).toBe(4);
   });
 
   it('Gus: Hammer Down deals 2 damage', () => {
@@ -329,7 +329,7 @@ describe('the other pilot skills', () => {
     expect(ace.timer).toBe(5);
   });
 
-  it('Osha: Toll repairs every ally 2', () => {
+  it('Osha: Toll repairs every ally 1', () => {
     const wing: CardDef = { kind: 'unit', id: 'w', name: 'W', text: '', unit: base({ id: 'w', name: 'W', cycle: 99 }) };
     const { b, ace } = arena('osha', { hull: 10 }, foes(), [wing]);
     b.state.hand = [wing];
@@ -338,7 +338,7 @@ describe('the other pilot skills', () => {
     a.hull = 3;
     w.hull = 9;
     b.apply(skillAction(ace.uid));
-    expect([a.hull, w.hull]).toEqual([5, 10]);
+    expect([a.hull, w.hull]).toEqual([4, 10]);
   });
 
   it('Lio: Scramble launches a Drone, up to the limit', () => {
@@ -381,12 +381,12 @@ describe('the other pilot skills', () => {
     expect(b.allUnits('enemy').map((u) => u.hull)).toEqual([39, 39]);
   });
 
-  it('Dara: Quench removes Heat and repairs 2', () => {
+  it('Dara: Quench removes Heat and repairs 1', () => {
     const { b, ace } = arena('dara', { hull: 10 }, foes());
     ace.heat = 3;
     ace.hull = 5;
     b.apply(skillAction(ace.uid));
-    expect([ace.heat, ace.hull]).toEqual([0, 7]);
+    expect([ace.heat, ace.hull]).toEqual([0, 6]);
   });
 
   it('Ib: Rile puts Corrode 2 on an enemy', () => {
@@ -403,7 +403,7 @@ describe('the other pilot skills', () => {
     const b = new Battle([], base({ ace: true, cycle: 99, hull: 50, power: 0 }), { name: 't', waves: [{ units: [boss], delay: 0 }] });
     b.allUnits('enemy')[0].hull = 10;
     b.pass();
-    expect(b.allUnits('enemy')[0].hull).toBe(12);
+    expect(b.allUnits('enemy')[0].hull).toBe(11);
     expect(b.allUnits('enemy')[0].cd).toBe(6 - 1);
     expect(b.state.hand).toHaveLength(0);
   });
@@ -418,7 +418,7 @@ describe('the Watch and pilots', () => {
     const loaded = json(save);
     const [boss, ...escorts] = buildCradle(loaded.watch, parts).waves.at(-1)!.units;
     expect(boss.skill?.name).toBe('Called Shot');
-    expect(boss.bonus).toEqual({ power: 1 });
+    expect(boss.bonus).toEqual({ power: 1, heatCap: 1 });
     expect(boss.power).toBe(KESTREL.power);
     expect(escorts.every((e) => e.skill !== undefined && e.bonus !== undefined)).toBe(true);
   });

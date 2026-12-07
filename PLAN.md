@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M7 done 2026-12-07: pilot bonuses and skills, and a card type per house (Rigs, Hymns, Stances). Balance (M8) waits for the owner's word; the houses are far apart in the bot sim.
+**Status:** M8 and M8b done 2026-12-07: balance pass (bot wins 11% to 15% with every pilot, was 5% to 72%) and the opening scene. Next is M9 (public URL and KB entry).
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -72,8 +72,8 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M5 | Board figures (D12) | Mechs stand on the board as animated cut-out figures with a base plate for Hull, Power, Cycle and Heat; e2e still green at five sizes | done; short: landscape phone board is cramped, keyword chips hidden on phone plates | 2026-12-07 |
 | M6 | Pilots (D13) | Each of the 6 aces and every wingmate pilot gives stat bonuses and one cooldown skill; skills are engine actions with `legalActions`/`whyNot`, shown on the figure, covered by tests and the sim bot | done: 21 pilots, each a stat bonus and a cooldown skill; the Watch-holder boss uses its skill | 2026-12-07 |
 | M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | done: 6 Rigs, 5 Hymns, 6 Stances; decks reworked; salvage offers generic plus own house | 2026-12-07 |
-| M8 | Balance (D15) | After M6 and M7: scrap heal and scrap damage reined in, target win rate agreed with the owner, every change backed by `npm run sim` | next, when the owner says so. Bot wins of 40 after M7: Mako 30, Old Bram 28, Pip and Pop 20, Ione 7, Falk 4, Kestrel 3; Emberlance dies at the Toll Road | |
-| M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | in progress | |
+| M8 | Balance (D15, D16) | Scrap heal and scrap damage reined in, every pilot inside the D16 band, every change backed by `npm run sim` | done 2026-12-07. Bot wins of 400: Mako 55, Old Bram 60, Ione 44, Pip and Pop 59, Kestrel 52, Falk 47; over 89% of climbs pass the first boss. The sim bot was also taught to use Stances, Stoke, Coolant and vents, so before and after are not like for like. Soft spots in `docs/design.md` "Balance (as of M8)": a few single skills (Switch Seats, Jury-Rig, Stare Down) carry over a third of a pilot's bot wins | |
+| M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | done 2026-12-07: six narrated panels (`tools/intro/`, `src/ui/screens/intro.ts`), checked by `npm run e2e`; narration and music not verified by ear | |
 | M9 | URL and KB | Pages live (needs the repo public and a merge to `main`); `the-long-watch.md` and gotchas in tabletop-kb | | |
 
 

@@ -64,6 +64,14 @@ describe('forecast', () => {
     expect(actual(b, 0, foeUid(b)).dealt).toBe(6);
   });
 
+  it('counts no more Scrap than a limited Scrap Cannon uses', () => {
+    const scrap = ord('scrap', { repair: 1 }, 'ally');
+    const b = fight(unit({ hull: 30 }), [ord('cannon', { scrapDamage: 3, scrapMax: 2 }), scrap, scrap, scrap]);
+    const f = forecast(b, 0, foeUid(b))!;
+    expect(f).toMatchObject({ scrapUsed: 2, damage: 6 });
+    expect(actual(b, 0, foeUid(b)).dealt).toBe(6);
+  });
+
   it('caps repair at missing Hull and predicts an overheat', () => {
     const b = fight(unit({ hull: 10, heatCap: 3 }), [ord('stoke', { heat: 3 }, 'any'), ord('fix', { repair: 4 }, 'ally')]);
     expect(forecast(b, 0, foeUid(b))).toMatchObject({ heat: 3, overheat: true });

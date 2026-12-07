@@ -54,16 +54,16 @@ describe('Rigs', () => {
     expect(b.legalActions().filter((a) => a.type === 'play')).toEqual([{ type: 'play', hand: 0, target: { uid: ace(b).uid } }]);
   });
 
-  it('Welded Plate gives Plating +1 and Spare Arm +1 Power', () => {
+  it('Welded Plate gives Plating +2 and Spare Arm +1 Power', () => {
     const b = arena({ keywords: { plating: 1 }, power: 2 });
     play(b, rig('welded-plate'), ace(b).uid);
     play(b, rig('spare-arm'), ace(b).uid);
     expect(unitPower(ace(b), b.state.lanes)).toBe(3);
     const hitter = arena({ keywords: { plating: 1 } });
     play(hitter, rig('welded-plate'), ace(hitter).uid);
-    hand(hitter, { kind: 'ordnance', id: 'o', name: 'O', text: '', target: 'ally', effect: { damage: 1 } });
+    hand(hitter, { kind: 'ordnance', id: 'o', name: 'O', text: '', target: 'ally', effect: { damage: 2 } });
     hitter.apply({ type: 'play', hand: 0, target: { uid: ace(hitter).uid } });
-    expect(ace(hitter).hull).toBe(20); // Plating is now 2: a 1-damage hit does nothing
+    expect(ace(hitter).hull).toBe(20); // Plating is now 3: a 2-damage hit does nothing
   });
 
   it('Ballast adds 3 Hull now and to its maximum, and it is lost with the Rig', () => {
@@ -158,41 +158,41 @@ describe('Stances', () => {
     expect(b.state.discard.map((c) => c.id)).toContain('guard');
   });
 
-  it('Lance Forward: +2 Power and +1 damage from every hit', () => {
+  it('Lance Forward: +3 Power and +1 damage from every hit', () => {
     const b = arena({ power: 3 });
     play(b, stance('lance-forward'), ace(b).uid);
-    expect(unitPower(ace(b), b.state.lanes)).toBe(5);
+    expect(unitPower(ace(b), b.state.lanes)).toBe(6);
     hand(b, { kind: 'ordnance', id: 'h', name: 'H', text: '', target: 'ally', effect: { damage: 2 } });
     b.apply({ type: 'play', hand: 0, target: { uid: ace(b).uid } });
     expect(ace(b).hull).toBe(17);
   });
 
-  it('Guard: Plating 2 and -1 Power', () => {
+  it('Guard: Plating 2, no Power penalty', () => {
     const b = arena({ power: 3 });
     play(b, stance('guard'), ace(b).uid);
-    expect(unitPower(ace(b), b.state.lanes)).toBe(2);
+    expect(unitPower(ace(b), b.state.lanes)).toBe(3);
     hand(b, { kind: 'ordnance', id: 'h', name: 'H', text: '', target: 'ally', effect: { damage: 1 } });
     b.apply({ type: 'play', hand: 0, target: { uid: ace(b).uid } });
     expect(ace(b).hull).toBe(20);
   });
 
-  it('Overdrive: attacks twice each action and gains +1 extra Heat per attack', () => {
+  it('Overdrive: attacks twice each action, with the usual Heat for the action', () => {
     const b = arena({ cycle: 1, power: 2, heatPerAttack: 1, heatCap: 9 });
     play(b, stance('overdrive'), ace(b).uid);
     expect(foe(b).hull).toBe(36);
-    expect(ace(b).heat).toBe(3);
+    expect(ace(b).heat).toBe(1);
     const cold = arena({ cycle: 1, heatPerAttack: 0 });
     play(cold, stance('overdrive'), ace(cold).uid);
-    expect(ace(cold).heat).toBe(2);
+    expect(ace(cold).heat).toBe(0);
   });
 
-  it('Cold Iron: no Heat gained and no Power from Heat', () => {
+  it('Cold Iron: +2 Power, no Heat gained and no Power from Heat', () => {
     const b = arena({ power: 3, heatPerAttack: 2, cycle: 1 });
-    ace(b).heat = 2;
-    expect(unitPower(ace(b), b.state.lanes)).toBe(5);
+    ace(b).heat = 3;
+    expect(unitPower(ace(b), b.state.lanes)).toBe(6);
     play(b, stance('cold-iron'), ace(b).uid);
     expect(ace(b).heat).toBe(0);
-    expect(unitPower(ace(b), b.state.lanes)).toBe(3);
+    expect(unitPower(ace(b), b.state.lanes)).toBe(5);
     expect(ace(b).heat).toBe(0);
     hand(b, { kind: 'ordnance', id: 's', name: 'S', text: '', target: 'any', effect: { heat: 3 } });
     b.apply({ type: 'play', hand: 0, target: { uid: ace(b).uid } });
@@ -220,11 +220,12 @@ describe('Hymns', () => {
   it('are played to the board, last their turns and fall silent', () => {
     const b = arena();
     expect(play(b, hymn('hymn-marching'))).toBe(true);
-    expect(b.state.hymn).toMatchObject({ left: 2 });
+    expect(b.state.hymn).toMatchObject({ left: 3 });
     expect(b.state.discard.map((c) => c.id)).toContain('hymn-marching');
     expect(b.takeEvents().some((e) => e.text === 'Marching Hymn is sung.')).toBe(true);
     b.pass();
-    expect(b.state.hymn?.left).toBe(1);
+    expect(b.state.hymn?.left).toBe(2);
+    b.pass();
     b.pass();
     expect(b.state.hymn).toBeNull();
     expect(b.takeEvents().some((e) => e.text === 'Marching Hymn falls silent.')).toBe(true);
@@ -238,7 +239,7 @@ describe('Hymns', () => {
     expect(b.apply({ type: 'play', hand: 0, target: {} })).toBe(false);
     expect(play(b, hymn('hymn-requiem'))).toBe(true);
     expect(b.state.hymn?.card.id).toBe('hymn-requiem');
-    expect(b.state.hymn?.left).toBe(2 + 0);
+    expect(b.state.hymn?.left).toBe(3);
   });
 
   it('can be dropped anywhere: any target is accepted, even none', () => {
@@ -257,7 +258,9 @@ describe('Hymns', () => {
     b.pass();
     expect(ace(b).hull).toBe(13);
     b.pass();
-    expect(ace(b).hull).toBe(13);
+    expect(ace(b).hull).toBe(14);
+    b.pass();
+    expect(ace(b).hull).toBe(14);
   });
 
   it('Marching Hymn gives your mechs +1 Power and the enemy none', () => {
@@ -285,14 +288,15 @@ describe('Hymns', () => {
     expect(c.whyNot({ type: 'play', hand: 0, target: {} })).toMatch(/already being sung/);
   });
 
-  it('Descant of Drones: Drones get +1 Power and +1 Hull while it lasts, and lose the Hull when it ends', () => {
+  it('Descant of Drones: Drones get +2 Power and +1 Hull while it lasts, and lose the Hull when it ends', () => {
     const b = arena();
     b.state.lanes.player[1].push({ ...ace(b), uid: 70, def: DRONE, hull: 2, rigs: [], stance: null });
     const drone = b.state.lanes.player[1][0];
     play(b, hymn('hymn-descant'));
     expect(drone.hull).toBe(3);
-    expect(unitPower(drone, b.state.lanes, b.state.hymn)).toBe(2);
+    expect(unitPower(drone, b.state.lanes, b.state.hymn)).toBe(3);
     expect(unitPower(ace(b), b.state.lanes, b.state.hymn)).toBe(3);
+    b.pass();
     b.pass();
     b.pass();
     expect(b.state.hymn).toBeNull();
@@ -319,7 +323,7 @@ describe('Hymns', () => {
     play(b, hymn('hymn-mending'));
     const r = Battle.fromState(json(b.state));
     expect(r.state).toStrictEqual(b.state);
-    expect(r.state.hymn?.left).toBe(2);
+    expect(r.state.hymn?.left).toBe(3);
     r.pass();
     b.pass();
     expect(r.state).toStrictEqual(b.state);
@@ -334,9 +338,9 @@ describe('forecasts for house cards', () => {
   it('say what a Stance or Rig will change', () => {
     const b = arena({ power: 3 });
     hand(b, stance('guard'), rig('ballast'), hymn('hymn-mending'));
-    expect(forecastHouse(b, 0, ace(b).uid)!.head).toBe('Guard: Plating 2, Power 3 to 2');
+    expect(forecastHouse(b, 0, ace(b).uid)!.head).toBe('Guard: Plating 2');
     expect(forecastHouse(b, 1, ace(b).uid)!.head).toContain('Hull 20 to 23');
-    expect(forecastHouse(b, 2)!.lines).toContain('3 turns');
+    expect(forecastHouse(b, 2)!.lines).toContain('4 turns');
     expect(forecastHouse(b, 0, foe(b).uid)).toBeNull();
   });
 });

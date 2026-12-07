@@ -54,14 +54,14 @@ export const TERMS: { key: string; name: string; text: string }[] = [
   { key: 'resupply', name: 'Resupply', text: 'Throws away your whole hand and draws a new one. It charges by 1 each turn. When it is full, Resupply is free. Otherwise it uses your turn.' },
   { key: 'hold', name: 'Hold', text: 'End the turn without playing a card.' },
   { key: 'drone', name: 'Drone', text: 'A small unit launched by Hangar. Each side keeps at most two.' },
-  { key: 'scrap', name: 'Scrap', text: 'A free card that repairs 2 Hull on an ally and is used up.' },
+  { key: 'scrap', name: 'Scrap', text: 'A free card that repairs 1 Hull on an ally and is used up.' },
   { key: 'free', name: 'Free', text: 'A card marked Free does not use your turn.' },
   { key: 'exhaust', name: 'Used up', text: 'A card marked Used up leaves the fight once played.' },
   { key: 'wave', name: 'Wave', text: 'Enemies arrive in waves. The counter at the top says how many turns until the next one. If the field is empty, it comes at once.' },
   { key: 'injured', name: 'Injured', text: 'A wingmate that was destroyed in the last fight. It deploys at half Hull next time.' },
   { key: 'ace', name: 'Ace', text: 'Your pilot\'s own mech. It starts every fight on the board.' },
   { key: 'boss', name: 'Boss', text: 'A larger enemy that guards the end of a band.' },
-  { key: 'pilot', name: 'Pilot bonus', text: 'Every pilot adds to their mech: more Hull, Power or Heat cap, or a shorter Cycle. The mech\'s printed numbers are the frame; what you fight with is the frame plus the pilot, shown like "Hull 11 (9 +2 Mako)".' },
+  { key: 'pilot', name: 'Pilot bonus', text: 'Every pilot adds to their mech: more Hull, Power or Heat cap, or a shorter Cycle. The mech\'s printed numbers are the frame; what you fight with is the frame plus the pilot, shown like "Hull 8 (7 +1 Mako)".' },
   { key: 'skill', name: 'Skill', text: 'Each pilot has one named skill. Tap its round button on the mech to use it (some need a target). A skill does not use your turn, but then it cools down for the number of turns shown. A jammed mech cannot use its skill. Enemy Watch-holders use theirs on their own.' },
   { key: 'cooldown', name: 'Cooldown', text: 'The number on a skill button is the turns left before it can be used again. Lit means ready.' },
   { key: 'rig', name: 'Rig', text: 'Rustwrights card. Play it on one of your mechs and it stays bolted on for the rest of the fight, and the card is out of your deck for this fight. A mech carries at most 2 Rigs. If the mech is destroyed, its Rigs go to your discard pile.' },
@@ -100,7 +100,7 @@ export function statusLines(u: Unit): KeywordLine[] {
   if (u.lockOn) out.push({ key: 'lockon', chip: 'Lock-on', name: 'Lock-on', text: find('lockon').text });
   if (u.corrode > 0) out.push({ key: 'corrode', chip: `Corrode ${u.corrode}`, name: 'Corrode', text: `Takes ${u.corrode} damage at the end of this turn, then ${Math.max(0, u.corrode - 1)} the next. It ignores Plating.` });
   if (u.shield > 0) out.push({ key: 'shield', chip: 'Dug in', name: 'Dug in', text: `A skill gives this unit Plating ${u.shield} until it next acts.` });
-  if (u.aim) out.push({ key: 'aim', chip: 'Called shot', name: 'Called shot', text: 'Its next attack ignores Plating, Ward and Riposte.' });
+  if (u.aim) out.push({ key: 'aim', chip: 'Called shot', name: 'Called shot', text: 'Its next attack ignores Plating, Ward, Riposte and Retaliate.' });
   if (u.spent) out.push({ key: 'spent', chip: 'Wind spent', name: 'Second Wind used', text: 'Its Second Wind has already been used this fight.' });
   return out;
 }

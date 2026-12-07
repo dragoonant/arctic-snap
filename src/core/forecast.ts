@@ -99,7 +99,7 @@ export function forecastEffect(battle: Battle, unit: Unit, e: Effect): Forecast 
     if (hull > 0 && kw.furnace && !cold) heat += 1;
   };
   if (e.scrapDamage) {
-    f.scrapUsed = battle.state.hand.filter((c) => c.id === SCRAP.id).length;
+    f.scrapUsed = Math.min(battle.state.hand.filter((c) => c.id === SCRAP.id).length, e.scrapMax ?? Infinity);
     if (f.scrapUsed > 0) hit(f.scrapUsed * e.scrapDamage);
   }
   if (e.damage) hit(e.damage);

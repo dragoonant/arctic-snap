@@ -126,8 +126,10 @@ export interface Effect {
   corrode?: number;
   /** Adds this many Scrap cards to the hand. */
   gainScrap?: number;
-  /** Uses up every Scrap card in hand and deals this much damage for each. */
+  /** Uses up Scrap cards from the hand (up to `scrapMax`, or all of them) and deals this much damage for each. */
   scrapDamage?: number;
+  /** The most Scrap a `scrapDamage` card will use up. */
+  scrapMax?: number;
   /** Reduces every ally Cycle timer by this much. */
   overclockAllies?: number;
 }

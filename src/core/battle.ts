@@ -608,8 +608,9 @@ export class Battle {
     if (e.gainScrap) this.gainScrap(e.gainScrap);
     if (e.scrapDamage) {
       const hand = this.state.hand;
-      const count = hand.filter((c) => c.id === SCRAP.id).length;
-      this.state.hand = hand.filter((c) => c.id !== SCRAP.id);
+      const count = Math.min(hand.filter((c) => c.id === SCRAP.id).length, e.scrapMax ?? Infinity);
+      let left = count;
+      this.state.hand = hand.filter((c) => c.id !== SCRAP.id || left-- <= 0);
       if (count > 0) this.hit(unit, count * e.scrapDamage);
     }
     if (e.damage) this.hit(unit, e.damage);
@@ -829,7 +830,7 @@ export class Battle {
         if (!this.alive(t)) continue;
         const tkw = unitKeywords(t);
         const warded = t.timer > 2 && !aimed ? (tkw.ward ?? 0) : 0;
-        const retaliate = (tkw.retaliate ?? 0) + warded;
+        const retaliate = aimed ? 0 : (tkw.retaliate ?? 0) + warded;
         const riposte = aimed ? 0 : (tkw.riposte ?? 0);
         const careless = dmg < unitPower(t, lanes, this.state.hymn);
         this.hit(t, dmg, !aimed);

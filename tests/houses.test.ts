@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, DRONE, SCRAP, unitPower } from '../src/core/battle';
 import { CardDef, OrdnanceCard, UnitDef } from '../src/core/types';
+import { HOUSE_POOLS } from '../src/data/content';
 
 const unit = (over: Partial<UnitDef> = {}): UnitDef => ({ id: 'u', name: 'U', hull: 10, power: 3, cycle: 3, heatCap: 9, heatPerAttack: 0, color: 0, ...over });
 const ord = (effect: OrdnanceCard['effect'], target: OrdnanceCard['target'] = 'enemy'): OrdnanceCard => ({ kind: 'ordnance', id: 'o', name: 'O', text: '', target, effect });
@@ -24,7 +25,7 @@ describe('Rustwrights', () => {
     ace.hull = 5;
     const turn = b.state.turn;
     expect(b.playCard(0, { uid: ace.uid })).toBe(true);
-    expect(ace.hull).toBe(7);
+    expect(ace.hull).toBe(6);
     expect(b.state.turn).toBe(turn);
     expect(b.state.discard).toHaveLength(0);
   });
@@ -35,6 +36,20 @@ describe('Rustwrights', () => {
     b.playCard(0, { uid: b.allUnits('enemy')[0].uid });
     expect(b.allUnits('enemy')[0].hull).toBe(14);
     expect(b.state.hand).toHaveLength(0);
+  });
+
+  it('scrap cannon with a limit uses up only that many Scrap, and the rest stay in hand', () => {
+    const b = setup([ord({ scrapDamage: 3, scrapMax: 3 })], [unit({ cycle: 99, hull: 40 })], { power: 0 });
+    b.state.hand.push(SCRAP, SCRAP, SCRAP, SCRAP, SCRAP);
+    b.playCard(0, { uid: b.allUnits('enemy')[0].uid });
+    expect(b.allUnits('enemy')[0].hull).toBe(31);
+    expect(b.state.hand.filter((c) => c.id === SCRAP.id)).toHaveLength(2);
+    expect(SCRAP.effect.repair).toBe(1);
+  });
+
+  it('the real Scrap Cannon takes at most 3 Scrap for 3 damage each', () => {
+    const cannon = HOUSE_POOLS['Rustwrights'].find((c) => c.id === 'scrap-cannon');
+    expect(cannon).toMatchObject({ kind: 'ordnance', effect: { scrapDamage: 3, scrapMax: 3 } });
   });
 
   it('absorb feeds on fallen opposing units', () => {

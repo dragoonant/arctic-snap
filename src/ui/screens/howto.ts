@@ -13,7 +13,7 @@ const lanes = { player: [[], []], enemy: [[], []] };
 
 export function howtoScreen(): Screen {
   const mine = def('potluck', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 9 });
-  const piloted = def('potluck-p', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 11, skill: { id: 'jury-rig', name: 'Jury-Rig', text: 'Repair 2.', cooldown: 6, target: 'none', effect: { repair: 2 } } });
+  const piloted = def('potluck-p', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 11, skill: { id: 'jury-rig', name: 'Jury-Rig', text: 'Repair 1.', cooldown: 6, target: 'none', effect: { repair: 1 } } });
   const foe = def('tithe-raider', 'Tithe Raider', { color: 0x9c4b2b, hull: 4, heatCap: 3, heatPerAttack: 0 });
   const lamps = (on: number, cap: number): HTMLElement => h('span', { class: 'lamps big' }, Array.from({ length: cap }, (_, i) => h('i', { class: `lamp${i < on ? ' on' : ''}${i < on && on >= cap - 1 ? ' hot' : ''}` })));
   const step = (n: number, title: string, text: string, art: HTMLElement): HTMLElement =>
