@@ -14,7 +14,7 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | D5 | Questions | Through the multiple-choice UI | owner, 2026-12-06 | "Do all questions in the project in api please." (rule 12) |
 | D6 | Build order so far | Run map, then the Watch boss, then the other houses, then the other three bands | owner, 2026-12-06 | four picks in the question UI |
 | D7 | Knowledge bases | tabletop-kb and 3d-game-generation drive the project from here | owner, 2026-12-06 | "Use our two KBs ... to kickstart the project." |
-| D9 | Art style | Mechs as in the audition set (about 2 head-heights, ink outline, flat colour, worn paint). Pilots redrawn in Korean webcomic (manhwa) style | owner, 2026-12-07 | "Mecha are fine, pilots do them Manhwa Style." |
+| D9 | Art style | Mechs as in the audition set (about 2 head-heights, ink outline, flat colour, worn paint). Pilots redrawn in Korean webcomic (manhwa) style | owner, 2026-12-07 | "Mecha are fine, pilots do them Manhwa Style."; on seeing the full mech set: "I absolutely love those mecha styles" (2026-12-07). The mech prompt base is locked: do not change it |
 | D10 | Screens | Built as HTML and CSS from the approved mock-up so they fill any window (rule 28); Phaser stays as the effects layer over the board (rule 34) | default, 2026-12-07 | the mock-up is HTML; a fixed canvas cannot restack for a phone |
 | D8 | Save key | `long-watch-save` (run in progress), `long-watch-watch` (who holds the Watch); the current key `the-long-watch/save-v1` is migrated in M1 | default | rule 22: every Pages game shares one origin |
 
