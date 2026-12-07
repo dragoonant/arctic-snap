@@ -1,0 +1,41 @@
+import { Screen, nav } from '../app';
+import { button, h, plate } from '../dom';
+import { KEYWORDS, TERMS } from '../keywords';
+import { Unit, UnitDef } from '../../core/types';
+import { cardFace, hoistSvg, unitPlate } from '../plates';
+import { SLUG_CARD } from './sample';
+
+const GLOSS_VALUE = new Set(['plating', 'retaliate', 'riposte', 'grit', 'scrapper', 'absorb', 'harmony', 'mender', 'ward', 'multi']);
+const def = (id: string, name: string, over: Partial<UnitDef> = {}): UnitDef => ({ id, name, hull: 8, power: 2, cycle: 3, heatCap: 4, heatPerAttack: 1, color: 0x9c4b2b, ...over });
+const sample = (d: UnitDef, side: 'player' | 'enemy', timer: number, hull = d.hull, heat = 0): Unit => ({ uid: Math.floor(Math.random() * 1e6), def: d, side, hull, timer, heat, lockOn: false, corrode: 0, bonusPower: 0 });
+const lanes = { player: [[], []], enemy: [[], []] };
+
+export function howtoScreen(): Screen {
+  const mine = def('potluck', 'Potluck', { color: 0xc98a3a, ace: true, pilot: 'Mako', hull: 9 });
+  const foe = def('tithe-raider', 'Tithe Raider', { color: 0x9c4b2b, hull: 4, heatCap: 3, heatPerAttack: 0 });
+  const lamps = (on: number, cap: number): HTMLElement => h('span', { class: 'lamps big' }, Array.from({ length: cap }, (_, i) => h('i', { class: `lamp${i < on ? ' on' : ''}${i < on && on >= cap - 1 ? ' hot' : ''}` })));
+  const step = (n: number, title: string, text: string, art: HTMLElement): HTMLElement =>
+    plate('panel step', {}, h('div', { class: 'step-art' }, art), h('div', { class: 'step-text' }, h('span', { class: 'slotnum' }, h('b', { class: 'st', text: String(n) })), h('h3', { class: 'st', text: title }), h('p', { text })));
+  const steps = [
+    step(1, 'Play one card', 'Each turn you may play one card from your hand: drag it onto a target, or tap it and then tap a target. Mech cards go into an open slot in either lane. Ordnance cards hit a unit. Moving your own units between slots is free.', h('div', { class: 'ill' }, cardFace(SLUG_CARD), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 4), lanes))),
+    step(2, 'Timers tick down', 'After your card, every unit\'s big Cycle number drops by 1. A red number means it acts next turn.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 2), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(mine, 'player', 1), lanes))),
+    step(3, 'Units at 0 act', 'When a Cycle reaches 0 the unit attacks the front enemy in its lane, then starts its Cycle again. Enemies do the same to you.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 0), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 2), lanes))),
+    step(4, 'Heat', 'Attacking builds Heat. Each Heat adds 1 Power, but at the cap the unit overheats and vents its Heat as damage onto its neighbours, and loses a whole Cycle.', h('div', { class: 'ill col' }, lamps(2, 5), lamps(4, 5))),
+    step(5, 'Resupply', 'The hoist charges by one crate each turn. When it is full, Resupply throws away your hand and draws a fresh one for free. Before that it still works, but it uses your turn.', h('div', { class: 'ill hoist-ill' }, hoistSvg(3, 4))),
+    step(6, 'Waves and the Watch', 'Enemies come in waves; the sign at the top says when the next one lands. Clear every wave to win the fight. Win the last fight of the climb and your pilot holds the Watch: next climb, you are the boss at the top.', h('div', { class: 'ill' }, h('span', { class: 'bignum st', text: '2' }), h('span', { class: 'ill-cap', text: 'turns to the next wave' }))),
+  ];
+  const glossary = plate(
+    'panel glossary',
+    {},
+    h('h2', { class: 'st', text: 'Glossary' }),
+    h('p', { class: 'sub', text: 'Every term in the game, in plain words. Tap any card or mech in a fight to see the ones it uses.' }),
+    h('dl', {}, [...TERMS.map((t) => [h('dt', { class: 'st', text: t.name }), h('dd', { text: t.text })]), ...KEYWORDS.map((k) => [h('dt', { class: 'st', text: k.name }), h('dd', { text: k.text(GLOSS_VALUE.has(k.key) ? 'N' : true) })])]),
+  );
+  const el = h(
+    'div',
+    { class: 'screen howto' },
+    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st', text: 'How to play' }), h('p', { text: 'One turn, six steps. Then the glossary.' })), button('Back', () => nav.title(), { cls: 'small pale' })),
+    h('div', { class: 'howto-body' }, h('div', { class: 'steps' }, steps), glossary),
+  );
+  return { el };
+}

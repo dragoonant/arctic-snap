@@ -197,3 +197,26 @@ export function groupCards(cards: CardDef[]): { card: CardDef; count: number }[]
   }
   return [...map.values()].sort((a, b) => (a.card.kind === b.card.kind ? a.card.name.localeCompare(b.card.name) : a.card.kind === 'unit' ? -1 : 1));
 }
+
+/** A salvage mod shown as a card. */
+export function modFace(mod: { name: string; text: string }): HTMLElement {
+  return h('div', { class: 'plate card mod', style: '--house:#9c4b2b' }, h('div', { class: 'paint' }, h('i', { class: 'stripe' })), h('div', { class: 'ico' }, icon('gear')), h('h4', { class: 'st', text: mod.name }), h('div', { class: 'type', text: 'Mod' }), h('p', { text: mod.text }));
+}
+
+/** The supply hoist: one crate per charge, a dashed outline for each missing one. */
+export function hoistSvg(charge: number, max: number): SVGSVGElement {
+  const crates = Array.from({ length: max }, (_, i) => {
+    const x = 9 + i * 32;
+    return i < charge
+      ? `<rect x="${x}" y="121" width="30" height="30" rx="2" fill="#f2a929" stroke="#1b1511" stroke-width="2"/><path d="M${x} 121 L${x + 30} 151 M${x + 30} 121 L${x} 151" stroke="#8a5207" stroke-width="2.2"/>`
+      : `<rect x="${x}" y="121" width="30" height="30" rx="2" fill="none" stroke="#f3efe3" stroke-opacity=".5" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+  }).join('');
+  return svg(`<svg viewBox="0 0 150 162" aria-hidden="true">
+    <rect x="0" y="4" width="150" height="9" rx="2" fill="#4a423b"/><rect x="0" y="4" width="150" height="3" fill="#8b8177"/>
+    <rect x="56" y="13" width="38" height="18" rx="2" fill="#6b625a" stroke="#1b1511" stroke-width="1.5"/><circle cx="64" cy="22" r="2.4" fill="#2a211b"/><circle cx="86" cy="22" r="2.4" fill="#2a211b"/>
+    <g transform="translate(75,33)"><use href="#link"/><use href="#link" y="14"/><use href="#link" y="28"/><use href="#link" y="42"/></g>
+    <path d="M75 78 v8 a12 12 0 1 1 -12 12" fill="none" stroke="#a49a8f" stroke-width="5.5" stroke-linecap="round"/><path d="M59 94 l4 6 l6 -5" fill="none" stroke="#a49a8f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="${Math.max(0, 9)}" y="108" width="${Math.min(141, 9 + max * 32 - 2)}" height="7" rx="2" fill="#6b625a" stroke="#1b1511" stroke-width="1.2"/>
+    ${crates}
+  </svg>`);
+}

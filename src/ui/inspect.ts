@@ -63,6 +63,10 @@ function cardLines(card: CardDef, injured = false): Line[] {
 }
 
 /** Opens `face` enlarged where `source` sits, with every line explained below it. Tap away or Escape closes it. */
+export function inspectRaw(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number): void {
+  open(source, face, lines, wide);
+}
+
 function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number): void {
   const rf = parseFloat(getComputedStyle(document.documentElement).fontSize) || 1;
   const vw = window.innerWidth;

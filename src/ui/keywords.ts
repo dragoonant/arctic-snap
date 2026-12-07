@@ -14,10 +14,10 @@ export interface Term {
   text: (v: number | string | boolean) => string;
 }
 
-const n = (v: unknown): number => (typeof v === 'number' ? v : 1);
 const t = (key: string, name: string, chip: Term['chip'], text: Term['text']): Term => ({ key, name, chip, text });
 const flag = (key: string, name: string, text: string): Term => t(key, name, () => name, () => text);
-const valued = (key: string, name: string, text: (v: number) => string): Term => t(key, name, (v) => (typeof v === 'number' ? `${name} ${v}` : name), (v) => text(n(v)));
+const valued = (key: string, name: string, text: (v: number | string) => string): Term =>
+  t(key, name, (v) => (typeof v === 'number' || typeof v === 'string' ? `${name} ${v}` : name), (v) => text(typeof v === 'boolean' ? 1 : v));
 
 export const KEYWORDS: Term[] = [
   valued('plating', 'Plating', (v) => `A hit or heat vent that deals less than ${v} damage does nothing. Retaliate, Riposte and Corrode go straight through.`),
@@ -35,7 +35,7 @@ export const KEYWORDS: Term[] = [
   valued('harmony', 'Harmony', (v) => `Has ${v} extra Power for each Drone on its side.`),
   valued('mender', 'Mender', (v) => `Repairs every other ally by ${v} each time it acts.`),
   flag('choirShield', 'Choir Shield', 'While a Drone is on its side, the Drone takes its damage instead.'),
-  t('multi', 'Attacks', (v) => `Attacks x${n(v)}`, (v) => `Attacks ${n(v)} times each time it acts.`),
+  t('multi', 'Attacks', (v) => `Attacks x${v}`, (v) => `Attacks ${v} times each time it acts.`),
   flag('split', 'Split', 'When destroyed, it breaks into two halves, each with half its Hull.'),
   valued('ward', 'Ward', (v) => `Whoever attacks it takes ${v} damage back, unless its Cycle timer is 2 or less.`),
   t('tether', 'Tether', () => 'Tether', () => 'Units sharing a tether raise each other at the end of the turn, unless every one of them falls in the same turn.'),
