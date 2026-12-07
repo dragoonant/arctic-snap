@@ -19,6 +19,9 @@ Rewrite this file at the end of every milestone; do not append.
 | Art | 42 mechs (style approved by the owner), 6 pilots in manhwa style (owner has not confirmed), 1 backdrop | `tools/art/mechs.mjs` |
 | Audio | None | |
 
+## Where to play
+A private playtest page (claude.ai artifact, owner only) is republished from `dist/` by hand until Pages is live.
+
 ## Gates (run before every commit)
 `npm run build` | `npm test` | `npm run sim` | `npm run e2e`
 
