@@ -336,7 +336,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
             'div',
             { class: 'bs-line' },
             h('div', { class: 'bs-pow' }, h('span', { class: 'lbl', text: 'Power' }), h('b', { class: `st${power > def.power ? ' up' : ''}`, text: String(power) })),
-            def.heatCap > 0 ? h('div', { class: 'bs-heat', 'aria-hidden': 'true' }, h('span', { class: 'lbl', text: 'Heat' }), h('span', { class: 'lamps' }, lamps)) : null,
+            def.heatCap > 0 ? h('div', { class: 'bs-heat', 'aria-hidden': 'true' }, h('span', { class: 'lbl', text: 'Heat' }), h('span', { class: 'lamps' }, lamps), h('b', { text: `${u.heat}/${def.heatCap}` })) : null,
           ),
         ),
       ),
