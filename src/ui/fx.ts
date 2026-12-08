@@ -314,12 +314,12 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     });
   };
 
-  const tracer = (a: Pt, b: Pt, ms: number, color: number, len: number, delay = 0, done?: () => void): void => {
+  const tracer = (a: Pt, b: Pt, ms: number, color: number, len: number, delay = 0, done?: () => void, thick = 1.6): void => {
     wait(delay, () => {
       if (!room()) return done?.();
       const ang = Math.atan2(b.y - a.y, b.x - a.x);
       const t = scene.add.image(a.x, a.y, 'streak').setOrigin(1, 0.5).setRotation(ang).setTint(color).setBlendMode(ADD);
-      t.setScale(len / 48, 1.6);
+      t.setScale(len / 48, thick);
       scene.tweens.add({
         targets: t,
         x: b.x,
@@ -370,11 +370,17 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     switch (weapon) {
       case 'fist': {
         sfxAt('punch', 200);
-        burst({ x: feet.x, y: feet.y - 2 }, 'dot', [0xcbb89a, 0xa39679], 6, 120 * k, 380, 0.9 * k, { angle: s.dir === 1 ? [200, 250] : [290, 340], gravity: -20 });
-        ring({ x: feet.x, y: feet.y }, u * 0.6, 0xcbb89a, 300, { flat: true, alpha: 0.5 });
+        burst({ x: feet.x, y: feet.y - 2 }, 'dot', [0xcbb89a, 0xa39679], 10, 160 * k, 420, 1.1 * k, { angle: s.dir === 1 ? [200, 250] : [290, 340], gravity: -20 });
+        ring({ x: feet.x, y: feet.y }, u * 0.8, 0xcbb89a, 320, { flat: true, alpha: 0.6 });
+        // Speed lines along the charge, so a punch reads as an attack and not just a step forward.
+        for (let i = 0; i < 3; i++) {
+          const off = (i - 1) * u * 0.16;
+          tracer({ x: from.x, y: from.y + off }, { x: main.x - dir * u * 0.2, y: main.y + off }, 150, 0xfff4d6, u * 0.9, 110 + i * 18, undefined, 2.4 * k);
+        }
         wait(250, () => {
-          pop(variant('blast'), main, u * 0.85, { grow: 70, hold: 20, fade: 170 });
-          ring(main, u * 0.9, 0xfff4d6, 220, { from: 0.3 });
+          pop(variant('blast'), main, u * 1.35, { grow: 70, hold: 50, fade: 200 });
+          ring(main, u * 1.3, 0xfff4d6, 260, { from: 0.3 });
+          sparksAt(main, u, 10);
         });
         return landing(280);
       }
@@ -393,12 +399,15 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
           const at = i * 52;
           const aim = { x: main.x + rnd(-0.08, 0.08) * u, y: main.y + rnd(-0.14, 0.14) * u };
           wait(at, () => {
-            muzzle(mz, u * 0.5, ang, 55);
+            muzzle(mz, u * 0.8, ang, 70);
             burst(mz, 'brick', 0xe0b04a, 1, 220 * k, 520, 1.1 * k, { angle: dir === 1 ? [205, 255] : [285, 335], gravity: 700, rotate: true });
           });
-          tracer(mz, aim, 65, tint, u * 0.4, at, () => sparksAt(aim, u, 3));
+          tracer(mz, aim, 95, tint, u * 0.75, at, () => {
+            sparksAt(aim, u, 5);
+            pop(variant('blast'), aim, u * 0.45, { grow: 40, hold: 10, fade: 110 });
+          }, 3.2 * k);
         }
-        return landing(52 * 3 + 70);
+        return landing(52 * 3 + 100);
       }
       case 'cannon': {
         playSfx('shot-cannon');
@@ -558,11 +567,11 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
         let lastEnd = 0;
         for (let i = 0; i < 3; i++) {
           const delay = i * 55;
-          lastEnd = delay + 170;
+          lastEnd = delay + 210;
           wait(delay, () => {
             if (!room()) return;
             const r = scene.add.image(mz.x, mz.y, 'ring').setTint(0xa8eee3).setAlpha(0.95);
-            const base = (u * 0.35) / 64;
+            const base = (u * 0.7) / 64;
             r.setScale(base * 0.5, base).setRotation(ang);
             scene.tweens.add({
               targets: r,
@@ -570,8 +579,8 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
               y: main.y,
               scaleX: base * 1.4,
               scaleY: base * 2.4,
-              alpha: 0.2,
-              duration: S(170),
+              alpha: 0.55,
+              duration: S(210),
               ease: 'Quad.easeIn',
               onComplete: () => {
                 r.destroy();
@@ -584,7 +593,7 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
       }
       case 'drone': {
         sfxAt('drone', 0);
-        tracer(mz, main, 60, tint, u * 0.25, 140, () => sparksAt(main, u, 4, 0xffffff));
+        tracer(mz, main, 80, tint, u * 0.5, 140, () => sparksAt(main, u, 6, 0xffffff), 2.6 * k);
         wait(190, () => pop(variant('blast'), main, u * 0.45, { grow: 60, fade: 140 }));
         return landing(220);
       }
