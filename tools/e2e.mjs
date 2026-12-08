@@ -382,6 +382,10 @@ async function main() {
     const won = await playFirstFight(page, undefined, { attack: false, destroy: false });
     check(won, 'the first fight is won through real pointer input');
     if (!won) await shot(page, 'x-fight-lost');
+    // M10: a wreck leaves a burn mark on its bay; it takes no pointer input and no effect node outlives playback
+    const marks = await page.evaluate(() => ({ scorch: document.querySelectorAll('.fight .scorch').length, blocking: [...document.querySelectorAll('.fight .scorch,.fight .shards,.fight .cutin,.fight .fxhost canvas')].filter((n) => getComputedStyle(n).pointerEvents !== 'none').length }));
+    check(!won || marks.scorch > 0, `a wreck leaves a scorch mark on the deck (${marks.scorch} on the board)`);
+    check(marks.blocking === 0, 'effect nodes (scorch, pieces, cut-in, canvas) take no pointer input');
 
 
     // ---------- pilot skills and house cards (M6, M7) ----------
@@ -485,6 +489,7 @@ async function main() {
     if (won) {
       await page.getByRole('button', { name: 'Climb on' }).click();
       await page.waitForSelector('.screen.map');
+      check((await page.locator('.scorch').count()) === 0, 'scorch marks are gone once the fight screen is left');
       await page.locator('.choice').first().click();
       await page.waitForSelector('.stage-pick');
       const tile = page.locator('.stage-pick .tile').first();

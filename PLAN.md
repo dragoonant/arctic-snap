@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M8 and M8b done 2026-12-07: balance pass (bot wins 11% to 15% with every pilot, was 5% to 72%) and the opening scene. Next is M9 (public URL and KB entry).
+**Status:** M10 combat effects done 2026-12-08 and deployed to the playtest site. Balance (M8) and the opening scene (M8b) are in. The KB entry (M9) is still owed.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -75,7 +75,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | done: 6 Rigs, 5 Hymns, 6 Stances; decks reworked; salvage offers generic plus own house | 2026-12-07 |
 | M8 | Balance (D15, D16) | Scrap heal and scrap damage reined in, every pilot inside the D16 band, every change backed by `npm run sim` | done 2026-12-07. Bot wins of 400: Mako 55, Old Bram 60, Ione 44, Pip and Pop 59, Kestrel 52, Falk 47; over 89% of climbs pass the first boss. The sim bot was also taught to use Stances, Stoke, Coolant and vents, so before and after are not like for like. Soft spots in `docs/design.md` "Balance (as of M8)": a few single skills (Switch Seats, Jury-Rig, Stare Down) carry over a third of a pilot's bot wins | |
 | M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | done 2026-12-07: six narrated panels (`tools/intro/`, `src/ui/screens/intro.ts`), checked by `npm run e2e`; narration and music not verified by ear | |
-| M10 | Combat effects (D18) | Weapon types per mech, per-weapon shots and sounds, weighted hits, break-apart deaths, card and skill effects | in progress | |
+| M10 | Combat effects (D18) | Weapon types per mech, per-weapon shots and sounds, weighted hits, break-apart deaths, card and skill effects | done 2026-12-08: ten weapon types (`src/ui/weapons.ts`), 13 painted sprites, 15 new sounds, frames in `docs/shots/m10-*.jpg`. Turn length unchanged (measured about 5% shorter). Rough spots: Hymn sweep, Stance aura, Jam crackle and scorch marks are faint; retaliation and Hymn effects are inferred from event text; new sounds not verified by ear | |
 | M9 | URL and KB | Pages live; `the-long-watch.md` and gotchas in tabletop-kb | Pages live 2026-12-08 at https://dragoonant.github.io/arctic-snap/ (repo made public by the owner; every passing build is merged to `main` and deployed). KB entry still owed | |
 
 

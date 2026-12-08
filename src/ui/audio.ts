@@ -18,7 +18,9 @@ for (const [path, url] of Object.entries(files)) {
 export type Sfx =
   | 'card-play' | 'card-draw' | 'shuffle' | 'deploy' | 'hit-light' | 'hit-heavy' | 'blocked' | 'destroyed'
   | 'vent' | 'overheat' | 'repair' | 'tick' | 'turn-end' | 'wave' | 'hoist' | 'ui-click' | 'ui-confirm'
-  | 'drone' | 'jam' | 'lock-on' | 'skill' | 'fight-start';
+  | 'drone' | 'jam' | 'lock-on' | 'skill' | 'fight-start'
+  | 'shot-autocannon' | 'shot-cannon' | 'shot-missile' | 'shot-rail' | 'shot-lance' | 'shot-flame' | 'shot-sonic'
+  | 'slash' | 'punch' | 'explosion' | 'explosion-small' | 'shield' | 'cut-in' | 'weld' | 'aura';
 
 export interface AudioSettings {
   music: number;

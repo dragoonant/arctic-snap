@@ -267,3 +267,25 @@
   .gear-chips{display:none}
   .hymnbar .hb-text{display:none}
 }
+
+/* combat effects (M10): nothing here takes pointer input */
+.scorch{position:absolute;left:50%;top:calc(var(--F)*.35 - 4rem);width:calc(var(--F)*1.3);height:calc(var(--F)*1.3);margin-left:calc(var(--F)*-.65);background:var(--scorch) center/contain no-repeat;pointer-events:none;opacity:.92;transform:scale(var(--sx,1),.4);filter:drop-shadow(0 0 5px rgba(0,0,0,.7))}
+.shards,.cutin,.cutin *{pointer-events:none}
+.cutin{position:absolute;left:0;right:0;top:30%;height:24%;z-index:19;overflow:hidden;display:flex;align-items:center}
+.cutin .ci-band{position:absolute;inset:0;clip-path:polygon(0 14%,100% 0,100% 86%,0 100%);background:linear-gradient(90deg,#1b1511 0%,#3a2a1c 40%,#f2a929 41%,#ffd27a 100%);box-shadow:inset 0 0 0 3px #fff4cf}
+.cutin.foe .ci-band{clip-path:polygon(0 0,100% 14%,100% 100%,0 86%);background:linear-gradient(270deg,#1b1511 0%,#3a1c16 40%,#d9472f 41%,#ff907b 100%)}
+.cutin .ci-lines{position:absolute;inset:0;opacity:.55;background:repeating-linear-gradient(176deg,transparent 0 9px,rgba(255,255,255,.7) 9px 11px,transparent 11px 31px,rgba(255,255,255,.35) 31px 32px);background-size:200px 100%}
+.cutin .ci-pic{position:relative;flex:none;height:128%;aspect-ratio:1;margin:0 3%;display:flex;align-items:center;justify-content:center}
+.cutin.foe{flex-direction:row-reverse}
+.cutin .ci-pic img{height:100%;width:100%;object-fit:cover;object-position:50% 20%;border-radius:50%;box-shadow:0 0 0 4px #fff4cf,0 6px 14px rgba(0,0,0,.6);background:#efe7d2}
+.cutin .ci-plate{font-family:var(--stencil);font-size:30rem;color:#fff4cf;text-shadow:0 2px 0 #000;letter-spacing:.06em;white-space:nowrap}
+.cutin .ci-text{position:relative;display:flex;flex-direction:column;gap:2rem;min-width:0}
+.cutin.foe .ci-text{align-items:flex-end;text-align:right}
+.cutin .ci-text span{font-size:15rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#1b1511;background:#fff4cf;padding:1rem 8rem;align-self:flex-start}
+.cutin.foe .ci-text span{align-self:flex-end}
+.cutin .ci-text b{font-family:var(--stencil);font-weight:400;font-size:42rem;line-height:1;color:#fff;letter-spacing:.05em;text-shadow:0 3px 0 #1b1511,0 0 12px rgba(0,0,0,.7);white-space:nowrap}
+@media (max-aspect-ratio:1/1){.cutin .ci-text b{font-size:30rem}.cutin .ci-plate{font-size:20rem}.cutin{height:20%}}
+/* a locked-on machine keeps a faint reticle over it for as long as the status lasts */
+.unit:has(.st-chip.lock) .fig-box::after{content:"";position:absolute;left:50%;top:48%;width:calc(var(--F)*.82);height:calc(var(--F)*.82);margin:calc(var(--F)*-.41) 0 0 calc(var(--F)*-.41);border-radius:50%;border:2px dashed rgba(255,210,122,.55);box-shadow:0 0 8px rgba(255,210,122,.25);pointer-events:none;animation:lockspin 7s linear infinite}
+@keyframes lockspin{to{transform:rotate(360deg)}}
+.reduce .unit:has(.st-chip.lock) .fig-box::after{animation:none}

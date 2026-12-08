@@ -238,7 +238,7 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
   return { status: run.status, band };
 }
 
-it('climb difficulty', { timeout: 300000 }, () => {
+it('climb difficulty', { timeout: 300000 }, async () => {
   const bands = ['The Wastes', 'The Cloud Layer', 'The Dead Docks', 'Orbit', 'The Cradle'];
   console.log('ROW ' + 'pilot'.padEnd(14) + bands.map((b) => ('died:' + b.replace('The ', '').slice(0, 6)).padStart(13)).join('') + '   won');
   for (const pilot of PILOTS) {
@@ -249,6 +249,8 @@ it('climb difficulty', { timeout: 300000 }, () => {
     const stats = { skills: 0, houseCards: 0 };
     let won = 0;
     for (let seed = 1; seed <= RUNS; seed++) {
+      // Let the test runner breathe: a minute of unbroken work makes it report a timeout of its own.
+      if (seed % 20 === 0) await new Promise((r) => setTimeout(r, 0));
       const r = climb(pilot, seed, stats);
       if (r.status === 'won') won++;
       else died.set(r.band, (died.get(r.band) ?? 0) + 1);

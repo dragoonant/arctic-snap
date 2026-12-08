@@ -2,12 +2,12 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-07 | **Milestone:** M8 balance and M8b opening scene done; M9 (URL and KB) next
+**As of:** 2026-12-07 | **Milestone:** M10 combat effects done; KB entry (M9) owed
 
 ## What works now
 | Area | State | Evidence |
 |---|---|---|
-| Fight rules | Lanes, Cycle timers, Heat, 20 keywords, waves | `npm test`: 135 tests |
+| Fight rules | Lanes, Cycle timers, Heat, 20 keywords, waves | `npm test`: 134 tests (the climb sim now runs only under `npm run sim`) |
 | Run | 4 bands of 2 fights and a boss, 3 kinds of stop, injuries, then the Cradle | played through in a headless browser |
 | The Watch | Winner saved as the next Cradle boss; holder locked; relief perk | `tests/watch.test.ts` |
 | Houses | Rustwrights, the Choir, Emberlance; 6 pilots | `tests/houses.test.ts` |
@@ -21,6 +21,7 @@ Rewrite this file at the end of every milestone; do not append.
 | Rules 28-34 | Duty-board screens: drag to play, inspect, card-grid picks, log drawer, fills any window | `npm run e2e`; `docs/shots/` |
 | Art | 42 mechs (style approved by the owner), 6 pilots in manhwa style (owner has not confirmed), 1 backdrop | `tools/art/mechs.mjs` |
 | Audio | 9 music tracks, 22 effects x 3 takes, volume and mute settings | `tools/audio/`; a browser check listed the sounds fired; **not verified by ear** |
+| Combat effects | Ten weapon types with their own shots and sounds, hits scaled by damage, mechs that smoke when hurt and break into pieces when destroyed, boss-kill slow motion, pilot skill cut-ins | `npm run e2e`; `docs/shots/m10-*.jpg`; **sounds not verified by ear**, not all weapons viewed at phone size |
 | Board | Animated cut-out figures on deck bays with stat plates; tap or drag to move | `npm run e2e`; `docs/shots/` |
 
 ## Where to play
@@ -33,6 +34,6 @@ https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every pus
 See `PLAN.md` section 2 (Q1 to Q6).
 
 ## Next
-1. Owner plays the balanced build, watches the opening and listens to the audio.
+1. Owner plays the build with the new combat effects, watches the opening and listens to the audio.
 2. Balance follow-ups if wanted: Switch Seats, Jury-Rig and Stare Down each carry a large share of their pilot's bot wins; the bot cannot solve the Reliquary or the Captains.
 3. KB entry `the-long-watch.md` and gotchas in tabletop-kb.
