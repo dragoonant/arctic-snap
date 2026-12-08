@@ -31,7 +31,7 @@ describe('the Watch', () => {
     expect(boss.boss).toBe(true);
     expect(boss.ace).toBe(false);
     expect(boss.keywords?.riposte).toBe(2);
-    expect(escorts.map((e) => e.name)).toEqual(['Ashguard', 'Flint']);
+    expect(escorts.map((e) => e.name)).toEqual(['Flint', 'Ashguard']);
 
     const second = recordVictory(save, makeRun(), WATCH_ZERO);
     expect(second.relieved).toBe('Kestrel');

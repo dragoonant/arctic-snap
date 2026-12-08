@@ -40,20 +40,20 @@ const seated = (frameDef: UnitDef, pilotId: string): UnitDef => seatPilot(frameD
 // Frames below are printed without the pilot; `seated` adds the pilot's bonus, so each total matches the old numbers.
 
 export const KESTREL: UnitDef = seated(
-  { id: 'last-word', name: 'Last Word', hull: 10, power: 2, cycle: 3, heatCap: 4, heatPerAttack: 1, ace: true, color: 0xe8553a },
+  { id: 'last-word', name: 'Last Word', hull: 11, power: 2, cycle: 3, heatCap: 4, heatPerAttack: 1, ace: true, color: 0xe8553a },
   'kestrel',
 );
 
 export const FALK: UnitDef = seated(
-  { id: 'homesick', name: 'Homesick', hull: 8, power: 2, cycle: 4, heatCap: 5, heatPerAttack: 2, keywords: { barrage: true }, ace: true, color: 0x4f8fd9 },
+  { id: 'homesick', name: 'Homesick', hull: 10, power: 2, cycle: 4, heatCap: 5, heatPerAttack: 2, keywords: { barrage: true }, ace: true, color: 0x4f8fd9 },
   'falk',
 );
 
-const FLINT: UnitDef = seated({ id: 'flint', name: 'Flint', hull: 5, power: 1, cycle: 3, heatCap: 3, heatPerAttack: 1, color: 0xf2a03d }, 'tomo');
+const FLINT: UnitDef = seated({ id: 'flint', name: 'Flint', hull: 6, power: 1, cycle: 3, heatCap: 3, heatPerAttack: 1, color: 0xf2a03d }, 'tomo');
 
 const ASHGUARD: UnitDef = seated({ id: 'ashguard', name: 'Ashguard', hull: 7, power: 1, cycle: 4, heatCap: 4, heatPerAttack: 0, keywords: { retaliate: 1 }, color: 0x8a6f5c }, 'sable');
 
-const SPARROW: UnitDef = seated({ id: 'sparrow', name: 'Sparrow', hull: 3, power: 2, cycle: 4, heatCap: 3, heatPerAttack: 1, keywords: { snipe: true }, color: 0xd9c14a }, 'juno');
+const SPARROW: UnitDef = seated({ id: 'sparrow', name: 'Sparrow', hull: 4, power: 2, cycle: 4, heatCap: 3, heatPerAttack: 1, keywords: { snipe: true }, color: 0xd9c14a }, 'juno');
 
 const unitCard = (unit: UnitDef, text: string): UnitCard => ({ kind: 'unit', id: unit.id, name: unit.name, text, unit });
 
@@ -284,8 +284,8 @@ const CARGO_RING: Encounter = {
   name: 'The Cargo Ring',
   intro: 'The Dockborn have held these docks for generations. To them you are the invader.',
   waves: [
-    { units: [MARINE, HARPOONER, HARPOONER, SHIELDBEARER], delay: 0 },
-    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE, HARPOONER, DOCK_GUNNER], delay: 7 },
+    { units: [MARINE, HARPOONER, SHIELDBEARER], delay: 0 },
+    { units: [SHIELDBEARER, DOCK_GUNNER, MARINE, HARPOONER], delay: 7 },
   ],
 };
 
@@ -293,8 +293,8 @@ const LONG_GANTRY: Encounter = {
   name: 'The Long Gantry',
   intro: 'A narrow gantry over nothing at all. The Dockborn fight in formation.',
   waves: [
-    { units: [SHIELDBEARER, HARPOONER, MARINE, DOCK_GUNNER], delay: 0 },
-    { units: [DOCK_GUNNER, HARPOONER, SHIELDBEARER, MARINE, MARINE], delay: 7 },
+    { units: [SHIELDBEARER, HARPOONER, MARINE], delay: 0 },
+    { units: [DOCK_GUNNER, HARPOONER, SHIELDBEARER, MARINE], delay: 7 },
   ],
 };
 
@@ -324,7 +324,7 @@ const OUTER_RING: Encounter = {
   intro: 'No pilots up here. Only the fleet, doing what it was told long ago.',
   waves: [
     { units: [LANCER, SCOPE, LANCER, AEGIS], delay: 0 },
-    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER, SCOPE], delay: 7 },
+    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER], delay: 7 },
   ],
 };
 
@@ -333,7 +333,7 @@ const KILL_CORRIDOR: Encounter = {
   intro: 'Every gun on the ring can see this corridor.',
   waves: [
     { units: [AEGIS, SCOPE, MORTAR, LANCER], delay: 0 },
-    { units: [LANCER, LANCER, WARDEN_HIVE, AEGIS, SCOPE], delay: 7 },
+    { units: [LANCER, WARDEN_HIVE, AEGIS, SCOPE], delay: 7 },
   ],
 };
 
@@ -425,8 +425,8 @@ const RIVET = seated(frame('rivet', 'Rivet', 'Tam', 0xa86a4a, { hull: 4, cycle: 
 
 // ---- The Choir: drone swarms and units that sing together ----
 
-export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 7, power: 1, cycle: 3, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
-export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 8, power: 2, cycle: 6, keywords: { multi: 2 }, ace: true }), 'twins');
+export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 6, power: 1, cycle: 4, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
+export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 7, power: 2, cycle: 6, keywords: { multi: 2 }, ace: true }), 'twins');
 
 const DESCANT = seated(frame('descant', 'Descant', 'Ravi', 0x5ac8b0, { hull: 3, power: 1, keywords: { harmony: 1 } }), 'ravi');
 const BELL = seated(frame('bell', 'Bell', 'Osha', 0xd9c86a, { hull: 5, power: 1, cycle: 4, keywords: { mender: 1 } }), 'osha');

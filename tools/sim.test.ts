@@ -5,12 +5,16 @@ import { Battle, unitKeywords as unitKeywordsOf, unitMaxHull, unitPower } from '
 import { Action, MAX_RIGS, Unit } from '../src/core/types';
 import { Run, Stop } from '../src/core/run';
 import { buildCradle } from '../src/core/watch';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
+import { CLIMB, MODS, ORDNANCE_POOL, PILOT_DEFS, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
 // Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_NO_HYMN, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_BOT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant, any Hymn including Descant of Drones with no Drone out, hoards all Scrap while a Scrap Cannon is in hand, fires the Cannon only with 2 Scrap, vents Falk's Heat as soon as he has 2 instead of when he is 2 short of overheating).
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 const RUNS = Number(ENV.SIM_RUNS ?? 200);
+const REPAIR_AT = Number(ENV.SIM_REPAIR_AT ?? 0.5);
+const WRECKS_AT = Number(ENV.SIM_WRECKS_AT ?? 2);
+const WITHDRAW_AT = Number(ENV.SIM_WITHDRAW_AT ?? 1);
+const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0 };
 
 let steps = 0;
 
@@ -120,10 +124,49 @@ function playHeatCards(b: Battle, allies: Unit[], ace: Unit): boolean {
   return false;
 }
 
+/**
+ * Free moves before each action, now that enemies strike first and Hull is not repaired between fights: Drones and the
+ * healthiest wingmates stand in front, the ace stands behind them, and a small squad shares one lane.
+ */
+function arrange(b: Battle): void {
+  if (ENV.SIM_NO_ARRANGE) return;
+  const s = b.state;
+  const units = b.allUnits('player');
+  if (units.length < 2) return;
+  const rank = (u: Unit): number => (u.def.ace ? -1000 : u.def.id === 'drone' ? 1000 : u.wrecked ? -100 : 0) + u.hull + (unitKeywordsOf(u).plating ?? 0) * 3;
+  const sorted = [...units].sort((x, y) => rank(y) - rank(x));
+  const target: Unit[][] = [[], []];
+  if (sorted.length <= 3) target[0] = sorted;
+  else {
+    // Two fronts, then fill behind them; the ace (last) ends up at the back of the shorter lane.
+    sorted.forEach((u, i) => target[i % 2 === 0 || target[1].length >= 3 ? (target[0].length >= 3 ? 1 : 0) : 1].push(u));
+  }
+  // A Snipe enemy hits the rearmost mech: the ace steps one forward if someone can stand behind it.
+  if (b.allUnits('enemy').some((f) => unitKeywordsOf(f).snipe)) {
+    for (const row of target) {
+      const i = row.findIndex((u) => u.def.ace);
+      if (i === row.length - 1 && i >= 2) [row[i - 1], row[i]] = [row[i], row[i - 1]];
+    }
+  }
+  for (let guard = 0; guard < 24; guard++) {
+    let moved = false;
+    for (let lane = 0; lane < 2 && !moved; lane++) {
+      for (let slot = 0; slot < target[lane].length && !moved; slot++) {
+        const want = target[lane][slot];
+        if (s.lanes.player[lane][slot]?.uid === want.uid) continue;
+        if (!b.apply({ type: 'move', uid: want.uid, lane, slot })) return;
+        moved = true;
+      }
+    }
+    if (!moved) return;
+  }
+}
+
 function playFight(b: Battle, stats: { skills: number; houseCards: number }): void {
   let guard = 0;
   while (b.state.result === 'ongoing' && guard++ < 800) {
     check(b);
+    arrange(b);
     stats.skills += useSkills(b);
     if (b.state.result !== 'ongoing') break;
     const s = b.state;
@@ -145,6 +188,15 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
       continue;
     }
     let done = false;
+    // Pull back a wingmate that the next enemy strike would destroy, while the ace can afford to stand in for it.
+    if (!ENV.SIM_NO_WITHDRAW) {
+      const soon = foes.filter((f) => f.timer <= 1).reduce((n, f) => n + unitPower(f, s.lanes), 0);
+      const doomed = allies.find((u) => !u.def.ace && u.def.id !== 'drone' && s.lanes.player.some((row) => row[0]?.uid === u.uid) && soon > 0 && u.hull <= Math.min(soon, WITHDRAW_AT) && ace.hull > unitMaxHull(ace, s.hymn) * 0.4);
+      if (doomed && b.apply({ type: 'withdraw', uid: doomed.uid })) {
+        tally.withdrawn++;
+        continue;
+      }
+    }
     const unitCard = find((c) => c.kind === 'unit');
     if (unitCard >= 0) done = b.playCard(unitCard, { lane: 1 }) || b.playCard(unitCard, { lane: 0 });
 
@@ -209,7 +261,7 @@ let pilotReached = new Map<string, number>();
 function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: number; houseCards: number }): { status: string; band: string } {
   const keep = (c: { id: string }): boolean => !ENV.SIM_DROP?.split(',').includes(c.id);
   const cradle: Stop = { kind: 'fight', encounter: buildCradle(null, parts), boss: true, cradle: true, band: 'The Cradle' };
-  const run = new Run({ ace: pilot.ace, deck: pilot.deck.filter(keep), stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool.filter(keep), mods: MODS }, seed);
+  const run = new Run({ ace: pilot.ace, deck: pilot.deck.filter(keep), stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool.filter(keep), mods: MODS, pilots: PILOT_DEFS }, seed);
   let band = '';
   while (run.status === 'active') {
     const stop = run.current()!;
@@ -225,9 +277,26 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
           pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
         }
       run.finishBattle(b);
+      if (ENV.SIM_FULLHEAL) run.repairAll();
+      if (ENV.SIM_HEAL_HULL) { run.aceHull = run.ace.hull; for (const c of run.deck) if (c.kind === 'unit') delete c.hullNow; }
+      if (ENV.SIM_HEAL_ACE) run.aceHull = run.ace.hull;
+      if (ENV.SIM_CLEAR_WRECK) for (const c of run.deck) if (c.kind === 'unit') delete c.wrecked;
+      if ((run.status as string) !== 'lost') {
+        tally.wrecked += run.lastReport.wrecked.length;
+        tally.lost += run.lastReport.lost.length;
+      }
       continue;
     }
     const wingmates = run.deck.filter((c) => c.kind === 'unit').length;
+    // Field repair instead of the stop's reward once the ace is down a third of its Hull or a wingmate is Wrecked and the ace is hurt.
+    const wrecks = run.deck.filter((c) => c.kind === 'unit' && c.wrecked === true).length;
+    const aceLow = run.aceHull <= run.ace.hull * REPAIR_AT;
+    if (!ENV.SIM_NO_REPAIR && (aceLow || wrecks >= WRECKS_AT)) {
+      run.fieldRepair();
+      tally.repairs++;
+      run.advance();
+      continue;
+    }
     const kind = stop.options.includes('holdfast') && wingmates < 5 ? 'holdfast' : stop.options.includes('salvage') ? 'salvage' : stop.options[0];
     const offers = run.makeOffers(kind);
     const mod = offers.find((o) => o.type === 'mod');
@@ -260,5 +329,6 @@ it('climb difficulty', { timeout: 300000 }, async () => {
     console.log(`DEATHS ${pilot.ace.pilot}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
     console.log(`     ${pilot.ace.pilot}: ${stats.skills} skills used, ${stats.houseCards} house cards played over ${RUNS} climbs`);
   }
+  console.log(`ROW field repairs taken ${tally.repairs}, wingmates wrecked ${tally.wrecked}, mechs lost ${tally.lost}, withdrawals ${tally.withdrawn}`);
   console.log('ROW deaths by fight: ' + [...deaths].map(([k, v]) => `${k} ${v}`).join(', '));
 });

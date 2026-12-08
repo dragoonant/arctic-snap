@@ -53,7 +53,7 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
 - Heat: each point adds 1 Power. At the cap a unit overheats: it vents its heat
   as damage to neighbours, resets to 0 and loses its next action. Enemies have
   heat too.
-- Ejecting: a destroyed wingmate is injured for the next fight and deploys at
+- Superseded by "Attrition rules (M11)" below. Was: a destroyed wingmate is injured for the next fight and deploys at
   half Hull. Losing the ace ends the run.
 
 Pilots: a mech's printed numbers are its frame. The pilot adds a bonus (Hull,
@@ -144,7 +144,80 @@ Difficulty is measured with a simple bot (`npm run sim`), which plays whole
 climbs against Watch Zero. It has not been tuned by human play; see Balance
 below.
 
-## Balance (as of M8)
+## Attrition rules (M11, PLAN D19 to D22)
+
+- **Enemies act first.** At the end of a turn, enemy mechs whose Cycle reaches 0
+  act before the player's. A mech destroyed before its turn never attacks.
+- **Hull carries.** The ace and every wingmate start a fight with the Hull they
+  ended the last one with. Repairs made during a fight stay.
+- **Wrecked, then lost.** A destroyed wingmate is Wrecked: half Hull ceiling.
+  Destroyed again while Wrecked, the mech is gone for the climb. Its pilot goes
+  to the bench.
+- **Bench.** At any stop a benched pilot can take a seat in a wingmate's mech,
+  free. The mech keeps frame, mods, damage and Wrecked state and takes the new
+  pilot's bonus and skill; the old pilot goes to the bench.
+- **Withdraw.** Free action: a wingmate leaves the board and its card goes to
+  the discard pile with its Hull and Rigs. The ace cannot.
+- **Repair.** Each stop offers a field repair instead of its reward (whole
+  squad to full, Wrecked cleared). Beating a band boss does the same.
+- The ace is never Wrecked: destroyed, the climb ends.
+
+Open soft spot in the rules: with one weak enemy left, a player can stall and
+heal with a Mender, the Hymn of Mending or Scrap before finishing the fight.
+
+## Balance (as of M11)
+
+Target unchanged (PLAN D16). Bot climbs won of 400 per pilot
+(`SIM_RUNS=400 npm run sim`), then the climbs that ended in each band.
+
+| Pilot | Won | Wastes | Cloud | Docks | Orbit | Cradle |
+|---|---|---|---|---|---|---|
+| Mako | 29 (7.3%) | 15 | 76 | 75 | 174 | 31 |
+| Old Bram | 38 (9.5%) | 9 | 52 | 64 | 201 | 36 |
+| Ione | 67 (16.8%) | 47 | 27 | 32 | 225 | 2 |
+| Pip and Pop | 48 (12.0%) | 35 | 61 | 41 | 187 | 28 |
+| Kestrel | 50 (12.5%) | 67 | 37 | 123 | 106 | 17 |
+| Falk | 63 (15.8%) | 83 | 36 | 123 | 80 | 15 |
+
+Over the 2,400 climbs the bot took 4,840 field repairs, had 23,085 wrecks, lost
+1,204 mechs for good and withdrew 5,339 times.
+
+How the numbers were reached (each line is a sim run, 50 to 100 climbs a pilot):
+- New rules with the M8 bot and M8 content: 0 wins for every pilot.
+- Bot taught to arrange its lanes (Drones and the healthiest wingmates in front,
+  ace behind, ace one step forward against Snipe): 0 to 8%.
+- Same bot, every mech fully repaired after every fight: 25% to 55%. So
+  enemy-first order alone is more than paid for by sensible positioning; the
+  cost is in what carries over.
+- Hull repaired but wrecks kept, or wrecks cleared but Hull kept: 0 to 6% for
+  five pilots either way. Both halves cost about the same.
+- Field repair as "one mech in full, others +2" or "+4": no change from no
+  repair at all. As a full squad repair: 2% to 10% for four pilots.
+- Withdraw at the cost of the turn: worse than no Withdraw. Free: about level
+  for the bot (it withdraws a front wingmate at 1 Hull that is about to be hit).
+
+Levers pulled in M11 (old to new):
+- Cargo Ring and Long Gantry lose a unit from each wave (a Harpooner and a Deck
+  Gunner; a Deck Gunner and a Marine). Outer Ring and Kill Corridor lose a unit
+  from the second wave (a Scope; a Lancer).
+- Emberlance: Last Word frame Hull 10 to 11, Homesick 8 to 10, Flint 5 to 6,
+  Sparrow 3 to 4. They had no way to absorb the first strike.
+- Choir: Cantor Hull 7 to 6 and Cycle 3 to 4, Duet Hull 8 to 7. Drones are free
+  bodies to stand in front, which is worth much more under these rules.
+
+Known soft spots (M11):
+- Ione is just over the band, and 150 of her 333 deaths are at the Furnace (it
+  vents onto the whole squad, Drones included).
+- Falk and Kestrel lose 17% to 21% of climbs in the Wastes, mostly at the Toll
+  Road; the Wastes were meant to teach.
+- Orbit is the biggest band of deaths for four pilots (the Outer Ring and the
+  Kill Corridor).
+- The bot wrecks about ten wingmates a climb. A person who withdraws and
+  rotates should do far better, so these rates understate a person's chances
+  more than the M8 ones did.
+- The bot never reseats a benched pilot.
+
+## Balance (as of M8, before the attrition rules)
 
 Target (PLAN D16): a simple bot wins about 1 climb in 10 with every pilot
 (6% to 16%, no pilot more than about 2.5 times another), deaths spread over the
@@ -229,4 +302,4 @@ Known soft spots:
 
 Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
 Watch rules in `src/core/watch.ts`, content in `src/data/content.ts`, screens
-in `src/scenes/`.
+in `src/ui/screens/`.

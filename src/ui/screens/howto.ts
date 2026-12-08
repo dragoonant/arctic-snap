@@ -21,12 +21,13 @@ export function howtoScreen(): Screen {
   const steps = [
     step(1, 'Play one card', 'Each turn you may play one card from your hand: drag it onto a target, or tap it and then tap a target. Mech cards go into an open slot in either lane. Ordnance cards hit a unit. Moving your own units between slots is free.', h('div', { class: 'ill' }, cardFace(SLUG_CARD), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 4), lanes))),
     step(2, 'Timers tick down', 'After your card, every unit\'s big Cycle number drops by 1. A red number means it acts next turn.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 2), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(mine, 'player', 1), lanes))),
-    step(3, 'Units at 0 act', 'When a Cycle reaches 0 the unit attacks the front enemy in its lane, then starts its Cycle again. Enemies do the same to you.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 0), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 2), lanes))),
+    step(3, 'Units at 0 act, enemies first', 'When a Cycle reaches 0 the unit attacks the front enemy in its lane, then starts its Cycle again. Enemies at 0 act before your mechs do, so a mech they destroy never gets its attack. Move a healthy mech to the front before the red numbers hit.', h('div', { class: 'ill' }, unitPlate(sample(mine, 'player', 0), lanes), h('span', { class: 'arrow', 'aria-hidden': 'true', text: '➜' }), unitPlate(sample(foe, 'enemy', 3, 2), lanes))),
     step(4, 'Heat', 'Attacking builds Heat. Each Heat adds 1 Power, but at the cap the unit overheats and vents its Heat as damage onto its neighbours, and loses a whole Cycle.', h('div', { class: 'ill col' }, lamps(2, 5), lamps(4, 5))),
     step(5, 'Resupply', 'The hoist charges by one crate each turn. When it is full, Resupply throws away your hand and draws a fresh one for free. Before that it still works, but it uses your turn.', h('div', { class: 'ill hoist-ill' }, hoistSvg(3, 4))),
     step(6, 'Pilots and skills', 'A pilot adds a bonus to their mech (the plate shows the total) and a skill. The round button on the plate uses it: it costs no turn, then cools down for a few turns. Tap it, then tap a target if it needs one. A jammed mech cannot use it.', h('div', { class: 'ill' }, unitPlate(sample(piloted, 'player', 2), lanes))),
     step(7, 'Rigs, Hymns and Stances', 'Each house has its own kind of card. A Rig bolts onto one of your mechs and stays (two at most). A Hymn plays to the whole board for a few turns, one at a time. A Stance sets one mech\'s manner of fighting; a new one replaces the old.', h('div', { class: 'ill' }, cardFace(RIGS[0]), cardFace(HYMNS[0]), cardFace(STANCES[0]))),
-    step(8, 'Waves and the Watch', 'Enemies come in waves; the sign at the top says when the next one lands. Clear every wave to win the fight. Win the last fight of the climb and your pilot holds the Watch: next climb, you are the boss at the top.', h('div', { class: 'ill' }, h('span', { class: 'bignum st', text: '2' }), h('span', { class: 'ill-cap', text: 'turns to the next wave' }))),
+    step(8, 'Damage stays', 'Nothing is repaired between fights: every mech carries its Hull into the next one. A wingmate that is destroyed comes back Wrecked, with half its Hull ceiling; destroyed again, the mech is gone and its pilot waits for another seat. Open the details of a wingmate (tap it twice) and press Withdraw to pull it off the board before that happens: it is free, and its card goes to your discard pile. A stop can repair the whole squad instead of its reward, and every band boss you beat repairs everyone.', h('div', { class: 'ill' }, unitPlate({ ...sample(mine, 'player', 2, 3), wrecked: true }, lanes))),
+    step(9, 'Waves and the Watch', 'Enemies come in waves; the sign at the top says when the next one lands. Clear every wave to win the fight. Win the last fight of the climb and your pilot holds the Watch: next climb, you are the boss at the top.', h('div', { class: 'ill' }, h('span', { class: 'bignum st', text: '2' }), h('span', { class: 'ill-cap', text: 'turns to the next wave' }))),
   ];
   const glossary = plate(
     'panel glossary',
@@ -38,7 +39,7 @@ export function howtoScreen(): Screen {
   const el = h(
     'div',
     { class: 'screen howto' },
-    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st', text: 'How to play' }), h('p', { text: 'One turn, eight steps. Then the glossary.' })), button('Back', () => nav.title(), { cls: 'small pale' })),
+    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st', text: 'How to play' }), h('p', { text: 'One turn, nine steps. Then the glossary.' })), button('Back', () => nav.title(), { cls: 'small pale' })),
     h('div', { class: 'howto-body' }, h('div', { class: 'steps' }, steps), glossary),
   );
   return { el };

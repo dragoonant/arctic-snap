@@ -28,7 +28,7 @@ describe('run save envelope', () => {
     const got = loadRun(ids, s);
     expect(got.ok).toBe(true);
     if (!got.ok) return;
-    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 2, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
+    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 3, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
     expect(got.save.battle).toStrictEqual(battle.state);
     expect(Battle.fromState(got.save.battle!).state).toStrictEqual(battle.state);
     expect(Run.fromJSON({ ace: pilot.ace, deck: [], stops: [], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, got.save.run).toJSON()).toStrictEqual(r.toJSON());
@@ -43,6 +43,7 @@ describe('run save envelope', () => {
     const r = run();
     const battle = r.startBattle();
     const ace = battle.allUnits('player')[0];
+    for (const foe of battle.allUnits('enemy')) foe.timer = 9; // enemies act first now: keep them off the lone ace while the cards go down
     const card = (kind: string) => battle.state.deck.find((c) => c.kind === kind)!;
     for (const c of [card('rig'), card('rig')]) battle.state.hand = [c], battle.apply({ type: 'play', hand: 0, target: { uid: ace.uid } });
     battle.state.hand = [STANCES[0]];
@@ -50,6 +51,7 @@ describe('run save envelope', () => {
     battle.state.hand = [HYMNS[0]];
     battle.apply({ type: 'play', hand: 0, target: {} });
     ace.hull = 3;
+    expect(battle.whyNot({ type: 'skill', uid: ace.uid })).toBeNull();
     expect(battle.apply({ type: 'skill', uid: ace.uid })).toBe(true);
     expect(storeRun({ ...parts(battle), run: r.toJSON() }, s)).toBe(true);
     const got = loadRun(ids, s);
@@ -89,9 +91,9 @@ describe('run save envelope', () => {
     expect(reason(s)).toMatch(/different game/);
     put(s, null);
     expect(reason(s)).toMatch(/different game/);
-    put(s, { ...env, version: 3 });
+    put(s, { ...env, version: 4 });
     expect(reason(s)).toMatch(/newer version/);
-    put(s, { ...env, version: 1 });
+    put(s, { ...env, version: 2 });
     expect(reason(s)).toBe('This climb was saved by an older version of the game and cannot be reopened.');
     put(s, { ...env, version: 0 });
     expect(reason(s)).toMatch(/unknown old version/);

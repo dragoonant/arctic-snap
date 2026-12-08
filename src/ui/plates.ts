@@ -1,6 +1,7 @@
 import { unitKeywords, unitMaxHull, unitPower } from '../core/battle';
 import { describeBonus } from '../core/pilot';
-import { ActiveHymn, CardDef, Lanes, OrdnanceCard, Unit, UnitDef } from '../core/types';
+import { cardHull } from '../core/run';
+import { ActiveHymn, CardDef, Lanes, OrdnanceCard, Unit, UnitDef, wreckedHull } from '../core/types';
 import { h, svg } from './dom';
 import { figureArt, figureFlip, mechArt, pilotArt } from './art';
 import { gearChips, keywordLines, statusLines } from './keywords';
@@ -93,7 +94,6 @@ export function artEl(def: UnitDef, withPilot = true): HTMLElement {
 // ---- unit plate on the board ----
 
 export interface PlateOpts {
-  injured?: boolean;
   /** The Hymn being sung, for the numbers it changes. */
   hymn?: ActiveHymn | null;
   /** Inspect view: the whole, uncut picture beside the Cycle. */
@@ -113,12 +113,12 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
   const el = h(
     'article',
     {
-      class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}${opts.big ? ' big' : ''}`,
+      class: `plate unit ${u.side === 'player' ? 'ally' : 'foe'}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${opts.big ? ' big' : ''}`,
       style: `--house:${hex(def.color)}`,
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name },
       tabindex: '0',
       role: 'button',
-      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${opts.injured ? ' Injured.' : ''}`,
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${u.wrecked ? ' Wrecked.' : ''}`,
     },
     h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
     h('i', { class: 'hook' }),
@@ -134,7 +134,7 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
     h('div', { class: 'kw' }, chips.map((c) => h('em', { text: c })), gear.map((g) => h('em', { class: `gear ${g.kind}`, text: g.name }))),
     def.boss ? h('span', { class: 'tag boss-tag', text: 'Boss' }) : null,
     def.ace ? h('span', { class: 'tag ace-tag', text: 'Ace' }) : null,
-    opts.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
+    u.wrecked ? h('span', { class: 'tag hurt-tag', text: 'Wrecked' }) : null,
   );
   return el;
 }
@@ -143,7 +143,10 @@ export function unitPlate(u: Unit, lanes: Lanes, opts: PlateOpts = {}): HTMLElem
 
 export interface FaceOpts {
   count?: number;
-  injured?: boolean;
+  /** Destroyed once: half Hull ceiling. */
+  wrecked?: boolean;
+  /** Hull it carries now, if not full. */
+  hull?: number;
   ace?: boolean;
   /** Mods bolted on, for the deck view. */
   mods?: string[];
@@ -193,18 +196,20 @@ export function cardFace(card: CardDef, o: FaceOpts = {}): HTMLElement {
       ),
     );
   }
-  return common(unitFace(o.def ?? card.unit, { ...o, text: card.text }));
+  return common(unitFace(o.def ?? card.unit, { wrecked: card.wrecked, hull: cardHull(card), ...o, text: card.text }));
 }
 
 export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HTMLElement {
-  const hull = o.injured ? Math.ceil(def.hull / 2) : def.hull;
+  const max = o.wrecked ? wreckedHull(def.hull) : def.hull;
+  const hull = Math.min(o.hull ?? max, max);
+  const hurt = hull < max;
   const chips = keywordLines(def.keywords).map((k) => h('em', { text: k.chip }));
   const mods = (o.mods ?? def.mods ?? []).map((m) => h('em', { class: 'mod', text: m }));
   const pilotChips = def.bonus && describeBonus(def.bonus) ? [h('em', { class: 'bonus', text: describeBonus(def.bonus) })] : [];
   if (def.skill) pilotChips.push(h('em', { class: 'skill-chip', text: def.skill.name }));
   return h(
     'div',
-    { class: `plate card mech${o.ace ? ' is-ace' : ''}${o.injured ? ' is-injured' : ''}`, style: `--house:${hex(def.color)}` },
+    { class: `plate card mech${o.ace ? ' is-ace' : ''}${o.wrecked ? ' is-injured' : ''}${hurt ? ' is-hurt' : ''}`, style: `--house:${hex(def.color)}` },
     h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
     artEl(def, o.ace === true),
     h('h4', { class: 'st', text: def.name }),
@@ -212,12 +217,12 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
     h(
       'div',
       { class: 'stats' },
-      h('span', {}, h('b', { text: String(hull) }), h('i', { text: 'Hull' })),
+      h('span', { class: hurt ? 'hurt' : '' }, h('b', {}, String(hull), hurt || o.wrecked ? h('small', { text: `/${max}` }) : null), h('i', { text: 'Hull' })),
       h('span', {}, h('b', { text: String(def.power) }), h('i', { text: 'Power' })),
       h('span', {}, h('b', { text: String(def.cycle) }), h('i', { text: 'Cycle' })),
     ),
     chips.length || mods.length || pilotChips.length ? h('div', { class: 'kw' }, chips, mods, pilotChips) : null,
-    o.injured ? h('span', { class: 'tag hurt-tag', text: 'Injured' }) : null,
+    o.wrecked ? h('span', { class: 'tag hurt-tag', text: 'Wrecked' }) : null,
   );
 }
 
@@ -225,7 +230,7 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
 export function groupCards(cards: CardDef[]): { card: CardDef; count: number }[] {
   const map = new Map<string, { card: CardDef; count: number }>();
   for (const c of cards) {
-    const key = `${c.kind}|${c.id}|${c.kind === 'unit' && c.injured ? 'i' : ''}`;
+    const key = `${c.kind}|${c.id}|${c.kind === 'unit' ? `${c.wrecked ? 'w' : ''}${c.hullNow ?? ''}` : ''}`;
     const hit = map.get(key);
     if (hit) hit.count++;
     else map.set(key, { card: c, count: 1 });
@@ -269,7 +274,6 @@ function figureStandIn(def: UnitDef): SVGSVGElement {
 }
 
 export interface FigureOpts {
-  injured?: boolean;
   /** The Hymn being sung, for the numbers it changes. */
   hymn?: ActiveHymn | null;
   /** Seconds into the sway loop, so the idle motion never restarts when the board is redrawn. */
@@ -277,10 +281,10 @@ export interface FigureOpts {
 }
 
 /** The statuses that stay on a unit, as plain names. */
-export function statusChips(u: Unit, injured: boolean): string[] {
+export function statusChips(u: Unit): string[] {
   const out = statusLines(u).map((s) => s.chip);
   if (u.timer > u.def.cycle) out.push('Jammed');
-  if (injured) out.push('Injured');
+  if (u.wrecked) out.push('Wrecked');
   return out;
 }
 
@@ -301,7 +305,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
   const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
   const src = figureArt(def.id);
   const flip = figureFlip(def.id, u.side);
-  const status = statusChips(u, opts.injured === true);
+  const status = statusChips(u);
   const pilotImg = def.ace ? pilotArt(def.id) : undefined;
   const side = u.side === 'player' ? 'ally' : 'foe';
   const sprite = h('div', { class: 'sprite' }, src ? figureImg(src, def) : figureStandIn(def));
@@ -309,7 +313,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
   const el = h(
     'article',
     {
-      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${opts.injured ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}`,
+      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}`,
       style: `--house:${hex(def.color)};--heat:${heatRatio.toFixed(2)};--src:${src ? `url(${src})` : 'none'};--dir:${u.side === 'player' ? 1 : -1};--phase:${(opts.phase ?? 0).toFixed(2)}s`,
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id },
       tabindex: '0',

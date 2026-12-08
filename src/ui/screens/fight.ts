@@ -2,7 +2,7 @@ import { Screen, nav, state } from '../app';
 import { button, h, Kid, sleep, svg } from '../dom';
 import { Battle, unitMaxHull, unitPower } from '../../core/battle';
 import { Forecast, forecast, forecastHouse, forecastSkill } from '../../core/forecast';
-import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit } from '../../core/types';
+import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit, UnitCard } from '../../core/types';
 import { recordVictory } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
@@ -12,7 +12,7 @@ import { arrive, breakApart, clank, cutIn, flashWhite, kick, lunge, primeBounds,
 import { figureArt, pilotArt } from '../art';
 import scorchUrl from '../../assets/fx/scorch-0.webp';
 import { Weapon, weaponFor } from '../weapons';
-import { inspectCard, inspectDef, inspectHymn, inspectUnit } from '../inspect';
+import { InspectAction, inspectCard, inspectDef, inspectHymn, inspectUnit } from '../inspect';
 import { openSlate, toast, pushLayer } from '../layers';
 import { Fx, Pt, createFx } from '../fx';
 import { settings, stepMs } from '../settings';
@@ -68,7 +68,11 @@ export function fightScreen(resumed: boolean): Screen {
 
   const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
   const hymnNow = (): ActiveHymn | null => (viewHymn !== undefined ? viewHymn : battle.state.hymn);
-  const isInjured = (u: Unit): boolean => u.side === 'player' && !u.def.ace && run.deck.some((c) => c.kind === 'unit' && c.id === u.def.id && c.injured === true);
+  /** The Withdraw button in a wingmate's details, when the engine allows it. */
+  const withdrawAct = (u: Unit): InspectAction | undefined =>
+    !busy && battle.whyNot({ type: 'withdraw', uid: u.uid }) === null
+      ? { label: `Withdraw ${u.def.name}`, note: `Free. ${u.def.name} leaves the board and its card goes to your discard pile with ${u.hull} Hull.`, onClick: () => void perform({ type: 'withdraw', uid: u.uid }) }
+      : undefined;
 
   // ---- skeleton ----
   const turnEl = h('p', {});
@@ -149,8 +153,8 @@ export function fightScreen(resumed: boolean): Screen {
       if (scorches.has(key)) kids.push(scorchEl(scorches.get(key)!));
       if (u) {
         primeBounds(figureArt(u.def.id));
-        const p = figureUnit(u, lanes, { injured: isInjured(u), phase: phaseOf(u.uid), hymn: hymnNow() });
-        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, isInjured(u), battle.state.hymn); } }));
+        const p = figureUnit(u, lanes, { phase: phaseOf(u.uid), hymn: hymnNow() });
+        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, battle.state.hymn, withdrawAct(u)); } }));
         plates.set(u.uid, p);
         kids.push(p);
       } else kids.push(slotEl(side, lane, slot));
@@ -233,8 +237,8 @@ export function fightScreen(resumed: boolean): Screen {
     handEl.replaceChildren(
       h('div', { class: 'rail' }),
       ...battle.state.hand.map((card, i) => {
-        const face = cardFace(card, { injured: card.kind === 'unit' && card.injured });
-        const lens = h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${card.name}`, text: '?', onclick: (ev: Event) => { ev.stopPropagation(); inspectCard(face, card, { injured: card.kind === 'unit' && card.injured }); }, onpointerdown: (ev: Event) => ev.stopPropagation() });
+        const face = cardFace(card);
+        const lens = h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${card.name}`, text: '?', onclick: (ev: Event) => { ev.stopPropagation(); inspectCard(face, card); }, onpointerdown: (ev: Event) => ev.stopPropagation() });
         return h('div', { class: `hang${armed === i ? ' armed' : ''}`, dataset: { hand: i }, role: 'button', tabindex: '0', 'aria-pressed': String(armed === i), 'aria-label': `${card.name}. ${card.text}` }, h('i', { class: 'hook' }), face, lens);
       }),
     );
@@ -291,9 +295,8 @@ export function fightScreen(resumed: boolean): Screen {
       'div',
       { class: 'grid scroller' },
       cards.map(({ card, count }) => {
-        const injured = card.kind === 'unit' && card.injured;
-        const face = cardFace(card, { count, injured });
-        return h('button', { class: 'tile', type: 'button', 'aria-label': `${card.name}${count > 1 ? `, ${count} copies` : ''}. Inspect.`, onclick: () => inspectCard(face, card, { injured }) }, face);
+        const face = cardFace(card, { count });
+        return h('button', { class: 'tile', type: 'button', 'aria-label': `${card.name}${count > 1 ? `, ${count} copies` : ''}. Inspect.`, onclick: () => inspectCard(face, card) }, face);
       }),
     );
     openSlate({ title, cls: 'wide', body: [h('p', { class: 'sub', text: sub }), cards.length ? grid : h('p', { class: 'empty', text: 'No cards in this pile.' })], buttons: [{ label: 'Close' }] });
@@ -602,7 +605,7 @@ export function fightScreen(resumed: boolean): Screen {
   function tapCard(i: number, source: HTMLElement): void {
     const card = battle.state.hand[i];
     if (!card) return;
-    if (armed === i) return inspectCard(source.querySelector('.card') as HTMLElement, card, { injured: card.kind === 'unit' && card.injured });
+    if (armed === i) return inspectCard(source.querySelector('.card') as HTMLElement, card);
     arm(i);
   }
 
@@ -665,10 +668,10 @@ export function fightScreen(resumed: boolean): Screen {
         }
       }
       cancelMove();
-      return inspectUnit(source, u, battle.state.lanes, isInjured(u), battle.state.hymn);
+      return inspectUnit(source, u, battle.state.lanes, battle.state.hymn, withdrawAct(u));
     }
     if (u.side === 'player' && !busy && canMove(uid)) return selectMove(uid);
-    inspectUnit(source, u, battle.state.lanes, isInjured(u), battle.state.hymn);
+    inspectUnit(source, u, battle.state.lanes, battle.state.hymn, withdrawAct(u));
   }
 
   function tapSlot(side: 'player' | 'enemy', lane: number, slot: number): void {
@@ -1335,15 +1338,24 @@ export function fightScreen(resumed: boolean): Screen {
     if (s.result === 'ongoing' || slateShown || destroyed) return;
     slateShown = true;
     const won = s.result === 'won';
-    const lost = battle.lostWingmates.length;
     const last = run.index === run.stops.length - 1;
+    const down = battle.lostWingmates.map((id) => run.deck.find((c): c is UnitCard => c.kind === 'unit' && c.unit.id === id)).filter((c): c is UnitCard => !!c);
+    const gone = down.filter((c) => c.wrecked);
+    const wrecked = down.filter((c) => !c.wrecked);
+    const names = (cards: UnitCard[]): string => cards.map((c) => c.unit.name).join(', ');
+    const boss = run.current()?.kind === 'fight' && (run.current() as { boss?: boolean }).boss === true;
+    const lines = [
+      wrecked.length ? `Wrecked: ${names(wrecked)}. Half Hull ceiling until the squad is repaired.` : '',
+      gone.length ? `Lost for the climb: ${names(gone)}. ${gone.map((c) => c.unit.pilot).filter(Boolean).join(', ')} ${gone.length > 1 ? 'wait' : 'waits'} on the bench for another seat.` : '',
+      boss && !last ? 'The band is clear: the whole squad is repaired.' : down.length === 0 ? 'Nobody went down. Damage stays until the squad is repaired.' : '',
+    ].filter(Boolean);
     if (!won) state.fallAt = encounter.name;
     openSlate({
       title: won ? (encounter.victory ?? 'FIELD CLEAR') : 'ACE DOWN',
       cls: won ? 'win' : 'loss',
       dismissible: false,
       body: [
-        h('p', { text: won ? (lost > 0 ? `${lost} wingmate${lost > 1 ? 's' : ''} ejected and will be injured next fight.` : 'Everyone made it through.') : `${run.ace.name} falls${state.fall ? ` to ${state.fall}` : ''}. The climb is over.` }),
+        ...(won ? lines.map((text) => h('p', { text })) : [h('p', { text: `${run.ace.name} falls${state.fall ? ` to ${state.fall}` : ''}. The climb is over.` })]),
       ],
       buttons: [{ label: won ? (last ? 'Take the Watch' : 'Climb on') : 'See where the climb ended', color: won ? 'var(--green)' : 'var(--amber)', onClick: () => finish() }],
     });

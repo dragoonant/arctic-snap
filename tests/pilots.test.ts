@@ -197,8 +197,10 @@ describe('the six aces', () => {
     b.pass(); // foe acts for 1: ignored; Bram's timer 2 -> 1
     expect(ace.hull).toBe(ace.def.hull);
     expect(ace.shield).toBe(2);
-    b.pass(); // Bram acts: the shield is gone, then the foe hits
+    b.pass(); // enemies act first: the foe's hit is still ignored, then Bram acts and the shield is gone
     expect(ace.shield).toBe(0);
+    expect(ace.hull).toBe(ace.def.hull);
+    b.pass(); // no shield now
     expect(ace.hull).toBe(ace.def.hull - 1);
   });
 

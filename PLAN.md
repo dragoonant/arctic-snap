@@ -2,7 +2,7 @@
 
 Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Rule numbers are tabletop-kb `rules.md` unless marked 3D (3d-game-generation `rules.md`).
 
-**Status:** M10 combat effects done 2026-12-08 and deployed to the playtest site. Balance (M8) and the opening scene (M8b) are in. The KB entry (M9) is still owed.
+**Status:** M11 done 2026-12-08: attrition rules (enemies act first, Hull carries between fights, Wrecked then lost, pilots reseated, Withdraw, field repair), rebalanced to bot wins of 7% to 17%, on top of the M10 combat effects. Next: the owner plays it; KB entry still owed (M9).
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -24,6 +24,10 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | D16 | Balance target | A simple bot wins about 1 climb in 10 with every pilot (6% to 16%), deaths spread over the climb, the Wastes teach rather than wall | owner, 2026-12-08 | Owner thought under 15% "really low", then chose "Keep 1 in 10 for now" until they have played the balanced build. The figure is the bot's, not a person's; revisit after the owner's playtest (offered: 1 in 4, 1 in 2, difficulty levels) |
 | D17 | Introduction scene | A directed opening scene that sets the stage, shown before the first climb and replayable from the title | owner, 2026-12-07 | "direct a introduction scene that sets the stage for the game" |
 | D18 | Combat effects pass | Each mech has a cosmetic weapon type assigned from its art and role (no rules change); distinct shot, hit and death effects per type; "punchy" intensity (shake scaled to damage, short freeze on heavy hits, slow motion on boss kills only); turns stay the same length; effects drawn in code plus a few painted sheets (explosions, smoke, muzzle flashes) | owner, 2026-12-08 | owner asked for particles on hits, pieces blown off on death, and every attack differentiated; all four recommended options chosen |
+| D19 | Attrition | The run should ask the player to keep units safe, as the inspiration does, without copying it. Enemies whose Cycle reaches 0 act before the player's mechs. Hull is not repaired between fights. Each stop offers a field repair (whole squad, Wrecked cleared) instead of its reward, and beating a band boss repairs everyone. The ace follows the same rule and losing it still ends the climb | owner, 2026-12-08 | "I like the strategy that the player needs to win the run"; three picks in the question UI (enemies first; carries over, repair at stops; ace Hull carries, destroyed ends the climb) |
+| D20 | Wingmates | Destroyed once: Wrecked, half Hull ceiling. Destroyed while Wrecked: the mech is lost for the climb, but the pilot lives, waits on a bench and can be seated in another wingmate's mech at any stop for free (the pilot who was there goes to the bench). This replaces "pilots stay with their own mech" in D13 for wingmates; the ace's seat does not change | owner, 2026-12-08 | typed into the question UI: "wrecked then the mech is lost, but pilot lives and can be moved to another mech" |
+| D21 | Withdraw | A free action pulls a wingmate off the board; its card goes to the discard pile with the Hull it has left, and its Rigs with it. Added because the sim showed a deployed, damaged wingmate had no way out, so every fight spiralled into wrecks. Costing a whole turn made the bot worse, so it is free: the cost is drawing and replaying the card | default, 2026-12-08 | `npm run sim` ablations in `docs/design.md` "Balance (as of M11)"; not yet seen by the owner |
+| D22 | Field repair size | A full repair of the whole squad, not a pick-one-mech repair: with a partial repair the bot won 0 climbs whatever the size | default, 2026-12-08 | same sim runs; differs slightly from the option text the owner picked ("a stop repair spent on it clears Wrecked") |
 | D8 | Save key | `long-watch-save` (run in progress), `long-watch-watch` (who holds the Watch); the current key `the-long-watch/save-v1` is migrated in M1 | default | rule 22: every Pages game shares one origin |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -44,7 +48,7 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | 9, 35 Audio judged by ear, several takes | Three takes of each of 22 effects, never the same twice running; 9 music tracks; levelled. Not verified by ear |
 | 11 Privacy | Commits are authored as Claude; nothing names the owner |
 | 12, 20 Questions in the UI, never block | In use |
-| 19 KB entry each milestone | Owed: no `the-long-watch.md` in tabletop-kb yet |
+| 19 KB entry each milestone | Owed: no `the-long-watch.md` in tabletop-kb yet (this session can only write to this repo) |
 | 21 Own look and feel | Met: duty-board screens built from the approved mock-up |
 | 22 Save and Continue | Met: autosave after every action, Continue names what it reopens, bad saves say why; checked in a browser across a restart |
 | 24 No text selection on a long press | Met in CSS and listeners; no e2e gate yet |
@@ -76,6 +80,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M8 | Balance (D15, D16) | Scrap heal and scrap damage reined in, every pilot inside the D16 band, every change backed by `npm run sim` | done 2026-12-07. Bot wins of 400: Mako 55, Old Bram 60, Ione 44, Pip and Pop 59, Kestrel 52, Falk 47; over 89% of climbs pass the first boss. The sim bot was also taught to use Stances, Stoke, Coolant and vents, so before and after are not like for like. Soft spots in `docs/design.md` "Balance (as of M8)": a few single skills (Switch Seats, Jury-Rig, Stare Down) carry over a third of a pilot's bot wins | |
 | M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | done 2026-12-07: six narrated panels (`tools/intro/`, `src/ui/screens/intro.ts`), checked by `npm run e2e`; narration and music not verified by ear | |
 | M10 | Combat effects (D18) | Weapon types per mech, per-weapon shots and sounds, weighted hits, break-apart deaths, card and skill effects | done 2026-12-08: ten weapon types (`src/ui/weapons.ts`), 13 painted sprites, 15 new sounds, frames in `docs/shots/m10-*.jpg`. Turn length unchanged (measured about 5% shorter). Rough spots: Hymn sweep, Stance aura, Jam crackle and scorch marks are faint; retaliation and Hymn effects are inferred from event text; new sounds not verified by ear | |
+| M11 | Attrition rules (D19 to D22) | Enemy-first order, carried Hull, Wrecked and lost mechs, bench and reseating, Withdraw, field repair; screens show all of it; rebalanced by sim | done 2026-12-08. Bot wins of 400: Mako 29, Old Bram 38, Ione 67, Pip and Pop 48, Kestrel 50, Falk 63. The sim bot now arranges its lanes, withdraws and takes repairs, so M8 and M11 numbers are not like for like. Old saves (version 2) are refused with a reason. Short: no e2e gate for Withdraw, repair or the bench (driven by hand in a browser at 1280 x 720 and 390 x 844); Ione sits just over the D16 band | |
 | M9 | URL and KB | Pages live; `the-long-watch.md` and gotchas in tabletop-kb | Pages live 2026-12-08 at https://dragoonant.github.io/arctic-snap/ (repo made public by the owner; every passing build is merged to `main` and deployed). KB entry still owed | |
 
 
