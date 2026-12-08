@@ -142,8 +142,10 @@ export interface UnitCard {
   name: string;
   text: string;
   unit: UnitDef;
-  /** Destroyed last fight: deploys at half Hull. */
-  injured?: boolean;
+  /** Hull it carries between fights. Absent means full. */
+  hullNow?: number;
+  /** Destroyed once already: its Hull ceiling is halved, and destroyed again it is lost for the climb. */
+  wrecked?: boolean;
 }
 
 export interface OrdnanceCard {
@@ -267,6 +269,8 @@ export interface Unit {
   rigs: RigCard[];
   /** The Stance it holds, or null. */
   stance: StanceCard | null;
+  /** A Wrecked wingmate: its frame Hull is halved. */
+  wrecked?: boolean;
 }
 
 /** Each side has two lanes; index 0 of a lane is the front slot. */
@@ -315,6 +319,8 @@ export interface BattleState {
   fallen: FallenUnit[];
   /** Ids of player wingmates destroyed in this fight. */
   lostWingmates: string[];
+  /** Cards of the wingmates now on the board, kept so a mech can be withdrawn. */
+  fielded: UnitCard[];
   /** The Hymn being sung, or null. */
   hymn: ActiveHymn | null;
 }
@@ -341,8 +347,12 @@ export type Action =
   | { type: 'play'; hand: number; target: Target }
   | { type: 'move'; uid: number; lane: number; slot: number }
   | { type: 'skill'; uid: number; target?: Target }
+  | { type: 'withdraw'; uid: number }
   | { type: 'resupply' }
   | { type: 'pass' };
+
+/** A Wrecked frame's Hull ceiling. */
+export const wreckedHull = (hull: number): number => Math.ceil(hull / 2);
 
 export const LANES = 2;
 export const SLOTS = 3;

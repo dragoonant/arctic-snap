@@ -18,6 +18,7 @@ import {
   Side,
   Target,
   Unit,
+  wreckedHull,
   UnitDef,
 } from './types';
 import { nextRand, shuffle } from './rng';
@@ -25,6 +26,8 @@ import { nextRand, shuffle } from './rng';
 export interface BattleOptions {
   seed?: number;
   shuffle?: boolean;
+  /** The Hull the ace carries into this fight. Absent means full. */
+  aceHull?: number;
 }
 
 const other = (side: Side): Side => (side === 'player' ? 'enemy' : 'player');
@@ -71,7 +74,7 @@ const isDrone = (u: Unit): boolean => u.def.id === DRONE.id;
 export function unitMaxHull(u: Unit, hymn: ActiveHymn | null = null): number {
   const rigs = u.rigs.reduce((n, r) => n + (r.rig.hull ?? 0), 0);
   const aura = u.side === 'player' && isDrone(u) ? (hymn?.card.hymn.droneHull ?? 0) : 0;
-  return u.def.hull + rigs + aura;
+  return (u.wrecked ? wreckedHull(u.def.hull) : u.def.hull) + rigs + aura;
 }
 
 /** A unit's current attack Power, given the board it stands on. */
@@ -97,7 +100,8 @@ export class Battle {
 
   constructor(deck: CardDef[], ace: UnitDef, encounter: Encounter, opts: BattleOptions = {}) {
     const rng = { rng: (opts.seed ?? 1) >>> 0 };
-    const cards = [...deck];
+    // Unit cards are copied: a withdrawn mech's Hull is written on its card, and the run reads it back after the fight.
+    const cards = deck.map((c) => (c.kind === 'unit' ? { ...c } : c));
     if (opts.shuffle !== false) shuffle(cards, () => nextRand(rng));
     const waves = encounter.waves.map((w) => ({ units: [...w.units], delay: w.delay }));
     this.state = {
@@ -116,9 +120,10 @@ export class Battle {
       nextUid: 1,
       fallen: [],
       lostWingmates: [],
+      fielded: [],
       hymn: null,
     };
-    this.state.lanes.player[0].push(this.makeUnit(ace, 'player'));
+    this.state.lanes.player[0].push(this.makeUnit(ace, 'player', { hull: opts.aceHull }));
     this.releaseWave();
     this.placePending();
     this.draw();
@@ -174,10 +179,11 @@ export class Battle {
     if (card.kind === 'unit') {
       const lane = target.lane ?? -1;
       const row = s.lanes.player[lane];
-      const unit = this.makeUnit(card.unit, 'player', card.injured);
+      const unit = this.makeUnit(card.unit, 'player', { hull: card.hullNow, wrecked: card.wrecked });
       const slot = Math.min(Math.max(target.slot ?? row.length, 0), row.length);
       row.splice(slot, 0, unit);
       s.hand.splice(handIndex, 1);
+      s.fielded.push(card);
       this.emit('deploy', `${unit.def.name} deploys.`, [unit.uid]);
     } else if (card.kind === 'hymn') {
       s.hand.splice(handIndex, 1);
@@ -223,6 +229,27 @@ export class Battle {
     if (this.whyNot({ type: 'skill', uid, target }) !== null) return false;
     this.runSkill(this.findUnit(uid)!, target);
     this.checkWon();
+    return true;
+  }
+
+  /**
+   * Free action: pulls one of your wingmates off the board. Its card goes to the discard pile carrying the Hull it has
+   * left, so getting it back costs a card play later; its Rigs go with it and its Stance is dropped.
+   */
+  withdraw(uid: number): boolean {
+    if (this.whyNot({ type: 'withdraw', uid }) !== null) return false;
+    const s = this.state;
+    const unit = this.findUnit(uid)!;
+    const at = s.fielded.findIndex((c) => c.unit.id === unit.def.id);
+    const card = s.fielded.splice(at, 1)[0];
+    const cap = unit.wrecked ? wreckedHull(unit.def.hull) : unit.def.hull;
+    card.hullNow = Math.max(1, Math.min(cap, unit.hull));
+    for (const row of s.lanes.player) {
+      const i = row.findIndex((u) => u.uid === uid);
+      if (i >= 0) row.splice(i, 1);
+    }
+    s.discard.push(card, ...unit.rigs);
+    this.emit('status', `${unit.def.name} pulls back.`, [uid], 'WITHDRAWN');
     return true;
   }
 
@@ -298,6 +325,10 @@ export class Battle {
         }
       }
     }
+    for (const u of this.allUnits('player')) {
+      const a: Action = { type: 'withdraw', uid: u.uid };
+      if (this.whyNot(a) === null) out.push(a);
+    }
     out.push({ type: 'resupply' }, { type: 'pass' });
     return out;
   }
@@ -352,6 +383,13 @@ export class Battle {
         if (t !== undefined && (typeof t !== 'object' || t === null)) return 'Pick a target.';
         return this.skillWhyNot(u, t);
       }
+      case 'withdraw': {
+        const u = isInt(action.uid) ? this.findUnit(action.uid) : undefined;
+        if (!u || u.side !== 'player') return 'Pick one of your mechs.';
+        if (u.def.ace) return 'The ace cannot leave the fight.';
+        if (!s.fielded.some((c) => c.unit.id === u.def.id)) return `${u.def.name} has no card to go back to.`;
+        return null;
+      }
       default:
         return 'That is not an action.';
     }
@@ -369,6 +407,8 @@ export class Battle {
         return this.useSkill(action.uid, action.target ?? {});
       case 'resupply':
         return this.resupply();
+      case 'withdraw':
+        return this.withdraw(action.uid);
       default:
         return this.pass();
     }
@@ -519,10 +559,12 @@ export class Battle {
     return nextRand(this.state);
   }
 
-  private makeUnit(def: UnitDef, side: Side, injured = false): Unit {
+  /** `half` is a tethered unit getting back up; `hull` is the Hull a mech carried into the fight. */
+  private makeUnit(def: UnitDef, side: Side, o: { half?: boolean; hull?: number; wrecked?: boolean } = {}): Unit {
     const unit: Unit = { uid: this.state.nextUid++, def, side, hull: def.hull, timer: def.cycle, heat: 0, lockOn: false, corrode: 0, bonusPower: 0, cd: 0, shield: 0, aim: false, rigs: [], stance: null };
+    if (o.wrecked) unit.wrecked = true;
     const max = unitMaxHull(unit, this.state.hymn);
-    unit.hull = injured ? Math.ceil(max / 2) : max;
+    unit.hull = o.half ? Math.ceil(max / 2) : Math.max(1, Math.min(max, o.hull ?? max));
     return unit;
   }
 
@@ -635,7 +677,7 @@ export class Battle {
     const rows = this.state.lanes[side];
     const pick = rows[lane].length < SLOTS ? lane : 1 - lane;
     if (rows[pick].length >= SLOTS) return false;
-    const unit = this.makeUnit(def, side, injured);
+    const unit = this.makeUnit(def, side, { half: injured });
     rows[pick].splice(pick === lane && slot !== undefined ? slot : rows[pick].length, 0, unit);
     this.emit('deploy', injured ? `${def.name} is back on its feet.` : `${def.name} launches.`, [unit.uid], injured ? 'REVIVED' : undefined);
     return true;
@@ -706,7 +748,11 @@ export class Battle {
       this.state.result = 'lost';
       return;
     }
-    if (unit.side === 'player' && unit.def.id !== DRONE.id) this.state.lostWingmates.push(unit.def.id);
+    if (unit.side === 'player' && unit.def.id !== DRONE.id) {
+      this.state.lostWingmates.push(unit.def.id);
+      const at = this.state.fielded.findIndex((c) => c.unit.id === unit.def.id);
+      if (at >= 0) this.state.fielded.splice(at, 1);
+    }
     if (kw.tether) this.state.fallen.push({ def: unit.def, side: unit.side, lane });
 
     if (kw.split) {
@@ -899,7 +945,8 @@ export class Battle {
     }
 
     const hush = s.hymn?.card.hymn.hush === true;
-    for (const side of ['player', 'enemy'] as Side[]) {
+    // Enemies act first: a mech that is destroyed before its turn comes never gets it.
+    for (const side of ['enemy', 'player'] as Side[]) {
       if (side === 'enemy' && hush) continue;
       for (const u of this.allUnits(side)) {
         if (s.result !== 'ongoing') return;
@@ -958,7 +1005,7 @@ function checkState(s: BattleState): void {
       }
     }
   }
-  for (const key of ['deck', 'hand', 'discard', 'pending', 'waves', 'fallen', 'lostWingmates'] as const) {
+  for (const key of ['deck', 'hand', 'discard', 'pending', 'waves', 'fallen', 'lostWingmates', 'fielded'] as const) {
     if (!Array.isArray(s[key])) bad(key);
   }
   for (const key of ['resupply', 'resupplyMax', 'turn', 'waveTimer', 'rng', 'nextUid'] as const) {

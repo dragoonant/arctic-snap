@@ -686,3 +686,15 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
 .card.house .stripe{height:8rem}
 .chip.bonus,.em.bonus,em.bonus{background:#2b4a2a;color:#cdeeb0}
 em.skill-chip{background:#5a3a08;color:#ffe08a}
+/* Carried damage, the repair choice and the bench */
+.card.mech .stats .hurt b{color:var(--red)}
+.card.mech .stats b small{font-size:.6em;opacity:.75}
+.choice.repair{--house:var(--green);grid-column:1/-1;min-height:0;padding:14rem 18rem 12rem;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14rem;row-gap:3rem;align-items:center}
+.choice.repair .lbl,.choice.repair b,.choice.repair p{grid-column:1}
+.choice.repair b{font-size:22rem}
+.choice.repair p{font-size:14rem}
+.choice.repair .cta{grid-column:2;grid-row:1/4;margin:0;align-self:center}
+.bench-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.7rem}
+.inspect-act{display:block;width:100%;margin-top:.5rem;padding:.55rem .8rem;border:0;border-radius:4px;background:var(--amber);color:#1b1511;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.inspect-act-note{margin:.3rem 0 0;font-size:.85em;opacity:.85}
+.bench-row .lbl{color:var(--hull)}

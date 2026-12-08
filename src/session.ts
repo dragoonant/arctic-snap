@@ -1,7 +1,7 @@
 import { Battle } from './core/battle';
 import { Run, RunContent, Stop } from './core/run';
 import { buildCradle, perkHull } from './core/watch';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, PilotInfo, RECRUITS, SENTINEL, WATCH_ZERO } from './data/content';
+import { CLIMB, MODS, ORDNANCE_POOL, PILOT_DEFS, PILOTS, PilotInfo, RECRUITS, SENTINEL, WATCH_ZERO } from './data/content';
 import { RunSave, loadRun, loadSave, storeRun } from './storage';
 
 const FORMS = Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form]));
@@ -14,6 +14,7 @@ const contentFor = (pilot: PilotInfo, stops: Stop[], hullBonus = 0): RunContent 
   ordnance: ORDNANCE_POOL,
   housePool: pilot.pool,
   mods: MODS,
+  pilots: PILOT_DEFS,
 });
 
 /** Starts a climb: the Wastes, then the Cradle and whoever holds it. */

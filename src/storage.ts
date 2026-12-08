@@ -6,7 +6,7 @@ export const RUN_KEY = 'long-watch-save';
 export const WATCH_KEY = 'long-watch-watch';
 const OLD_WATCH_KEY = 'the-long-watch/save-v1';
 export const GAME_ID = 'the-long-watch';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** The run in progress, as one versioned envelope. */
 export interface RunSave {

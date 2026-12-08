@@ -121,4 +121,48 @@ describe('battle rules', () => {
     b.pass();
     expect(b.state.result).toBe('won');
   });
+  const mech = (id: string, over: Partial<UnitDef> = {}): CardDef => ({ kind: 'unit', id, name: id, text: '', unit: unit({ id, name: id, ...over }) });
+
+  it('enemies at Cycle 0 act before the player\'s mechs: a mech destroyed first never attacks', () => {
+    const b = setup([mech('wing', { hull: 3, cycle: 1 })], [unit({ hull: 5, power: 3, cycle: 2 })], { cycle: 9 });
+    b.playCard(0, { lane: 0, slot: 0 }); // wing in front; both timers tick: foe 1, wing acts at 0 and hits for 3
+    const foe = b.allUnits('enemy')[0];
+    expect(foe.hull).toBe(2);
+    b.pass(); // foe and wing both reach 0: the foe goes first and destroys the wing, so the foe is still alive
+    expect(b.allUnits('player').map((u) => u.def.name)).toEqual(['Ace']);
+    expect(foe.hull).toBe(2);
+    expect(b.lostWingmates).toEqual(['wing']);
+  });
+
+  it('a mech deploys with the Hull it carried in, and a Wrecked one has half its ceiling', () => {
+    const hurt: CardDef = { ...(mech('hurt', { hull: 8 }) as Extract<CardDef, { kind: 'unit' }>), hullNow: 3 };
+    const wreck: CardDef = { ...(mech('wreck', { hull: 7 }) as Extract<CardDef, { kind: 'unit' }>), wrecked: true };
+    const b = new Battle([wreck, hurt], unit({ ace: true, name: 'Ace', hull: 10 }), { name: 't', waves: [{ units: [unit({ cycle: 9 })], delay: 0 }] }, { shuffle: false, aceHull: 4 });
+    expect(b.allUnits('player')[0].hull).toBe(4);
+    b.playCard(b.state.hand.findIndex((c) => c.id === 'hurt'), { lane: 1 });
+    b.playCard(b.state.hand.findIndex((c) => c.id === 'wreck'), { lane: 1 });
+    const [h, w] = ['hurt', 'wreck'].map((id) => b.allUnits('player').find((u) => u.def.id === id)!);
+    expect(h.hull).toBe(3);
+    expect(w.hull).toBe(4);
+    expect(w.wrecked).toBe(true);
+  });
+
+  it('Withdraw is free, sends the card to the discard pile with its Hull and Rigs, and the ace cannot do it', () => {
+    const b = setup([mech('wing', { hull: 6 })], [unit({ cycle: 9 })], { cycle: 9 });
+    const ace = b.allUnits('player')[0];
+    expect(b.whyNot({ type: 'withdraw', uid: ace.uid })).toBe('The ace cannot leave the fight.');
+    b.playCard(0, { lane: 0 });
+    const wing = b.allUnits('player').find((u) => u.def.id === 'wing')!;
+    wing.hull = 2;
+    wing.rigs.push({ kind: 'rig', id: 'r', name: 'R', text: '', rig: { power: 1 } });
+    const turn = b.state.turn;
+    expect(b.legalActions()).toContainEqual({ type: 'withdraw', uid: wing.uid });
+    expect(b.apply({ type: 'withdraw', uid: wing.uid })).toBe(true);
+    expect(b.state.turn).toBe(turn);
+    expect(b.allUnits('player')).toHaveLength(1);
+    expect(b.state.discard.map((c) => c.id)).toEqual(['wing', 'r']);
+    expect(b.state.discard[0]).toMatchObject({ hullNow: 2 });
+    expect(b.lostWingmates).toEqual([]);
+    expect(Battle.fromState(JSON.parse(JSON.stringify(b.state))).state).toStrictEqual(b.state);
+  });
 });

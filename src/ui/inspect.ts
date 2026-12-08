@@ -1,6 +1,7 @@
 import { unitKeywords, unitMaxHull, unitPower } from '../core/battle';
 import { describeBonus, frameStats } from '../core/pilot';
-import { ActiveHymn, CardDef, Lanes, Unit, UnitDef } from '../core/types';
+import { cardHull } from '../core/run';
+import { ActiveHymn, CardDef, Lanes, Unit, UnitDef, wreckedHull } from '../core/types';
 import { h } from './dom';
 import { gearChips, keywordLines, statusLines, TERMS } from './keywords';
 import { pushLayer } from './layers';
@@ -33,10 +34,12 @@ function pilotLines(def: UnitDef, state?: string): Line[] {
   return out;
 }
 
-function defLines(def: UnitDef, extra: { injured?: boolean } = {}): Line[] {
+function defLines(def: UnitDef, extra: { wrecked?: boolean; hull?: number } = {}): Line[] {
+  const max = extra.wrecked ? wreckedHull(def.hull) : def.hull;
+  const now = Math.min(extra.hull ?? max, max);
   const out: Line[] = [
     { name: `Cycle ${def.cycle}${fromPilot(def, 'cycle')}`, text: term('cycle') },
-    { name: `Hull ${def.hull}${fromPilot(def, 'hull')}`, text: term('hull') },
+    { name: now < def.hull ? `Hull ${now} of ${max}` : `Hull ${def.hull}${fromPilot(def, 'hull')}`, text: `${term('hull')}${now < max ? ' ' + term('carry') : ''}` },
     { name: `Power ${def.power}${fromPilot(def, 'power')}`, text: term('power') },
   ];
   out.push(...pilotLines(def));
@@ -47,11 +50,11 @@ function defLines(def: UnitDef, extra: { injured?: boolean } = {}): Line[] {
   if (def.mods?.length) out.push({ name: `Mods: ${def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
   if (def.ace) out.push({ name: 'Ace', text: term('ace') });
   if (def.boss) out.push({ name: 'Boss', text: term('boss') });
-  if (extra.injured) out.push({ name: 'Injured', text: term('injured') });
+  if (extra.wrecked) out.push({ name: 'Wrecked', text: term('wrecked') });
   return out;
 }
 
-function liveLines(u: Unit, lanes: Lanes, injured: boolean, hymn: ActiveHymn | null): Line[] {
+function liveLines(u: Unit, lanes: Lanes, hymn: ActiveHymn | null): Line[] {
   const power = unitPower(u, lanes, hymn);
   const max = unitMaxHull(u, hymn);
   const st = u.stance?.stance;
@@ -73,12 +76,12 @@ function liveLines(u: Unit, lanes: Lanes, injured: boolean, hymn: ActiveHymn | n
   if (u.def.mods?.length) out.push({ name: `Mods: ${u.def.mods.join(', ')}`, text: 'Parts bolted on at salvage. Their bonuses are already in the numbers above.' });
   if (u.def.ace) out.push({ name: 'Ace', text: term('ace') });
   if (u.def.boss) out.push({ name: 'Boss', text: term('boss') });
-  if (injured) out.push({ name: 'Injured', text: term('injured') });
+  if (u.wrecked) out.push({ name: 'Wrecked', text: term('wrecked') });
   return out;
 }
 
-function cardLines(card: CardDef, injured = false): Line[] {
-  if (card.kind === 'unit') return [{ name: 'Mech card', text: `${card.text} Play it into any open slot of a lane. It deploys at full Hull${injured ? ', or half Hull because it is injured' : ''}.` }, ...defLines(card.unit, { injured })];
+function cardLines(card: CardDef): Line[] {
+  if (card.kind === 'unit') return [{ name: 'Mech card', text: `${card.text} Play it into any open slot of a lane. It deploys with the Hull shown.` }, ...defLines(card.unit, { wrecked: card.wrecked, hull: cardHull(card) })];
   if (card.kind === 'rig') return [{ name: 'Rig', text: `${card.text} Play it on one of your mechs.` }, { name: 'Rig rules', text: term('rig') }];
   if (card.kind === 'hymn') return [{ name: `Hymn, ${card.turns} turns`, text: `${card.text} Drop it anywhere on the board.${card.exhaust ? ' It is used up once sung.' : ''}` }, { name: 'Hymn rules', text: term('hymn') }];
   if (card.kind === 'stance') return [{ name: 'Stance', text: `${card.text} Play it on one of your mechs.` }, { name: 'Stance rules', text: term('stance') }];
@@ -95,12 +98,19 @@ function cardLines(card: CardDef, injured = false): Line[] {
   return out;
 }
 
+/** A button in the details panel that does something to the thing shown. */
+export interface InspectAction {
+  label: string;
+  note: string;
+  onClick: () => void;
+}
+
 /** Opens `face` enlarged where `source` sits, with every line explained below it. Tap away or Escape closes it. */
 export function inspectRaw(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number): void {
   open(source, face, lines, wide);
 }
 
-function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number): void {
+function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: number, act?: InspectAction): void {
   const rf = parseFloat(getComputedStyle(document.documentElement).fontSize) || 1;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -111,7 +121,11 @@ function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: numbe
   const wrap = h('div', { class: 'inspect-wrap', onpointerdown: (ev: Event) => { if (ev.target === wrap) release(); } });
   const holder = h('div', { class: 'inspect-face', style: `zoom:${zoom}` }, face);
   const list = h('ul', { class: 'inspect-lines' }, lines.map((l) => h('li', {}, h('b', { text: l.name }), ' ', l.text)));
-  const panel = h('div', { class: 'inspect', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Details' }, holder, list, h('button', { class: 'inspect-x', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: () => release() }));
+  const panel = h('div', { class: 'inspect', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Details' }, holder,
+    act ? h('button', { class: 'inspect-act', type: 'button', text: act.label, onclick: () => { release(); act.onClick(); } }) : null,
+    act ? h('p', { class: 'inspect-act-note', text: act.note }) : null,
+    list,
+    h('button', { class: 'inspect-x', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: () => release() }));
   wrap.append(panel);
   const release = pushLayer(wrap, () => release());
   // Grow out of the source: measure after layout, then place so the face sits over the original.
@@ -134,8 +148,8 @@ function open(source: HTMLElement, face: HTMLElement, lines: Line[], wide: numbe
 }
 
 /** A unit on the board. */
-export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, injured = false, hymn: ActiveHymn | null = null): void {
-  open(source, unitPlate(u, lanes, { injured, big: true, hymn }), liveLines(u, lanes, injured, hymn), 290);
+export function inspectUnit(source: HTMLElement, u: Unit, lanes: Lanes, hymn: ActiveHymn | null = null, act?: InspectAction): void {
+  open(source, unitPlate(u, lanes, { big: true, hymn }), liveLines(u, lanes, hymn), 290, act);
 }
 
 /** The Hymn being sung: its card enlarged, with the turns left. */
@@ -144,14 +158,14 @@ export function inspectHymn(source: HTMLElement, active: ActiveHymn): void {
 }
 
 /** A card, wherever it is shown. */
-export function inspectCard(source: HTMLElement, card: CardDef, o: { injured?: boolean; ace?: boolean; def?: UnitDef } = {}): void {
+export function inspectCard(source: HTMLElement, card: CardDef, o: { ace?: boolean; def?: UnitDef } = {}): void {
   if (card.kind === 'unit') {
     const def = o.def ?? card.unit;
-    open(source, unitFace(def, { ace: o.ace, injured: o.injured }), cardLines({ ...card, unit: def }, o.injured), 250);
+    open(source, unitFace(def, { ace: o.ace, wrecked: card.wrecked, hull: cardHull(card) }), cardLines({ ...card, unit: def }), 250);
   } else open(source, cardFace(card), cardLines(card), 230);
 }
 
 /** A mech that is only a frame (the ace in the deck view, a wave preview). */
-export function inspectDef(source: HTMLElement, def: UnitDef, o: { ace?: boolean; injured?: boolean } = {}): void {
-  open(source, unitFace(def, { ace: o.ace ?? def.ace, injured: o.injured }), defLines(def, { injured: o.injured }), 250);
+export function inspectDef(source: HTMLElement, def: UnitDef, o: { ace?: boolean; wrecked?: boolean; hull?: number } = {}): void {
+  open(source, unitFace(def, { ace: o.ace ?? def.ace, wrecked: o.wrecked, hull: o.hull }), defLines(def, { wrecked: o.wrecked, hull: o.hull }), 250);
 }
