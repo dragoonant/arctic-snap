@@ -74,7 +74,7 @@ Rules 2, 3, 14 and 18 are about ports; 25 to 27 are about 3D boards. They do not
 | M7 | House card types (D14) | Rigs, Hymns and Stances in the engine and in each house's deck and reward pool; the shared generic ordnance is cut back so decks stop overlapping | done: 6 Rigs, 5 Hymns, 6 Stances; decks reworked; salvage offers generic plus own house | 2026-12-07 |
 | M8 | Balance (D15, D16) | Scrap heal and scrap damage reined in, every pilot inside the D16 band, every change backed by `npm run sim` | done 2026-12-07. Bot wins of 400: Mako 55, Old Bram 60, Ione 44, Pip and Pop 59, Kestrel 52, Falk 47; over 89% of climbs pass the first boss. The sim bot was also taught to use Stances, Stoke, Coolant and vents, so before and after are not like for like. Soft spots in `docs/design.md` "Balance (as of M8)": a few single skills (Switch Seats, Jury-Rig, Stare Down) carry over a third of a pilot's bot wins | |
 | M8b | Introduction scene (D17) | Storyboard, painted panels, narration and music; plays before the first climb, skippable, replayable from the title | done 2026-12-07: six narrated panels (`tools/intro/`, `src/ui/screens/intro.ts`), checked by `npm run e2e`; narration and music not verified by ear | |
-| M9 | URL and KB | Pages live (needs the repo public and a merge to `main`); `the-long-watch.md` and gotchas in tabletop-kb | | |
+| M9 | URL and KB | Pages live; `the-long-watch.md` and gotchas in tabletop-kb | Pages live 2026-12-08 at https://dragoonant.github.io/arctic-snap/ (repo made public by the owner; every passing build is merged to `main` and deployed). KB entry still owed | |
 
 
 ## 5. Out of scope for now

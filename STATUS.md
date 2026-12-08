@@ -24,7 +24,7 @@ Rewrite this file at the end of every milestone; do not append.
 | Board | Animated cut-out figures on deck bays with stat plates; tap or drag to move | `npm run e2e`; `docs/shots/` |
 
 ## Where to play
-A private playtest page (claude.ai artifact, owner only) is republished from `dist/` by hand until Pages is live.
+https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every push to `main`). Every build that passes the gates is merged to `main`.
 
 ## Gates (run before every commit)
 `npm run build` | `npm test` | `npm run sim` | `npm run e2e`
@@ -35,4 +35,4 @@ See `PLAN.md` section 2 (Q1 to Q6).
 ## Next
 1. Owner plays the balanced build, watches the opening and listens to the audio.
 2. Balance follow-ups if wanted: Switch Seats, Jury-Rig and Stare Down each carry a large share of their pilot's bot wins; the bot cannot solve the Reliquary or the Captains.
-3. Pages once the repo is public; KB entry.
+3. KB entry `the-long-watch.md` and gotchas in tabletop-kb.

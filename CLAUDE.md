@@ -13,4 +13,5 @@ Knowledge bases: `docs/knowledge-base/` is the **tabletop-kb** submodule (`git s
 - **Own the genre, not the franchise** (3d-game-generation rule 29): the inspiration is a lane-and-countdown deck-builder; no names, characters, art or marks from it or from any mecha property.
 - **Before every commit:** grep the staged diff for the owner's real name and home path (it must print nothing); commits end with the attribution lines the session provides.
 - **Update the KB entry** (`the-long-watch.md` in tabletop-kb) at the end of every milestone, and add cross-project lessons to its `gotchas.md` (rule 19).
+- **After every build that passes the gates** (owner, 2026-12-08: "After each build, commit push merge to main and update our branch to playtest"): commit, push `claude/sharp-noether-csfav1`, then fast-forward `main` to it (`git push origin claude/sharp-noether-csfav1:main`). The push to `main` runs the deploy workflow, which publishes the playtest site at https://dragoonant.github.io/arctic-snap/. Check the run succeeded and the site serves the new build.
 - **Gates:** `npm run build` (type-check and bundle), `npm test`, `npm run sim`.
