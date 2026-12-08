@@ -1,6 +1,6 @@
 import { Screen, nav, state } from '../app';
 import { button, h, Kid, sleep, svg } from '../dom';
-import { Battle, unitPower } from '../../core/battle';
+import { Battle, unitMaxHull, unitPower } from '../../core/battle';
 import { Forecast, forecast, forecastHouse, forecastSkill } from '../../core/forecast';
 import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit, UnitCard } from '../../core/types';
 import { recordVictory } from '../../core/watch';
@@ -8,13 +8,15 @@ import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
 import { clearRun, loadSave, storeSave } from '../../storage';
 import { cardFace, groupCards, hoistSvg, figureUnit, artEl } from '../plates';
-import { arrive, clank, lunge, recoil, shatterFigure, slide, steam, walkIn } from '../figfx';
-import { figureArt } from '../art';
+import { arrive, breakApart, clank, cutIn, flashWhite, kick, lunge, primeBounds, recoil, shake, slide, steam, walkIn, wobble } from '../figfx';
+import { figureArt, pilotArt } from '../art';
+import scorchUrl from '../../assets/fx/scorch-0.webp';
+import { Weapon, weaponFor } from '../weapons';
 import { InspectAction, inspectCard, inspectDef, inspectHymn, inspectUnit } from '../inspect';
 import { openSlate, toast, pushLayer } from '../layers';
 import { Fx, Pt, createFx } from '../fx';
 import { settings, stepMs } from '../settings';
-import { playSfx } from '../audio';
+import { playSfx, Sfx } from '../audio';
 import { bandTrack, problemLine } from './common';
 import { place } from '../bands';
 
@@ -58,6 +60,11 @@ export function fightScreen(resumed: boolean): Screen {
   let lastFig = new Map<number, { rect: DOMRect; src?: string; flip: boolean }>();
   let lastSide = new Map<number, 'player' | 'enemy'>();
   let drawer: { list: HTMLElement; close: () => void } | null = null;
+  /** Burn marks left by wrecks, by bay (side-lane-slot), for the rest of the fight. */
+  const scorches = new Map<string, boolean>();
+  /** The attack being shown, so the hits that follow it know the weapon. */
+  let shot: { weapon: Weapon; targets: number[] } | null = null;
+  let woundTimer: number | undefined;
 
   const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
   const hymnNow = (): ActiveHymn | null => (viewHymn !== undefined ? viewHymn : battle.state.hymn);
@@ -111,6 +118,14 @@ export function fightScreen(resumed: boolean): Screen {
   /** The painted bay on the deck: a flat trapezoid under the feet, with chevrons on the front one. */
   const markSvg = (): SVGSVGElement => svg('<svg class="mark" viewBox="0 0 172 26" preserveAspectRatio="none" aria-hidden="true"><path class="edge" d="M16 1H156L171 25H1Z"/><path class="tick" d="M16 1H34M138 1H156M1 25H18M154 25H171"/><g class="chev"><path d="M70 6L80 13L70 20H74L84 13L74 6Z"/><path d="M86 6L96 13L86 20H90L100 13L90 6Z"/></g></svg>');
 
+  /** A burn mark on the deck under a bay's figure; it takes no pointer input. */
+  function scorchEl(flip: boolean): HTMLElement {
+    const s = h('i', { class: 'scorch', 'aria-hidden': 'true' });
+    s.style.setProperty('--scorch', `url(${scorchUrl})`);
+    if (flip) s.style.setProperty('--sx', '-1');
+    return s;
+  }
+
   const phaseOf = (uid: number): number => (performance.now() / 1000 + uid * 0.9) % 3.6;
 
   function renderBoard(): void {
@@ -134,7 +149,10 @@ export function fightScreen(resumed: boolean): Screen {
     const cell = (side: 'player' | 'enemy', lane: number, slot: number): HTMLElement => {
       const u = lanes[side][lane][slot];
       const kids: Kid[] = [markSvg()];
+      const key = `${side}-${lane}-${slot}`;
+      if (scorches.has(key)) kids.push(scorchEl(scorches.get(key)!));
       if (u) {
+        primeBounds(figureArt(u.def.id));
         const p = figureUnit(u, lanes, { phase: phaseOf(u.uid), hymn: hymnNow() });
         p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, battle.state.hymn, withdrawAct(u)); } }));
         plates.set(u.uid, p);
@@ -1009,10 +1027,98 @@ export function fightScreen(resumed: boolean): Screen {
     else if (ev.kind === 'blocked') playSfx('blocked');
     else if (ev.kind === 'overheat') playSfx('overheat');
     else if (ev.kind === 'heat') playSfx('vent', 0.35);
+    else if (/is bolted onto/i.test(ev.text)) playSfx('weld');
+    else if (/stance\.$|is sung\.$/i.test(ev.text)) playSfx('aura');
     else if (/repair|\+\d+ hull/i.test(text)) playSfx('repair');
     else if (/jam/i.test(text)) playSfx('jam');
     else if (/lock/i.test(text)) playSfx('lock-on');
     else playSfx('tick');
+  }
+
+  /** Sound of a weapon, for when the effects layer is not there to play it. */
+  const WEAPON_SFX: Partial<Record<Weapon, Sfx>> = { fist: 'punch', blade: 'slash', autocannon: 'shot-autocannon', cannon: 'shot-cannon', missile: 'shot-missile', rail: 'shot-rail', lance: 'shot-lance', flame: 'shot-flame', sonic: 'shot-sonic', drone: 'drone' };
+
+  /** Who an attack event hits: the units on the other side that the damage or blocked events after it name. */
+  function shotTargets(events: BattleEvent[], i: number, atk: Unit | undefined): { uid: number; blocked: boolean }[] {
+    const out: { uid: number; blocked: boolean }[] = [];
+    if (!atk) return out;
+    for (let j = i + 1; j < events.length; j++) {
+      const e = events[j];
+      if (e.kind === 'attack' || e.kind === 'skill' || e.kind === 'heat' || e.kind === 'overheat' || e.kind === 'deploy' || e.kind === 'wave') break;
+      if (e.kind !== 'damage' && e.kind !== 'blocked') continue;
+      const t = unitIn(e.snapshot, e.uids[0]);
+      if (t && t.side !== atk.side && !out.some((o) => o.uid === t.uid)) out.push({ uid: t.uid, blocked: e.kind === 'blocked' });
+    }
+    return out;
+  }
+
+  /** The attack event that a damage event answers (Retaliate, Ward, Riposte come back as damage to the attacker). */
+  function attackBefore(events: BattleEvent[], i: number): number {
+    for (let j = i - 1; j >= 0; j--) {
+      const k = events[j].kind;
+      if (k === 'attack') return j;
+      if (k === 'overheat' || k === 'skill' || k === 'wave' || k === 'deploy') return -1;
+    }
+    return -1;
+  }
+
+  /** The area a side of the board covers, relative to the screen. */
+  function sideBox(side: 'player' | 'enemy'): DOMRect | null {
+    const rects = Array.from(board.querySelectorAll<HTMLElement>(side === 'player' ? '.lane1p,.lane2p' : '.lane1e,.lane2e')).map((n) => n.getBoundingClientRect());
+    if (!rects.length) return null;
+    const hr = hostBox();
+    const l = Math.min(...rects.map((r) => r.left));
+    const t = Math.min(...rects.map((r) => r.top));
+    return new DOMRect(l - hr.left, t - hr.top, Math.max(...rects.map((r) => r.right)) - l, Math.max(...rects.map((r) => r.bottom)) - t);
+  }
+
+  /** Resolves with the promise, or early when the player skips. */
+  function untilSkip(p: Promise<void>): Promise<void> {
+    return new Promise((resolve) => {
+      const t = window.setInterval(() => {
+        if (skip) done();
+      }, 30);
+      const done = (): void => {
+        window.clearInterval(t);
+        resolve();
+      };
+      void p.then(done);
+    });
+  }
+
+  /** Slow motion for the page animations and the effects layer. */
+  function slowMo(ms: number, factor = 0.35): void {
+    fx?.slow(factor, ms);
+    const anims = document.getAnimations().filter((a) => {
+      const t = (a.effect as KeyframeEffect | null)?.target;
+      return t instanceof Element && el.contains(t) && a.effect?.getTiming().iterations !== Infinity;
+    });
+    for (const a of anims) a.playbackRate = factor;
+    window.setTimeout(() => {
+      for (const a of anims) {
+        try {
+          a.playbackRate = 1;
+        } catch {
+          // Already gone.
+        }
+      }
+    }, ms);
+  }
+
+  /** One shared timer: machines under half Hull smoke, under a quarter they also spit sparks. */
+  function woundTick(): void {
+    if (destroyed || !fx || settings().reduceMotion || document.hidden) return;
+    let n = 0;
+    for (const [uid, node] of plates) {
+      const u = unitIn(lanesNow(), uid);
+      if (!u || u.hull <= 0 || node.classList.contains('wreck')) continue;
+      const ratio = u.hull / unitMaxHull(u, hymnNow());
+      if (ratio > 0.5 || Math.random() < 0.35) continue;
+      const info = hostPoint(node, uid);
+      if (!info) continue;
+      fx.wound({ x: info.pt.x, y: info.rect.top + info.rect.height * 0.3 }, info.rect.height, ratio <= 0.25);
+      if (++n >= 4) break;
+    }
   }
 
   /** Shows one event and returns how long to hold before the next. */
@@ -1031,78 +1137,192 @@ export function fightScreen(resumed: boolean): Screen {
         if (live) playSfx(node?.dataset.art === 'drone' ? 'drone' : 'deploy');
         if (live) arrive(node, floats, hostBox(), stepMs(side === 'enemy' ? 520 : 380));
         else node?.classList.add('pulse');
+        if (live && side !== 'enemy' && info) {
+          // The landing: a dust ring on the deck and a small shake.
+          const at = { x: info.pt.x, y: info.rect.bottom - 4 };
+          const u = info.rect.height;
+          setTimeout(() => {
+            if (destroyed) return;
+            fx?.dust(at, u);
+            shake(board, 3, stepMs(200));
+          }, stepMs(380) * 0.6);
+        }
         if (ev.float && info) float(ev.float, info.pt, 'ok');
         return stepMs(side === 'enemy' ? 520 : 380);
       }
       case 'attack': {
-        // The targets are the next damage or blocked events on the other side.
-        let targetUid: number | undefined;
-        let blocked = false;
         const atk = unitIn(ev.snapshot, uid);
-        for (let j = i + 1; j < events.length && events[j].kind !== 'attack'; j++) {
-          const e = events[j];
-          if (e.kind !== 'damage' && e.kind !== 'blocked') continue;
-          const t = unitIn(e.snapshot, e.uids[0]);
-          if (t && atk && t.side !== atk.side) {
-            targetUid = t.uid;
-            blocked = e.kind === 'blocked';
-            break;
+        const hits = shotTargets(events, i, atk);
+        const tos = hits.map((t) => ({ ...t, at: hostPoint(plates.get(t.uid), t.uid) })).filter((t): t is typeof t & { at: NonNullable<typeof t.at> } => t.at !== null);
+        const weapon = atk ? weaponFor(atk.def.id, atk.def.keywords, atk.stance?.id) : 'fist';
+        shot = { weapon, targets: hits.map((t) => t.uid) };
+        if (live && info && tos.length) {
+          const dir = atk?.side === 'enemy' ? -1 : 1;
+          const u = info.rect.height;
+          const from = { x: info.pt.x, y: info.rect.top + info.rect.height * 0.33 };
+          // Aim a little above the middle of the target; a blocked shot stops short of it.
+          const aims = tos.map((t) => {
+            const a = { x: t.at.pt.x, y: t.at.rect.top + t.at.rect.height * 0.45 };
+            return t.blocked ? { x: from.x + (a.x - from.x) * 0.88, y: from.y + (a.y - from.y) * 0.88 } : a;
+          });
+          if (!fx) {
+            lunge(node, info.pt, aims[0], stepMs(380));
+            const sfx = WEAPON_SFX[weapon];
+            if (sfx) playSfx(sfx);
+            await sleep(skip ? 0 : stepMs(290));
+          } else {
+            if (weapon === 'fist' || weapon === 'blade') lunge(node, info.pt, aims[0], stepMs(480));
+            else if (weapon === 'drone') lunge(node, info.pt, aims[0], stepMs(380), true);
+            else kick(node, dir, weapon === 'cannon' ? 12 : weapon === 'autocannon' ? 4 : 3, stepMs(weapon === 'cannon' ? 320 : 220));
+            await untilSkip(fx.shoot({ weapon, from, feet: { x: info.pt.x, y: info.rect.bottom - 4 }, targets: aims, dir, u, enemy: atk?.side === 'enemy', sweep: atk?.def.keywords?.sweep === true }));
           }
-        }
-        const to = targetUid !== undefined ? hostPoint(plates.get(targetUid), targetUid) : null;
-        if (live && info && to) {
-          // The lunge and the strike effect share one clock: wind up, strike lands at the peak, return.
-          lunge(node, info.pt, to.pt, stepMs(380));
-          await sleep(skip ? 0 : stepMs(90));
-          if (fx) await fx.strike(info.pt, to.pt, atk?.side === 'player' ? 0xf2a929 : 0xd9472f, blocked);
-          else await sleep(skip ? 0 : stepMs(200));
         } else if (info) node?.classList.add('pulse');
-        return stepMs(live ? 100 : 100);
+        return stepMs(100);
+      }
+      case 'info': {
+        if (ev.float === 'RIPOSTE' && live && info && fx) {
+          // The defender strikes back: a shield flash and spikes at the attacker.
+          const a = attackBefore(events, i);
+          const aUid = a >= 0 ? events[a].uids[0] : undefined;
+          const at = aUid !== undefined ? hostPoint(plates.get(aUid), aUid) : null;
+          if (at) fx.reflect(info.pt, at.pt, info.rect.height);
+        }
+        return stepMs(ev.text ? 160 : 80);
       }
       case 'damage':
       case 'blocked':
       case 'heat':
       case 'overheat':
       case 'status': {
+        if (ev.kind === 'status' && ev.uids.length === 0 && /is sung\./.test(ev.text)) {
+          // A Hymn: a soft ring of light sweeps across your side.
+          const box = sideBox('player');
+          if (live) {
+            playSfx('aura');
+            if (box) fx?.hymn(box);
+          }
+          return stepMs(200);
+        }
         if (!info) return stepMs(200);
         if (ev.float) float(ev.float, info.pt, FLOAT_CLASS[ev.kind] ?? 'ok');
         if (live) sound(ev);
+        let extra = 0;
         if (live) {
+          const u = info.rect.height;
           if (ev.kind === 'damage') {
+            const amount = Math.abs(parseInt((ev.float ?? '').replace(/[^0-9-]/g, ''), 10) || 0);
+            const unit = unitIn(ev.snapshot, uid);
+            const max = unit ? unitMaxHull(unit, ev.hymn) : 10;
+            const heavy = amount >= 4 || amount >= max * 0.3;
+            const hitDir = side === 'enemy' ? 1 : -1;
             recoil(node, side ?? 'player', stepMs(330));
-            fx?.spark({ x: info.pt.x, y: info.pt.y });
+            // Retaliate, Ward and Riposte come back as damage to the attacker: the defender flashes first.
+            const a = attackBefore(events, i);
+            let delay = 0;
+            if (a >= 0 && events[a].uids[0] === uid && fx) {
+              const defUid = shotTargets(events, a, unitIn(events[a].snapshot, uid))[0]?.uid;
+              const def = defUid !== undefined ? hostPoint(plates.get(defUid), defUid) : null;
+              if (def && events[i - 1]?.float !== 'RIPOSTE') fx.reflect(def.pt, info.pt, def.rect.height);
+              delay = 90;
+            }
+            if (heavy) {
+              flashWhite(node, stepMs(90));
+              extra = stepMs(60);
+            }
+            shake(board, Math.min(9, amount * 0.9), stepMs(heavy ? 240 : 140));
+            if (shot?.weapon === 'sonic' && shot.targets.includes(uid)) wobble(node, stepMs(300));
+            const at = { x: info.pt.x, y: info.pt.y };
+            const fire = (): void => fx?.hit(at, { u, amount, heavy, dir: hitDir, chip: 0x9b9183 });
+            if (delay) setTimeout(fire, stepMs(delay));
+            else fire();
           } else if (ev.kind === 'blocked') {
             clank(node, stepMs(300));
             fx?.block(info.pt);
+            fx?.ricochet(info.pt, side === 'enemy' ? 1 : -1, u);
           } else if (ev.kind === 'overheat') {
             node?.classList.add('venting');
-            steam(floats, { x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 }, stepMs(700));
-            fx?.vent({ x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 });
+            const top = { x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 };
+            steam(floats, top, stepMs(700));
+            fx?.vent(top);
+            fx?.heatFlash(info.rect);
+            // A Purge unit vents across the whole opposing side.
+            const venter = unitIn(ev.snapshot, uid);
+            if (venter?.def.keywords?.purge) {
+              const box = sideBox(venter.side === 'player' ? 'enemy' : 'player');
+              if (box) fx?.ventSweep(box, venter.side === 'player' ? 1 : -1);
+            }
           } else if (ev.kind === 'heat') node?.classList.add('warmpop');
           else {
             node?.classList.add('pulse');
             if (/Cycle\s*-/i.test(ev.float ?? '')) node?.querySelector('.stat-chips')?.append(h('em', { class: 'st-chip overclock', text: 'Overclock' }));
+            if (/is repaired/i.test(ev.text)) fx?.weld(info.rect);
+            else if (/is bolted onto/i.test(ev.text)) fx?.rivets(info.rect);
+            else if (/stance\.$/i.test(ev.text)) fx?.aura(info.rect, 0xe0583f);
+            else if (/^JAM/i.test(ev.float ?? '')) fx?.crackle(info.rect);
+            else if (/LOCK/i.test(ev.float ?? '')) fx?.reticle(info.rect);
           }
         } else if (ev.kind === 'damage') node?.classList.add('flash');
         else node?.classList.add('pulse');
-        return stepMs(ev.kind === 'overheat' ? 520 : ev.kind === 'damage' ? 330 : 260);
+        return stepMs(ev.kind === 'overheat' ? 520 : ev.kind === 'damage' ? 330 : 260) + extra;
       }
       case 'skill': {
-        if (live) playSfx('skill');
+        const def = unitIn(ev.snapshot, uid)?.def;
+        const sk = def?.skill;
         node?.classList.add('pulse');
         if (info) float(ev.float ?? 'Skill', info.pt, 'skill');
+        // The pilot's cut-in comes first, then the skill itself.
+        const cut = { pic: def?.ace ? pilotArt(def.id) : undefined, pilot: def?.pilot ?? def?.name ?? '', skill: ev.float ?? sk?.name ?? 'Skill', enemy: side === 'enemy' };
+        if (live) {
+          playSfx('cut-in');
+          cutIn(el, { ...cut, ms: stepMs(450) });
+          setTimeout(() => playSfx('skill'), stepMs(330));
+          return stepMs(700);
+        }
+        cutIn(el, { ...cut, ms: stepMs(420) });
         return stepMs(420);
       }
       case 'destroyed': {
         if (!info) return stepMs(200);
         if (ev.float) float(ev.float, info.pt, 'dmg');
-        if (live) playSfx('destroyed');
-        // The snapshot still holds the wreck, so the figure is on the board: swap it for its shards.
+        const boss = !!node?.classList.contains('is-boss');
+        // The snapshot still holds the wreck, so the figure is on the board: swap it for its pieces.
         const gone = node ? { rect: info.rect, src: figureArt(node.dataset.art ?? ''), flip: !!node.querySelector('.sprite.flip') } : lastFig.get(uid);
         if (live && gone) {
-          shatterFigure(floats, gone.rect, gone.src, gone.flip, stepMs(700));
-          fx?.shatter({ x: info.pt.x, y: info.pt.y });
+          const u = info.rect.height;
+          const r = info.rect;
+          if (boss && fx) {
+            // Three small blasts across the hull first, then the big one.
+            for (let k = 0; k < 3; k++) {
+              setTimeout(() => {
+                if (destroyed) return;
+                fx?.explode({ x: r.left + r.width * (0.25 + Math.random() * 0.5), y: r.top + r.height * (0.25 + Math.random() * 0.5) }, { u: u * 0.55, size: 'small' });
+                playSfx('explosion-small');
+                shake(board, 4, stepMs(160));
+              }, stepMs(k * 150));
+            }
+            await sleep(skip ? 0 : stepMs(460));
+          }
+          playSfx('explosion');
+          const centre = { x: r.left + r.width / 2, y: r.top + r.height * 0.55 };
+          fx?.explode(centre, { u, size: boss ? 'big' : 'small' });
+          breakApart(floats, gone.rect, gone.src, gone.flip, stepMs(boss ? 1100 : 950), { trail: (p) => fx?.smoke(p, u) });
+          shake(board, boss ? 10 : 5, stepMs(boss ? 420 : 260));
           node?.classList.add('wreck');
+          // A burn mark stays on that bay for the rest of the fight.
+          for (const sd of ['player', 'enemy'] as const) {
+            ev.snapshot[sd].forEach((row, lane) => {
+              const slot = row.findIndex((x) => x.uid === uid);
+              if (slot < 0) return;
+              const flip = Math.random() < 0.5;
+              scorches.set(`${sd}-${lane}-${slot}`, flip);
+              const bay = node?.closest('.bay');
+              if (bay && !bay.querySelector('.scorch')) bay.insertBefore(scorchEl(flip), node ?? null);
+            });
+          }
+          if (boss) {
+            slowMo(stepMs(600));
+            return stepMs(760);
+          }
         } else node?.classList.add('wreck-soft');
         return stepMs(480);
       }
@@ -1167,7 +1387,10 @@ export function fightScreen(resumed: boolean): Screen {
   if (!settings().reduceMotion) {
     void createFx(fxHost).then((f) => {
       if (destroyed) f.destroy();
-      else fx = f;
+      else {
+        fx = f;
+        woundTimer = window.setInterval(woundTick, 700);
+      }
     }).catch(() => undefined);
   }
   if (!resumed) {
@@ -1181,6 +1404,9 @@ export function fightScreen(resumed: boolean): Screen {
     destroy() {
       destroyed = true;
       removeListeners();
+      window.clearInterval(woundTimer);
+      scorches.clear();
+      el.querySelectorAll('.scorch,.cutin,.shards').forEach((n) => n.remove());
       fx?.destroy();
       drawer?.close();
       document.querySelectorAll('.drag-ghost').forEach((n) => n.remove());

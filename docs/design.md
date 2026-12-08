@@ -53,7 +53,7 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
 - Heat: each point adds 1 Power. At the cap a unit overheats: it vents its heat
   as damage to neighbours, resets to 0 and loses its next action. Enemies have
   heat too.
-- Superseded by "Attrition rules (M10)" below. Was: a destroyed wingmate is injured for the next fight and deploys at
+- Superseded by "Attrition rules (M11)" below. Was: a destroyed wingmate is injured for the next fight and deploys at
   half Hull. Losing the ace ends the run.
 
 Pilots: a mech's printed numbers are its frame. The pilot adds a bonus (Hull,
@@ -144,7 +144,7 @@ Difficulty is measured with a simple bot (`npm run sim`), which plays whole
 climbs against Watch Zero. It has not been tuned by human play; see Balance
 below.
 
-## Attrition rules (M10, PLAN D18 to D21)
+## Attrition rules (M11, PLAN D19 to D22)
 
 - **Enemies act first.** At the end of a turn, enemy mechs whose Cycle reaches 0
   act before the player's. A mech destroyed before its turn never attacks.
@@ -165,7 +165,7 @@ below.
 Open soft spot in the rules: with one weak enemy left, a player can stall and
 heal with a Mender, the Hymn of Mending or Scrap before finishing the fight.
 
-## Balance (as of M10)
+## Balance (as of M11)
 
 Target unchanged (PLAN D16). Bot climbs won of 400 per pilot
 (`SIM_RUNS=400 npm run sim`), then the climbs that ended in each band.
@@ -196,7 +196,7 @@ How the numbers were reached (each line is a sim run, 50 to 100 climbs a pilot):
 - Withdraw at the cost of the turn: worse than no Withdraw. Free: about level
   for the bot (it withdraws a front wingmate at 1 Hull that is about to be hit).
 
-Levers pulled in M10 (old to new):
+Levers pulled in M11 (old to new):
 - Cargo Ring and Long Gantry lose a unit from each wave (a Harpooner and a Deck
   Gunner; a Deck Gunner and a Marine). Outer Ring and Kill Corridor lose a unit
   from the second wave (a Scope; a Lancer).
@@ -205,7 +205,7 @@ Levers pulled in M10 (old to new):
 - Choir: Cantor Hull 7 to 6 and Cycle 3 to 4, Duet Hull 8 to 7. Drones are free
   bodies to stand in front, which is worth much more under these rules.
 
-Known soft spots (M10):
+Known soft spots (M11):
 - Ione is just over the band, and 150 of her 333 deaths are at the Furnace (it
   vents onto the whole squad, Drones included).
 - Falk and Kestrel lose 17% to 21% of climbs in the Wastes, mostly at the Toll
