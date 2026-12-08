@@ -20,7 +20,7 @@ Approved by the owner on 2026-12-07 after a three-way audition (`docs/audition/`
 | Typefaces | A stencil display face for headings and numerals; a plain humanist sans for everything read; both bundled |
 | Frame shapes | Riveted plates with clipped corners; rails and hooks instead of slots |
 | Title screen | The duty roster: the current Watch-holder at the top, every relieved pilot below with the date |
-| HUD | Lamp rows for Heat, a stencilled numeral for the Cycle timer, a supply hoist for Resupply |
+| HUD | Lamp rows for Heat with a red aura round the figure that widens and brightens toward the cap (pulsing one step below it), a stencilled numeral for the Cycle timer, a supply hoist for Resupply |
 | Event feed / log | A drawer: the watch log, written as dated log lines |
 | Unit cards | Mech plate with the pilot's portrait (Korean webcomic style, D9) clipped to a corner |
 | Prompts and modals | Chalkboard slates |
