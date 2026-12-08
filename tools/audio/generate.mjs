@@ -41,6 +41,22 @@ export const SFX = {
   jam: [2, 'a burst of radio static and a warbling electronic scramble that cuts out'],
   'lock-on': [1.5, 'two rising targeting beeps then a solid confirming tone'],
   skill: [2.5, 'a reactor power surge, rising electrical whine that peaks with a punchy thump'],
+  // Weapons and the bigger moments (combat effects pass).
+  'shot-autocannon': [1.5, 'a heavy machine gun firing a short burst of four rapid shots, punchy and metallic'],
+  'shot-cannon': [2.5, 'a single huge tank cannon firing, deep concussive boom with a sharp crack and a short echo'],
+  'shot-missile': [2.5, 'a rocket launching from a tube, sharp ignition whoosh that roars away into the distance'],
+  'shot-rail': [2, 'a rising electric charge whine then a sharp high-powered rifle crack with a metallic zing'],
+  'shot-lance': [2.5, 'a plasma cutter torch firing, loud electric crackle and hot hissing sizzle that stops abruptly'],
+  'shot-flame': [2.5, 'a flamethrower burst, roaring whoosh of burning fuel'],
+  'shot-sonic': [2.5, 'a deep resonant bell-like sonic pulse, low thrumming tone that swells and fades'],
+  slash: [1.5, 'a large steel blade swung fast through the air and cutting into sheet metal, whoosh then a ringing slice'],
+  punch: [1.5, 'a giant metal fist slamming into armour plate, heavy dull crunch with a short clang'],
+  explosion: [3.5, 'a large fiery explosion, deep boom followed by a crackling roar and falling metal debris'],
+  'explosion-small': [2, 'a small sharp explosion, a pop and a burst with a few bits of metal scattering'],
+  shield: [1.5, 'an energy shield flaring as it deflects a hit, electric zap with a glassy shimmer'],
+  'cut-in': [1.5, 'a fast dramatic whoosh sweeping past, ending in a hard metallic stinger hit'],
+  weld: [2, 'bolts driven in fast by a pneumatic impact wrench, three quick bursts and a clank'],
+  aura: [2, 'a warm rising shimmer of power, a soft swelling hum with a bright chime at the top'],
   'fight-start': [3, 'a heavy hangar shutter rolling up with rattling slats and stopping with a bang'],
 };
 const post = (body) => fetch(B + '/api/jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
