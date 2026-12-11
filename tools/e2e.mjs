@@ -636,7 +636,7 @@ async function main() {
           small: [...document.querySelectorAll('.frames button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         };
       });
-      check(info.rigs === 8 && info.fewest >= 6 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 6 layers, all pictures loaded ${JSON.stringify(info)}`);
+      check(info.rigs === 8 && info.fewest >= 8 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 8 layers, all pictures loaded ${JSON.stringify(info)}`);
       check(info.out === 0 && info.wide <= 1 && info.small === 0, `frames ${w}x${h}: figures inside their cells, no sideways scroll, buttons at least 44 px`);
       const arm = () => fr.page.evaluate(() => document.querySelector('[data-part="armL"]').style.transform);
       const before = await arm();
@@ -644,6 +644,14 @@ async function main() {
       await fr.page.waitForTimeout(420);
       check((await arm()) !== before, `frames ${w}x${h}: Strike moves the leading arm`);
       await fr.page.waitForTimeout(600);
+      // Walk: the knee bends, and no layer leaves its cell or sinks through the floor of it.
+      const knee = () => fr.page.evaluate(() => document.querySelector('[data-part="shinL"]').style.transform);
+      const kneeBefore = await knee();
+      await fr.page.getByRole('button', { name: 'Walk', exact: true }).click();
+      await fr.page.waitForTimeout(260);
+      check((await knee()) !== kneeBefore, `frames ${w}x${h}: Walk bends the leading knee`);
+      await shot(fr.page, `frames-${w}-walk`);
+      await fr.page.waitForTimeout(2400);
       await fr.page.getByRole('button', { name: 'Break apart', exact: true }).click();
       await fr.page.waitForTimeout(1500);
       await shot(fr.page, `frames-${w}-broken`);

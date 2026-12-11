@@ -6,7 +6,7 @@
  *
  * All numbers are pixels of the kit's square figure (`size` on a side, feet at the bottom edge).
  */
-export type PartKind = 'head' | 'chest' | 'hips' | 'torso' | 'arm' | 'leg' | 'back' | 'weapon';
+export type PartKind = 'head' | 'chest' | 'hips' | 'torso' | 'arm' | 'thigh' | 'shin' | 'back' | 'weapon';
 
 export interface PartDef {
   kind: PartKind;
@@ -18,7 +18,7 @@ export interface PartDef {
   z: number;
   /** The joint the part turns on. */
   pivot: [number, number];
-  /** For an arm or leg: the middle of its hand or foot. */
+  /** For an arm, thigh or shin: the middle of its far end (hand, knee end, foot). */
   end?: [number, number];
   side?: 'L' | 'R';
   parent?: string;

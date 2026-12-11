@@ -58,7 +58,7 @@ export function framesScreen(): Screen {
     button('Fire', () => all('fire'), { cls: 'small' }),
     button('Strike', () => all('strike'), { cls: 'small' }),
     button('Take a hit', () => all('hit'), { cls: 'small' }),
-    button('March', () => all('march'), { cls: 'small' }),
+    button('Walk', () => rigs.forEach((r) => r.play('march')), { cls: 'small' }),
     button('Break apart', () => rigs.forEach((r) => r.breakApart()), { cls: 'small' }),
     button('Rebuild', () => rigs.forEach((r) => r.rebuild()), { cls: 'small pale' }),
     button('Roll new builds', () => roll(false), { cls: 'small pale' }),

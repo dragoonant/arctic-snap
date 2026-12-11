@@ -5,8 +5,8 @@ colour-coded part map of the same picture (tools/art/part-map.py draws one).
 The layers are the approved picture's own pixels: put back together untouched they are that picture exactly.
 The map only says which pixel belongs to which part. Its regions are snapped to the drawn outlines, and
 each layer is grown a little way under the parts in front of it, so nothing opens up when a part moves a
-few pixels. Joints are measured from the parts (a shoulder is the top of an arm, a neck is where the head
-meets the chest), never set by hand.
+few pixels. Joints are measured from the parts (a shoulder is the top of an arm, a knee is where the shin meets
+its thigh, a neck is where the head meets the chest), never set by hand.
 
 Usage: python3 tools/art/layers.py <unit id> <map picture> [--debug out.png]
 The unit's parts are listed in tools/art/kits.json. Writes src/assets/art/kits/<id>/<part>.webp and kit.json.
@@ -17,7 +17,7 @@ import numpy as np, cv2
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-GROW = 12  # how far a layer reaches under the parts in front of it, in pixels of the 512 figure
+GROW = 14  # how far a layer reaches under the parts in front of it, in pixels of the 512 figure
 
 
 def align(shape, alpha):
@@ -133,8 +133,11 @@ def main():
                 touch = [round(float(tx.mean()), 1), round(float(ty.mean()), 1)]
         if kind == 'arm':
             pivot = centre(band(0.05, 0.3))
-        elif kind == 'leg':
-            pivot = centre(band(0, 0.2))
+        elif kind == 'thigh':
+            pivot = centre(band(0, 0.3))
+        elif kind == 'shin':
+            # The knee: where the shin meets its thigh.
+            pivot = touch or centre(band(0, 0.15))
         elif kind in ('chest', 'torso'):
             pivot = touch if kind == 'chest' and touch else [centre(band(0, 1))[0], centre(band(0.8, 1))[1]]
         elif kind == 'head':
@@ -144,7 +147,7 @@ def main():
         entry = {'kind': kind, 'x': int(x0), 'y': int(y0), 'w': int(x1 - x0), 'h': int(y1 - y0), 'z': z[n], 'pivot': pivot}
         if parent:
             entry['parent'] = parent
-        if kind in ('arm', 'leg'):
+        if kind in ('arm', 'thigh', 'shin'):
             entry['end'] = centre(band(0.78, 1))
             entry['side'] = parts[n]['side']
         kit['parts'][n] = entry

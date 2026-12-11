@@ -10,21 +10,37 @@
     "pieces": 3,
     "says": "both grey rocket launchers and the red fins behind the shoulders"
    },
-   "legL": {
-    "kind": "leg",
+   "thighL": {
+    "kind": "thigh",
     "side": "L",
     "colour": "#FF00FF",
     "z": 1,
     "parent": "hips",
-    "says": "the whole leg on the left side of the picture, thigh to foot"
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
    },
-   "legR": {
-    "kind": "leg",
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
     "side": "R",
     "colour": "#FF8000",
     "z": 2,
     "parent": "hips",
-    "says": "the whole leg on the right side of the picture, thigh to foot"
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
    },
    "hips": {
     "kind": "hips",
@@ -67,21 +83,37 @@
  "tithe-gunner": {
   "name": "Tithe Gunner",
   "parts": {
-   "legL": {
-    "kind": "leg",
+   "thighL": {
+    "kind": "thigh",
     "side": "L",
     "colour": "#FF00FF",
     "z": 1,
     "parent": "torso",
-    "says": "the whole leg on the left side of the picture, thigh to foot"
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
    },
-   "legR": {
-    "kind": "leg",
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
     "side": "R",
     "colour": "#FF8000",
     "z": 2,
     "parent": "torso",
-    "says": "the whole leg on the right side of the picture, thigh to foot"
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
    },
    "torso": {
     "kind": "torso",

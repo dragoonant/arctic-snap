@@ -6,7 +6,8 @@ import { KITS, PartDef, Recipe, partSrc } from './kits';
  *
  * At rest every layer sits exactly where it was drawn, so the figure is the approved picture. Motion is
  * small and heavy: the upper body rocks on the waist, the head, arms, back unit and weapon ride on it with
- * a few degrees of their own, and the legs stay planted. A move is a short push that dies away.
+ * a few degrees of their own, and the legs stay planted until the figure walks. Each leg is a thigh that
+ * turns at the hip and a shin that turns at the knee. A move is a short push that dies away.
  *
  * All of it is cosmetic. Nothing here knows the rules.
  */
@@ -34,7 +35,7 @@ interface Move {
   dy: number;
   rot: number;
 }
-type Role = 'fig' | 'body' | 'head' | 'lead' | 'rear' | 'back' | 'weapon' | 'legLead' | 'legRear';
+type Role = 'fig' | 'body' | 'hips' | 'head' | 'lead' | 'rear' | 'back' | 'weapon' | 'thighLead' | 'shinLead' | 'thighRear' | 'shinRear';
 type Pose = Record<Role, Move>;
 /** x' = a x + c y + e, y' = b x + d y + f. */
 type Mat = [number, number, number, number, number, number];
@@ -77,7 +78,18 @@ const push = (u: number, at: number, fall: number): number => (u < at ? 0 : Math
 /** The same push, ringing as it dies. */
 const ring = (u: number, at: number, fall: number, beats: number): number => (u < at ? 0 : Math.exp(-(u - at) / fall) * Math.cos((u - at) * beats * 2 * Math.PI));
 
-const zero = (): Pose => ({ fig: { dx: 0, dy: 0, rot: 0 }, body: { dx: 0, dy: 0, rot: 0 }, head: { dx: 0, dy: 0, rot: 0 }, lead: { dx: 0, dy: 0, rot: 0 }, rear: { dx: 0, dy: 0, rot: 0 }, back: { dx: 0, dy: 0, rot: 0 }, weapon: { dx: 0, dy: 0, rot: 0 }, legLead: { dx: 0, dy: 0, rot: 0 }, legRear: { dx: 0, dy: 0, rot: 0 } });
+const ROLES: Role[] = ['fig', 'body', 'hips', 'head', 'lead', 'rear', 'back', 'weapon', 'thighLead', 'shinLead', 'thighRear', 'shinRear'];
+const zero = (): Pose => Object.fromEntries(ROLES.map((r) => [r, { dx: 0, dy: 0, rot: 0 }])) as Pose;
+
+/**
+ * One leg's step, 0 to 1: the knee comes up and forward, holds, and the foot is driven down.
+ * Returns how far the thigh is raised (0 to 1) and how hard the foot has just landed (1 dying to 0).
+ */
+function stepCurve(v: number): { up: number; land: number } {
+  if (v <= 0 || v >= 1) return { up: 0, land: 0 };
+  const up = v < 0.3 ? ease(v / 0.3) : v < 0.5 ? 1 : v < 0.64 ? 1 - ((v - 0.5) / 0.14) ** 2 : 0;
+  return { up, land: v < 0.64 ? 0 : Math.exp(-(v - 0.64) / 0.09) };
+}
 
 /**
  * Moves are written for a figure that faces left: +x is backward, and a positive turn tips a standing part
@@ -124,7 +136,9 @@ const ACTIONS: Record<RigAction, { ms: number; pose: (u: number, q: Pose, armed:
       q.rear.rot += (4 * wind - 9 * blow) * DEG;
       q.weapon.rot += (-3 * wind + 6 * blow) * DEG;
       q.back.rot += -1.5 * blow * DEG;
-      q.legLead.rot += 3 * blow * DEG;
+      // The leading leg steps into the blow: knee forward, shin back under it so the foot stays flat.
+      q.thighLead.rot += 7 * blow * DEG;
+      q.shinLead.rot += -7 * blow * DEG;
     },
   },
   hit: {
@@ -145,21 +159,33 @@ const ACTIONS: Record<RigAction, { ms: number; pose: (u: number, q: Pose, armed:
     },
   },
   march: {
-    ms: 1700,
+    ms: 2400,
     pose: (u, q) => {
-      const on = ramp(u, 0, 0.12) * (1 - ramp(u, 0.88, 1));
-      const ph = u * 6 * Math.PI;
-      const step = Math.sin(ph);
-      q.fig.dy += -Math.abs(Math.cos(ph)) * 2.2 * on;
-      q.body.rot += step * 0.9 * on * DEG;
-      q.head.rot += -step * 0.6 * on * DEG;
-      q.legLead.rot += step * 5 * on * DEG;
-      q.legLead.dy += -Math.max(0, step) * 4 * on;
-      q.legRear.rot += -step * 5 * on * DEG;
-      q.legRear.dy += -Math.max(0, -step) * 4 * on;
-      q.lead.rot += -step * 3 * on * DEG;
-      q.rear.rot += step * 3 * on * DEG;
-      q.back.dy += Math.abs(Math.sin(ph)) * 1.2 * on;
+      // Four steps, leading leg first. Each is a piston move: lift, hold, stamp. No sway between them.
+      const STEPS = 4;
+      const at = u * STEPS;
+      const n = Math.min(STEPS - 1, Math.floor(at));
+      const s = stepCurve(at - n);
+      const lead = n % 2 === 0;
+      const thigh = lead ? q.thighLead : q.thighRear;
+      const shin = lead ? q.shinLead : q.shinRear;
+      // Knee up and forward; the shin folds back under it, so the foot rises nearly straight and stays level.
+      thigh.rot += 34 * s.up * DEG;
+      shin.rot += -52 * s.up * DEG;
+      // The body is carried over the standing leg while the other is in the air, and drops with the stamp.
+      const drop = 2.6 * s.land;
+      q.hips.dy += -1.6 * s.up + drop;
+      q.body.dy += -2.2 * s.up + drop * 1.3;
+      q.body.rot += (lead ? -1 : 1) * 0.8 * s.up * DEG + 0.7 * s.land * DEG;
+      q.head.rot += -1.4 * s.land * DEG;
+      q.head.dy += 1.2 * s.land;
+      q.back.dy += 2.2 * s.land;
+      const swing = (lead ? -1 : 1) * 4 * s.up * DEG;
+      q.lead.rot += swing;
+      q.rear.rot += -swing;
+      q.lead.dy += 1.5 * s.land;
+      q.rear.dy += 1.5 * s.land;
+      q.weapon.dy += 1.5 * s.land;
     },
   },
 };
@@ -225,7 +251,7 @@ export function createRig(recipe: Recipe): Rig {
   const backKit = recipe.back === undefined ? base.id : recipe.back;
   let lift = 0;
   for (const [name, def] of Object.entries(base.parts)) {
-    if (def.kind === 'head' || def.kind === 'arm' || def.kind === 'leg' || def.kind === 'back' || def.kind === 'weapon') continue;
+    if (def.kind === 'head' || def.kind === 'arm' || def.kind === 'thigh' || def.kind === 'shin' || def.kind === 'back' || def.kind === 'weapon') continue;
     add(base.id, name, 0, 0);
   }
   // Head: neck on neck.
@@ -258,15 +284,21 @@ export function createRig(recipe: Recipe): Rig {
       }
     }
   }
-  // Legs: hip on hip. If the new legs are longer or shorter the body rides higher or lower on them.
+  // Legs: hip on hip, and each shin stays on its own thigh. If the new legs are longer or shorter the body
+  // rides higher or lower on them.
   {
     const drops: number[] = [];
     for (const side of ['L', 'R'] as const) {
-      const leg = of(legsKit, 'leg', side);
-      const b = of(base.id, 'leg', side);
-      if (!leg || !b) continue;
-      add(legsKit, leg[0], b[1].pivot[0] - leg[1].pivot[0], b[1].pivot[1] - leg[1].pivot[1], b[1].z);
-      drops.push(leg[1].y + leg[1].h - leg[1].pivot[1] - (b[1].y + b[1].h - b[1].pivot[1]));
+      const thigh = of(legsKit, 'thigh', side);
+      const shin = of(legsKit, 'shin', side);
+      const b = of(base.id, 'thigh', side);
+      const bs = of(base.id, 'shin', side);
+      if (!thigh || !shin || !b || !bs) continue;
+      const dx = b[1].pivot[0] - thigh[1].pivot[0];
+      const dy = b[1].pivot[1] - thigh[1].pivot[1];
+      add(legsKit, thigh[0], dx, dy, b[1].z);
+      add(legsKit, shin[0], dx, dy, bs[1].z);
+      drops.push(shin[1].y + shin[1].h - thigh[1].pivot[1] - (bs[1].y + bs[1].h - b[1].pivot[1]));
     }
     lift = drops.length ? -Math.max(...drops) : 0;
   }
@@ -288,15 +320,16 @@ export function createRig(recipe: Recipe): Rig {
   const body = pieces.find((p) => p.def.kind === 'chest' || p.def.kind === 'torso')!;
   for (const p of pieces) {
     const k = p.def.kind;
-    p.role = k === 'chest' || k === 'torso' ? 'body' : k === 'head' ? 'head' : k === 'back' ? 'back' : k === 'weapon' ? 'weapon' : k === 'arm' ? (p.def.side === leadSide ? 'lead' : 'rear') : k === 'leg' ? (p.def.side === leadSide ? 'legLead' : 'legRear') : null;
-    // Everything above the waist rides on the body; hips and legs stand on the ground.
-    p.parent = p !== body && (k === 'head' || k === 'arm' || k === 'back' || k === 'weapon') ? body : null;
+    const leads = p.def.side === leadSide;
+    p.role = k === 'chest' || k === 'torso' ? 'body' : k === 'hips' ? 'hips' : k === 'head' ? 'head' : k === 'back' ? 'back' : k === 'weapon' ? 'weapon' : k === 'arm' ? (leads ? 'lead' : 'rear') : k === 'thigh' ? (leads ? 'thighLead' : 'thighRear') : k === 'shin' ? (leads ? 'shinLead' : 'shinRear') : null;
+    // Everything above the waist rides on the body, a shin on its thigh; hips and thighs stand on the ground.
+    p.parent = k === 'head' || k === 'arm' || k === 'back' || k === 'weapon' ? body : k === 'shin' ? (pieces.find((o) => o.def.kind === 'thigh' && o.def.side === p.def.side) ?? null) : null;
   }
   const armed = pieces.some((p) => p.def.kind === 'weapon');
 
   // The body rides on the legs it was given.
   for (const p of pieces) {
-    if (p.def.kind === 'leg') continue;
+    if (p.def.kind === 'thigh' || p.def.kind === 'shin') continue;
     p.y += lift;
     p.py += lift;
   }
@@ -327,7 +360,9 @@ export function createRig(recipe: Recipe): Rig {
       return mv ? about(p.px, p.py, { dx: mv.dx * flip, dy: mv.dy, rot: mv.rot * flip }) : ID;
     };
     body.world = mul(fig, local(body));
-    for (const p of pieces) if (p !== body) p.world = mul(p.parent ? body.world : fig, local(p));
+    // Parents first: a shin needs its thigh placed.
+    for (const p of pieces) if (p !== body && p.def.kind !== 'shin') p.world = mul(p.parent ? p.parent.world : fig, local(p));
+    for (const p of pieces) if (p.def.kind === 'shin') p.world = mul(p.parent ? p.parent.world : fig, local(p));
   };
   const draw = (): void => {
     for (const p of pieces) {
