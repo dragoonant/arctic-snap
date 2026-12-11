@@ -6,7 +6,7 @@ import { KITS, Recipe, kitRecipe, randomRecipe } from '../rig/kits';
 
 /**
  * The frame shop: the audition page for layered figures (D23 to D26). It is reached by adding #frames
- * to the address and changes nothing in the game. Each kit stands beside the picture it was drawn from,
+ * to the address and changes nothing in the game. Each kit stands beside the picture it was cut from,
  * and a row of figures is put together from the kits' mixed parts.
  */
 export function framesScreen(): Screen {
@@ -30,9 +30,10 @@ export function framesScreen(): Screen {
   const mixRow = h('div', { class: 'frames-row mix' });
   let mixed: Rig[] = [];
   const FIXED: Recipe[] = [
-    { head: 'tithe-gunner', chest: 'homesick', hips: 'homesick', arms: 'homesick', legs: 'tithe-gunner', back: 'homesick', weapon: null, paint: { hue: 200, sat: 0.8 } },
-    { head: 'homesick', chest: 'tithe-gunner', hips: 'tithe-gunner', arms: 'tithe-gunner', legs: 'homesick', back: null, weapon: 'tithe-gunner', paint: { hue: 95, sat: 0.9 } },
-    { head: 'homesick', chest: 'homesick', hips: 'tithe-gunner', arms: 'homesick', legs: 'homesick', back: null, weapon: 'tithe-gunner', paint: { hue: 40, sat: 1.1, light: 1.1 } },
+    { base: 'homesick', head: 'tithe-gunner', paint: { hue: 205, sat: 0.85 } },
+    { base: 'tithe-gunner', head: 'homesick', back: 'homesick', paint: { hue: 60, sat: 1.1 } },
+    { base: 'homesick', arms: 'tithe-gunner', paint: { hue: 95, sat: 0.9 } },
+    { base: 'tithe-gunner', legs: 'homesick', paint: { hue: 300, sat: 0.8 } },
   ];
   const roll = (first: boolean): void => {
     for (const r of mixed) {
@@ -63,7 +64,7 @@ export function framesScreen(): Screen {
     button('Roll new builds', () => roll(false), { cls: 'small pale' }),
   );
 
-  const body = h('div', { class: 'frames-body' }, h('h2', { class: 'st' }, 'Kits', h('small', { text: 'the approved picture, then the same machine as separate moving parts' })), pairs, controls, h('h2', { class: 'st' }, 'Builds', h('small', { text: 'put together from both kits\' parts and repainted; every second one faces right' })), mixRow);
+  const body = h('div', { class: 'frames-body' }, h('h2', { class: 'st' }, 'Kits', h('small', { text: 'the approved picture, then the same picture cut into moving layers' })), pairs, controls, h('h2', { class: 'st' }, 'Builds', h('small', { text: 'one kit with parts hung on it from the other, repainted; every second one faces right' })), mixRow);
   const onMove = (ev: PointerEvent): void => rigs.forEach((r) => r.lookAt(ev.clientX, ev.clientY));
   body.addEventListener('pointermove', onMove);
   const el = h(

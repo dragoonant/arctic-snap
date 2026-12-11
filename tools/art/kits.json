@@ -1,0 +1,124 @@
+{
+ "homesick": {
+  "name": "Homesick",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "chest",
+    "pieces": 3,
+    "says": "both grey rocket launchers and the red fins behind the shoulders"
+   },
+   "legL": {
+    "kind": "leg",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "hips",
+    "says": "the whole leg on the left side of the picture, thigh to foot"
+   },
+   "legR": {
+    "kind": "leg",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "hips",
+    "says": "the whole leg on the right side of the picture, thigh to foot"
+   },
+   "hips": {
+    "kind": "hips",
+    "colour": "#FFFF00",
+    "z": 3,
+    "says": "the hip block between the legs, with the white belly plate and waist band"
+   },
+   "chest": {
+    "kind": "chest",
+    "colour": "#0000FF",
+    "z": 4,
+    "parent": "hips",
+    "says": "the chest armour block with the house emblem"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "chest",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "chest",
+    "says": "the whole arm on the left side of the picture: its rounded shoulder armour, the grey upper arm, the forearm and the fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "chest",
+    "says": "the whole arm on the right side of the picture: its rounded shoulder armour, the grey upper arm, the forearm and the fist, all one colour"
+   }
+  }
+ },
+ "tithe-gunner": {
+  "name": "Tithe Gunner",
+  "parts": {
+   "legL": {
+    "kind": "leg",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the whole leg on the left side of the picture, thigh to foot"
+   },
+   "legR": {
+    "kind": "leg",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the whole leg on the right side of the picture, thigh to foot"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, belt, pouches, hip block and the ragged cloak"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 4,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist"
+   },
+   "weapon": {
+    "kind": "weapon",
+    "colour": "#808080",
+    "z": 5,
+    "parent": "torso",
+    "says": "the whole rifle, muzzle to stock"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 6,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist"
+   }
+  }
+ }
+}

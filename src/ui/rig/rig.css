@@ -1,9 +1,9 @@
-/* Layered figures (D23). The stage is a 1000-unit square scaled to its box; pieces are placed from script. */
+/* Layered figures (D23, D27). The stage is the kit's own square scaled to its box; layers are placed from script. */
 .rig{position:relative;width:100%;aspect-ratio:1/1;pointer-events:none}
-.rig-stage{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0}
-.rig-part{position:absolute;left:0;top:0;will-change:transform}
+.rig-stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.rig-part{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .rig-part img{display:block;width:100%;height:100%}
-.rig-shadow{position:absolute;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));z-index:0}
+.rig-shadow{position:absolute;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));z-index:-20}
 .rig.broken .rig-shadow{opacity:.4}
 
 /* The audition page. */

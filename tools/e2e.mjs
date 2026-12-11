@@ -636,13 +636,13 @@ async function main() {
           small: [...document.querySelectorAll('.frames button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         };
       });
-      check(info.rigs === 8 && info.fewest >= 11 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 11 pieces, all pictures loaded ${JSON.stringify(info)}`);
+      check(info.rigs === 8 && info.fewest >= 6 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 6 layers, all pictures loaded ${JSON.stringify(info)}`);
       check(info.out === 0 && info.wide <= 1 && info.small === 0, `frames ${w}x${h}: figures inside their cells, no sideways scroll, buttons at least 44 px`);
-      const arm = () => fr.page.evaluate(() => document.querySelector('[data-part="upperarm-near"]').style.transform);
+      const arm = () => fr.page.evaluate(() => document.querySelector('[data-part="armL"]').style.transform);
       const before = await arm();
       await fr.page.getByRole('button', { name: 'Strike', exact: true }).click();
       await fr.page.waitForTimeout(420);
-      check((await arm()) !== before, `frames ${w}x${h}: Strike moves the near arm`);
+      check((await arm()) !== before, `frames ${w}x${h}: Strike moves the leading arm`);
       await fr.page.waitForTimeout(600);
       await fr.page.getByRole('button', { name: 'Break apart', exact: true }).click();
       await fr.page.waitForTimeout(1500);
