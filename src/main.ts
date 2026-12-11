@@ -6,6 +6,7 @@ import '@fontsource/barlow/800.css';
 import './ui/wall.css';
 import './ui/ui.css';
 import './ui/board.css';
+import './ui/rig/rig.css';
 import { applySettings } from './ui/settings';
 import { initAudio, playMusic, playSfx, stopMusic } from './ui/audio';
 import { closeTop } from './ui/layers';
@@ -19,6 +20,7 @@ import { fightScreen } from './ui/screens/fight';
 import { endScreen } from './ui/screens/end';
 import { howtoScreen } from './ui/screens/howto';
 import { introScreen } from './ui/screens/intro';
+import { framesScreen } from './ui/screens/frames';
 
 // KB rule 24 fallback for browsers that ignore the CSS: no text selection or context menu outside form fields.
 const typing = (target: EventTarget | null): boolean =>
@@ -74,6 +76,9 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && closeTop()) ev.preventDefault();
 });
 
-nav.title();
+// The frame shop (layered figures on audition) is opened by address only: add #frames.
+if (location.hash === '#frames') void show(framesScreen());
+else nav.title();
+window.addEventListener('hashchange', () => { if (location.hash === '#frames') void show(framesScreen()); });
 
 if (import.meta.env.DEV) Object.defineProperty(window, 'run', { get: () => state.run, configurable: true });

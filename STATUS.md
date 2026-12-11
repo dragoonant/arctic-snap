@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-08 | **Milestone:** M11 attrition rules done (on top of M10 combat effects); owner playtest next; KB entry (M9) still owed
+**As of:** 2026-12-11 | **Milestone:** M12 layered-figure audition up, waiting on the owner's look check; M11 attrition rules done and not yet played by the owner; KB entry (M9) still owed
 
 ## What works now
 | Area | State | Evidence |
@@ -24,6 +24,7 @@ Rewrite this file at the end of every milestone; do not append.
 | Audio | 9 music tracks, 22 effects x 3 takes, volume and mute settings | `tools/audio/`; a browser check listed the sounds fired; **not verified by ear** |
 | Combat effects | Ten weapon types with their own shots and sounds, hits scaled by damage, mechs that smoke when hurt and break into pieces when destroyed, boss-kill slow motion, pilot skill cut-ins | `npm run e2e`; `docs/shots/m10-*.jpg`; **sounds not verified by ear**, not all weapons viewed at phone size |
 | Board | Animated cut-out figures on deck bays with stat plates; tap or drag to move | `npm run e2e`; `docs/shots/` |
+| Layered figures (audition, D23 to D26) | Two kits of separate parts (Homesick, Tithe Gunner; 16 pictures) and a rig that assembles any mix of them, repaints it, and moves it at its joints: idle breathing and turning, fire, strike, hit, march, break apart. Shown only on the frame shop page, https://dragoonant.github.io/arctic-snap/#frames; the fight board still uses the cut-outs | `npm run e2e` (8 figures, pictures loaded, inside their cells, Strike moves an arm, at 1280 x 720 and 390 x 844); looked at in a headless browser; **not yet seen by the owner** |
 
 ## Where to play
 https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every push to `main`). Every build that passes the gates is merged to `main`.
@@ -35,13 +36,16 @@ https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every pus
 See `PLAN.md` section 2 (Q5, Q6). D21 (Withdraw is free) and D22 (field repair is a full squad repair) are defaults the owner has not seen.
 
 ## Short of done
+- Layered figures: joints and part sizes are set by hand per kit (no editor); limbs are squashed to the approved squat look, so their outlines are a little heavier than the body's; Homesick's back unit is mostly hidden behind its head; the test page has no muzzle flash or sound; nothing in a fight uses the rig yet.
 - Withdraw is reached from a mech's details (tap it twice); there is no drag gesture or button on the figure for it.
 - No sound or animation of its own for Withdraw, a wreck or a repair.
 - Benched pilots have no portrait.
 - A player can stall with one weak enemy left and heal before ending a fight.
 
 ## Next
-1. Owner plays the M11 build: is the pressure right, and are Withdraw and the repair trade clear? Also the M10 combat effects, the opening and the audio.
-2. e2e steps for Withdraw, field repair and the bench.
-3. Balance follow-ups: Ione at the Furnace, Emberlance at the Toll Road, Orbit.
-4. KB entry `the-long-watch.md` and gotchas in tabletop-kb.
+1. Owner opens the frame shop (`#frames`) and says yes or no to the layered look, the motion and the mixed builds (D26).
+2. If yes, M13: the other 42 kits, the rig on the fight board, assembled enemies.
+3. Owner plays the M11 build: is the pressure right, and are Withdraw and the repair trade clear? Also the M10 combat effects, the opening and the audio.
+4. e2e steps for Withdraw, field repair and the bench.
+5. Balance follow-ups: Ione at the Furnace, Emberlance at the Toll Road, Orbit.
+6. KB entry `the-long-watch.md` and gotchas in tabletop-kb.

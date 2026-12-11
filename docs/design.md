@@ -144,6 +144,16 @@ Difficulty is measured with a simple bot (`npm run sim`), which plays whole
 climbs against Watch Zero. It has not been tuned by human play; see Balance
 below.
 
+## Layered figures (M12 audition, PLAN D23 to D26)
+Not in the game yet: an audition on the frame shop page (`#frames`).
+
+- **Kit.** One machine drawn as separate whole pieces: head, chest, hips, upper arm, forearm with fist, thigh, shin with foot, and where it has them a back unit and a hand weapon. The far arm and leg are the near ones again, darkened. `tools/art/kit-sheets.py` asks the image model for two sheets of four pieces on flat magenta, with the approved picture as the design reference; `tools/art/kit.py` cuts them into `src/assets/art/kits/<id>/<piece>.webp`. Sheets are masters and are not committed.
+- **Joints.** Every piece names its joints as fractions of its own picture (`src/ui/rig/kits.ts`): the chest has neck, two shoulders, waist and back mount; a thigh has top and end; and so on. Because a figure is put together joint to joint, any head fits any chest and any legs fit any hips. Each piece also has a size, since the sheets are not drawn to one scale and draw limbs longer than the standing machine has them.
+- **Recipe.** A figure is a list of which kit supplies the head, chest, hips, arms, legs, back unit and weapon, plus an optional repaint (hue, saturation, brightness; weapons keep their colours). Two kits give 2^5 bodies before back units, weapons and paint.
+- **Rig** (`src/ui/rig/rig.ts`). Pieces are flat siblings in the page, placed each frame from a few pose numbers. Legs are solved back from the feet, so feet stay planted while the hips move. `turn` shifts head, chest, back unit and far arm against each other for depth. Moves so far: idle, fire (rifle kick, or the back unit's kick when unarmed), strike, hit, march, break apart and rebuild. It honours the reduce-motion setting.
+- **Homesick's back unit** was cut from the first twelve-piece trial sheet, which kept the approved rocket racks; the four-piece sheet redesigned them.
+- **Found while building.** Twelve pieces on one sheet came back with whole limbs in half the cells; four per sheet is reliable. A square sheet made the model edit the reference, so the old machine showed through; 4:3 did not. Boots came back toe-right whatever was asked, so a piece can be marked as mirrored.
+
 ## Attrition rules (M11, PLAN D19 to D22)
 
 - **Enemies act first.** At the end of a turn, enemy mechs whose Cycle reaches 0

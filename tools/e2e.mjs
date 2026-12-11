@@ -616,6 +616,45 @@ async function main() {
       await v.ctx.close();
     }
 
+    // The frame shop: layered figures on audition (D23 to D26), opened by address only.
+    for (const [w, h] of [[1280, 720], [390, 844]]) {
+      const fr = await newPage(browser, url, { width: w, height: h }, 1, w < 900 ? { hasTouch: true } : {});
+      await fr.page.evaluate(() => { location.hash = '#frames'; });
+      await fr.page.waitForSelector('.screen.frames .rig-part img');
+      await fr.page.waitForTimeout(700);
+      const info = await fr.page.evaluate(() => {
+        const rigs = [...document.querySelectorAll('.rig')];
+        const imgs = [...document.querySelectorAll('.rig-part img')];
+        const body = document.querySelector('.frames-body');
+        return {
+          rigs: rigs.length,
+          fewest: Math.min(...rigs.map((r) => r.querySelectorAll('.rig-part').length)),
+          bad: imgs.filter((i) => !i.complete || !i.naturalWidth).length,
+          // Every figure stays inside its own cell while it stands.
+          out: rigs.filter((r) => { const c = r.closest('.frame-cell').getBoundingClientRect(); return [...r.querySelectorAll('.rig-part')].some((p) => { const b = p.getBoundingClientRect(); return b.left < c.left - 2 || b.right > c.right + 2 || b.top < c.top - 2; }); }).length,
+          wide: body.scrollWidth - body.clientWidth,
+          small: [...document.querySelectorAll('.frames button')].filter((b) => b.getBoundingClientRect().height < 44).length,
+        };
+      });
+      check(info.rigs === 8 && info.fewest >= 11 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 11 pieces, all pictures loaded ${JSON.stringify(info)}`);
+      check(info.out === 0 && info.wide <= 1 && info.small === 0, `frames ${w}x${h}: figures inside their cells, no sideways scroll, buttons at least 44 px`);
+      const arm = () => fr.page.evaluate(() => document.querySelector('[data-part="upperarm-near"]').style.transform);
+      const before = await arm();
+      await fr.page.getByRole('button', { name: 'Strike', exact: true }).click();
+      await fr.page.waitForTimeout(420);
+      check((await arm()) !== before, `frames ${w}x${h}: Strike moves the near arm`);
+      await fr.page.waitForTimeout(600);
+      await fr.page.getByRole('button', { name: 'Break apart', exact: true }).click();
+      await fr.page.waitForTimeout(1500);
+      await shot(fr.page, `frames-${w}-broken`);
+      await fr.page.getByRole('button', { name: 'Rebuild', exact: true }).click();
+      await fr.page.getByRole('button', { name: 'Roll new builds', exact: true }).click();
+      await fr.page.waitForTimeout(500);
+      check((await fr.page.locator('.rig').count()) === 8, `frames ${w}x${h}: rebuilt and rolled, still 8 figures`);
+      await shot(fr.page, `frames-${w}`);
+      await fr.ctx.close();
+    }
+
     check(errors.length === 0, `no page errors or console errors${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
   } finally {
     await browser.close();
