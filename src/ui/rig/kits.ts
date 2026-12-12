@@ -6,7 +6,7 @@
  *
  * All numbers are pixels of the kit's square figure (`size` on a side, feet at the bottom edge).
  */
-export type PartKind = 'head' | 'chest' | 'hips' | 'torso' | 'arm' | 'thigh' | 'shin' | 'back' | 'weapon';
+export type PartKind = 'head' | 'chest' | 'hips' | 'torso' | 'arm' | 'thigh' | 'shin' | 'back' | 'weapon' | 'gear';
 
 export interface PartDef {
   kind: PartKind;
@@ -21,6 +21,7 @@ export interface PartDef {
   /** For an arm, thigh or shin: the middle of its far end (hand, knee end, foot). */
   end?: [number, number];
   side?: 'L' | 'R';
+  /** The part this one is joined to. Gear (a shield, a blade in one hand) is fixed to it and goes where it goes. */
   parent?: string;
 }
 
@@ -57,19 +58,22 @@ export interface Recipe {
 
 export const kitRecipe = (id: string): Recipe => ({ base: id });
 
+const has = (id: string, kind: PartKind, n: number): boolean => Object.values(KITS[id].parts).filter((p) => p.kind === kind).length >= n;
+
 /** A figure assembled at random from every kit there is. `rnd` returns 0 to 1. */
 export function randomRecipe(rnd: () => number = Math.random): Recipe {
   const ids = Object.keys(KITS);
-  const pick = (): string => ids[Math.floor(rnd() * ids.length)];
-  const base = pick();
-  const other = (): string | undefined => {
-    const id = pick();
-    return id === base ? undefined : id;
-  };
-  const backs = ids.filter((id) => Object.values(KITS[id].parts).some((p) => p.kind === 'back'));
-  const r: Recipe = { base, head: other(), arms: other(), legs: other(), paint: { hue: Math.round(rnd() * 360), sat: 0.75 + rnd() * 0.4, light: 0.9 + rnd() * 0.2 } };
-  if (rnd() < 0.5) r.back = backs.length && rnd() < 0.7 ? backs[Math.floor(rnd() * backs.length)] : null;
+  const pick = (from: string[]): string => from[Math.floor(rnd() * from.length)];
+  // A base needs a head, two arms and two legs to hang other kits' parts on.
+  const whole = (id: string): boolean => has(id, 'head', 1) && has(id, 'arm', 2) && has(id, 'thigh', 2) && has(id, 'shin', 2);
+  const base = pick(ids.filter(whole));
+  // Parts come from kits drawn facing the same way.
+  const donors = ids.filter((id) => id !== base && KITS[id].faces === KITS[base].faces);
+  const from = (kind: PartKind, n: number): string | undefined => (rnd() < 0.75 ? pick(donors.filter((id) => has(id, kind, n) && (kind !== 'thigh' || has(id, 'shin', 2)))) : undefined);
+  const backs = donors.filter((id) => has(id, 'back', 1));
+  const r: Recipe = { base, head: from('head', 1), arms: from('arm', 2), legs: from('thigh', 2), paint: { hue: Math.round(rnd() * 360), sat: 0.75 + rnd() * 0.4, light: 0.9 + rnd() * 0.2 } };
+  if (rnd() < 0.5) r.back = backs.length && rnd() < 0.7 ? pick(backs) : null;
   // A build with nothing swapped is just the kit again: swap at least the head.
-  if (!r.head && !r.arms && !r.legs) r.head = ids.find((id) => id !== base);
+  if (!r.head && !r.arms && !r.legs) r.head = donors.find((id) => has(id, 'head', 1));
   return r;
 }

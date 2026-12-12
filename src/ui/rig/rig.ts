@@ -41,6 +41,7 @@ type Pose = Record<Role, Move>;
 type Mat = [number, number, number, number, number, number];
 
 interface Piece {
+  kit: string;
   name: string;
   def: PartDef;
   el: HTMLElement;
@@ -218,7 +219,7 @@ export function createRig(recipe: Recipe): Rig {
   const of = (kitId: string, kind: string, side?: string): [string, PartDef] | undefined => Object.entries(KITS[kitId].parts).find(([, p]) => p.kind === kind && (!side || p.side === side));
   const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const flipX = (kitId: string): boolean => KITS[kitId].faces !== base.faces;
-  if (flipX(recipe.head ?? base.id) || flipX(recipe.arms ?? base.id) || flipX(recipe.legs ?? base.id)) throw new Error('kits that face different ways cannot be mixed yet');
+  if (flipX(recipe.head ?? base.id) || flipX(recipe.arms ?? base.id) || flipX(recipe.legs ?? base.id) || flipX(recipe.back ?? base.id)) throw new Error('kits that face different ways cannot be mixed yet');
   const baseHead = of(base.id, 'head');
 
   const pieces: Piece[] = [];
@@ -240,24 +241,34 @@ export function createRig(recipe: Recipe): Rig {
     if (tint && def.kind !== 'weapon') img.style.filter = tint;
     node.append(img);
     stage.append(node);
-    const p: Piece = { name, def, el: node, role: null, parent: null, x: def.x + dx, y: def.y + dy, px: def.pivot[0] + dx, py: def.pivot[1] + dy, world: ID, cx: 0, cy: 0, ang: 0, vx: 0, vy: 0, va: 0, rest: false };
+    const p: Piece = { kit: kitId, name, def, el: node, role: null, parent: null, x: def.x + dx, y: def.y + dy, px: def.pivot[0] + dx, py: def.pivot[1] + dy, world: ID, cx: 0, cy: 0, ang: 0, vx: 0, vy: 0, va: 0, rest: false };
     pieces.push(p);
     return p;
   };
 
-  const headKit = recipe.head ?? base.id;
-  const armsKit = recipe.arms ?? base.id;
-  const legsKit = recipe.legs ?? base.id;
+  const count = (kitId: string, kind: string): number => Object.values(KITS[kitId].parts).filter((p) => p.kind === kind).length;
+  // A kit with no head, arms or legs to give (a drone, an oil drum) gives none: the base keeps its own.
+  const headKit = recipe.head && count(recipe.head, 'head') ? recipe.head : base.id;
+  const armsKit = recipe.arms && count(recipe.arms, 'arm') >= 2 ? recipe.arms : base.id;
+  const legsKit = recipe.legs && count(recipe.legs, 'thigh') >= 2 && count(recipe.legs, 'shin') >= 2 ? recipe.legs : base.id;
+  /** Gear fixed to a part comes with it, shifted as it was and kept just behind or in front of it as drawn. */
+  const gearOf = (kitId: string, parent: string, dx: number, dy: number, z?: number): void => {
+    for (const [name, def] of Object.entries(KITS[kitId].parts)) if (def.kind === 'gear' && def.parent === parent) add(kitId, name, dx, dy, z === undefined ? undefined : z + def.z - KITS[kitId].parts[parent].z);
+  };
+  const withGear = (kitId: string, name: string, dx: number, dy: number, z?: number): void => {
+    add(kitId, name, dx, dy, z);
+    gearOf(kitId, name, dx, dy, z);
+  };
   const backKit = recipe.back === undefined ? base.id : recipe.back;
   let lift = 0;
   for (const [name, def] of Object.entries(base.parts)) {
-    if (def.kind === 'head' || def.kind === 'arm' || def.kind === 'thigh' || def.kind === 'shin' || def.kind === 'back' || def.kind === 'weapon') continue;
-    add(base.id, name, 0, 0);
+    if (def.kind !== 'chest' && def.kind !== 'hips' && def.kind !== 'torso') continue;
+    withGear(base.id, name, 0, 0);
   }
   // Head: neck on neck.
   {
     const h = of(headKit, 'head');
-    if (h && baseHead) add(headKit, h[0], baseHead[1].pivot[0] - h[1].pivot[0], baseHead[1].pivot[1] - h[1].pivot[1], baseHead[1].z);
+    if (h && baseHead) withGear(headKit, h[0], baseHead[1].pivot[0] - h[1].pivot[0], baseHead[1].pivot[1] - h[1].pivot[1], baseHead[1].z);
   }
   // Arms. A set that holds a weapon moves as one block so the hands stay on it; otherwise each arm hangs from its own shoulder.
   {
@@ -268,19 +279,19 @@ export function createRig(recipe: Recipe): Rig {
     const gun = of(armsKit, 'weapon');
     if (L && R && bL && bR) {
       if (armsKit === base.id) {
-        add(base.id, L[0], 0, 0);
-        add(base.id, R[0], 0, 0);
+        withGear(base.id, L[0], 0, 0);
+        withGear(base.id, R[0], 0, 0);
         if (gun) add(base.id, gun[0], 0, 0);
       } else if (gun) {
         const from = mid(L[1].pivot, R[1].pivot);
         const to = mid(bL[1].pivot, bR[1].pivot);
         const top = Math.max(bL[1].z, bR[1].z);
-        add(armsKit, L[0], to[0] - from[0], to[1] - from[1], top - 0.2);
+        withGear(armsKit, L[0], to[0] - from[0], to[1] - from[1], top - 0.2);
         add(armsKit, gun[0], to[0] - from[0], to[1] - from[1], top - 0.1);
-        add(armsKit, R[0], to[0] - from[0], to[1] - from[1], top);
+        withGear(armsKit, R[0], to[0] - from[0], to[1] - from[1], top);
       } else {
-        add(armsKit, L[0], bL[1].pivot[0] - L[1].pivot[0], bL[1].pivot[1] - L[1].pivot[1], bL[1].z);
-        add(armsKit, R[0], bR[1].pivot[0] - R[1].pivot[0], bR[1].pivot[1] - R[1].pivot[1], bR[1].z);
+        withGear(armsKit, L[0], bL[1].pivot[0] - L[1].pivot[0], bL[1].pivot[1] - L[1].pivot[1], bL[1].z);
+        withGear(armsKit, R[0], bR[1].pivot[0] - R[1].pivot[0], bR[1].pivot[1] - R[1].pivot[1], bR[1].z);
       }
     }
   }
@@ -323,7 +334,7 @@ export function createRig(recipe: Recipe): Rig {
     const leads = p.def.side === leadSide;
     p.role = k === 'chest' || k === 'torso' ? 'body' : k === 'hips' ? 'hips' : k === 'head' ? 'head' : k === 'back' ? 'back' : k === 'weapon' ? 'weapon' : k === 'arm' ? (leads ? 'lead' : 'rear') : k === 'thigh' ? (leads ? 'thighLead' : 'thighRear') : k === 'shin' ? (leads ? 'shinLead' : 'shinRear') : null;
     // Everything above the waist rides on the body, a shin on its thigh; hips and thighs stand on the ground.
-    p.parent = k === 'head' || k === 'arm' || k === 'back' || k === 'weapon' ? body : k === 'shin' ? (pieces.find((o) => o.def.kind === 'thigh' && o.def.side === p.def.side) ?? null) : null;
+    p.parent = k === 'gear' ? (pieces.find((o) => o.kit === p.kit && o.name === p.def.parent) ?? body) : k === 'head' || k === 'arm' || k === 'back' || k === 'weapon' ? body : k === 'shin' ? (pieces.find((o) => o.def.kind === 'thigh' && o.def.side === p.def.side) ?? null) : null;
   }
   const armed = pieces.some((p) => p.def.kind === 'weapon');
 
@@ -361,8 +372,9 @@ export function createRig(recipe: Recipe): Rig {
     };
     body.world = mul(fig, local(body));
     // Parents first: a shin needs its thigh placed.
-    for (const p of pieces) if (p !== body && p.def.kind !== 'shin') p.world = mul(p.parent ? p.parent.world : fig, local(p));
+    for (const p of pieces) if (p !== body && p.def.kind !== 'shin' && p.def.kind !== 'gear') p.world = mul(p.parent ? p.parent.world : fig, local(p));
     for (const p of pieces) if (p.def.kind === 'shin') p.world = mul(p.parent ? p.parent.world : fig, local(p));
+    for (const p of pieces) if (p.def.kind === 'gear') p.world = p.parent ? p.parent.world : fig;
   };
   const draw = (): void => {
     for (const p of pieces) {
@@ -394,7 +406,16 @@ export function createRig(recipe: Recipe): Rig {
     }
   };
 
+  // A figure that is off the screen does not move: a page can hold the whole cast.
+  let seen = true;
+  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => (seen = es[es.length - 1].isIntersecting), { rootMargin: '80px' }) : null;
+  io?.observe(el);
+
   const tick = (now: number): void => {
+    if (!seen && !broken) {
+      last = 0;
+      return;
+    }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     if (broken) {
@@ -516,6 +537,7 @@ export function createRig(recipe: Recipe): Rig {
     destroy() {
       live.delete(self);
       ro?.disconnect();
+      io?.disconnect();
       el.remove();
     },
   };

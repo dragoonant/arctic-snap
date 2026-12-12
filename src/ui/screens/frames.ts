@@ -8,6 +8,7 @@ import { KITS, Recipe, kitRecipe, randomRecipe } from '../rig/kits';
  * The frame shop: the audition page for layered figures (D23 to D26). It is reached by adding #frames
  * to the address and changes nothing in the game. Each kit stands beside the picture it was cut from,
  * and a row of figures is put together from the kits' mixed parts.
+ * Every mech in the game has a kit (D30).
  */
 export function framesScreen(): Screen {
   const rigs: Rig[] = [];
@@ -64,7 +65,7 @@ export function framesScreen(): Screen {
     button('Roll new builds', () => roll(false), { cls: 'small pale' }),
   );
 
-  const body = h('div', { class: 'frames-body' }, h('h2', { class: 'st' }, 'Kits', h('small', { text: 'the approved picture, then the same picture cut into moving layers' })), pairs, controls, h('h2', { class: 'st' }, 'Builds', h('small', { text: 'one kit with parts hung on it from the other, repainted; every second one faces right' })), mixRow);
+  const body = h('div', { class: 'frames-body' }, controls, h('h2', { class: 'st' }, 'Kits', h('small', { text: `all ${Object.keys(KITS).length} mechs: the approved picture, then the same picture cut into moving layers` })), pairs, h('h2', { class: 'st' }, 'Builds', h('small', { text: 'one kit with parts hung on it from other kits, repainted; every second one faces right' })), mixRow);
   const onMove = (ev: PointerEvent): void => rigs.forEach((r) => r.lookAt(ev.clientX, ev.clientY));
   body.addEventListener('pointermove', onMove);
   const el = h(

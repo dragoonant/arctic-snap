@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-11 | **Milestone:** M12 layered-figure audition, second version, waiting on the owner's look check (the first was rejected); M11 attrition rules done and not yet played by the owner; KB entry (M9) still owed
+**As of:** 2026-12-12 | **Milestone:** M13 first half: every mech cut into a layered kit (D30), on the frame shop page for the owner to look over; the fight board still uses the cut-outs; M11 attrition rules done and not yet played by the owner; KB entry (M9) still owed
 
 ## What works now
 | Area | State | Evidence |
@@ -24,7 +24,7 @@ Rewrite this file at the end of every milestone; do not append.
 | Audio | 9 music tracks, 22 effects x 3 takes, volume and mute settings | `tools/audio/`; a browser check listed the sounds fired; **not verified by ear** |
 | Combat effects | Ten weapon types with their own shots and sounds, hits scaled by damage, mechs that smoke when hurt and break into pieces when destroyed, boss-kill slow motion, pilot skill cut-ins | `npm run e2e`; `docs/shots/m10-*.jpg`; **sounds not verified by ear**, not all weapons viewed at phone size |
 | Board | Animated cut-out figures on deck bays with stat plates; tap or drag to move | `npm run e2e`; `docs/shots/` |
-| Layered figures (audition, D23 to D29) | Homesick and the Tithe Gunner cut into layers from their approved pictures (19 layers; each leg is a thigh and a shin), with joints measured from the parts; a rig that moves them a little at those joints (idle, fire, strike, hit, a knee-lift walk, break apart) and hangs parts from one kit on another, repainted. Shown only on the frame shop page, https://dragoonant.github.io/arctic-snap/#frames; the fight board still uses the cut-outs | layers put back together match the approved picture (0.01% of pixels differ); `npm run e2e` (8 figures, pictures loaded, inside their cells, Strike moves an arm, Walk bends a knee, at 1280 x 720 and 390 x 844); looked at in a headless browser. The first version was rejected by the owner; **this one has not been seen by the owner** |
+| Layered figures (D23 to D30) | All 44 mechs cut into layers from their approved pictures (381 layers): head, torso, two one-piece arms, two legs each a thigh and a shin, plus a back unit, a two-handed weapon or carried gear (shield, sword, spear) where the mech has one. Joints are measured from the parts. A rig moves them a little at those joints (idle, fire, strike, hit, a knee-lift walk, break apart) and hangs parts from one kit on another, repainted. Shown only on the frame shop page, https://dragoonant.github.io/arctic-snap/#frames; the fight board still uses the cut-outs | every kit put back together matches its approved picture (at most 0.03% of pixels differ); every cut was looked at as a colour overlay; `npm run e2e` (44 kits and 6 builds, pictures loaded, inside their cells, Strike moves an arm, Walk bends a knee, at 1280 x 720 and 390 x 844). The owner approved the walk on the first two ("Better"); **the other 42 have not been seen by the owner, and their motion was looked at only in still frames** |
 
 ## Where to play
 https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every push to `main`). Every build that passes the gates is merged to `main`.
@@ -36,15 +36,15 @@ https://dragoonant.github.io/arctic-snap/ (GitHub Pages, redeployed on every pus
 See `PLAN.md` section 2 (Q5, Q6). D21 (Withdraw is free) and D22 (field repair is a full squad repair) are defaults the owner has not seen.
 
 ## Short of done
-- Layered figures: an arm is one layer with no elbow; at the top of a knee lift a dark strip or a smudge can show at the hip, where the picture had nothing drawn behind the leg; a part hidden in the picture (the Gunner's far arm) is only as much as was drawn; swapped parts keep their own pose, so builds vary in fit; the test page has no muzzle flash or sound; nothing in a fight uses the rig yet.
+- Layered figures: the ground shadow and cracks drawn under a mech are part of its shin layers, so they lift with the foot in a walk; on a few mechs a fist or a strip of thigh went to the neighbouring part; the drone and the scrap drone (an oil drum) have no separate head, so they take no head swap; Warden Scope faces right and is left out of mixed builds; an arm is one layer with no elbow (the owner's choice for now, D30); at the top of a knee lift a dark strip or a smudge can show at the hip, where the picture had nothing drawn behind the leg; a part hidden in the picture (the Gunner's far arm) is only as much as was drawn; swapped parts keep their own pose, so builds vary in fit; the test page has no muzzle flash or sound; nothing in a fight uses the rig yet.
 - Withdraw is reached from a mech's details (tap it twice); there is no drag gesture or button on the figure for it.
 - No sound or animation of its own for Withdraw, a wreck or a repair.
 - Benched pilots have no portrait.
 - A player can stall with one weak enemy left and heal before ending a fight.
 
 ## Next
-1. Owner opens the frame shop (`#frames`) and says yes or no to the second version: the layered look, the motion, the new walk and the mixed builds (D26 to D29).
-2. If yes, M13: the other 42 kits, the rig on the fight board, assembled enemies.
+1. Owner looks over the 44 kits on the frame shop (`#frames`) and names any that are cut or move wrong.
+2. When the owner asks for it, the rest of M13: the rig on the fight board in place of the cut-outs, and assembled enemies.
 3. Owner plays the M11 build: is the pressure right, and are Withdraw and the repair trade clear? Also the M10 combat effects, the opening and the audio.
 4. e2e steps for Withdraw, field repair and the bench.
 5. Balance follow-ups: Ione at the Furnace, Emberlance at the Toll Road, Orbit.

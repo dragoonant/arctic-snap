@@ -152,5 +152,2966 @@
     "says": "the whole arm on the right side of the picture, shoulder armour to fist"
    }
   }
+ },
+ "anvil": {
+  "name": "Anvil",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head: the whole anvil-shaped block and its neck"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "ashguard": {
+  "name": "Ashguard",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the two pale fins behind the shoulder",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour, including its forearm and the spiked fist in front of the leg"
+   },
+   "shield": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 7.1,
+    "parent": "armR",
+    "says": "the big pale shield carried behind the arm on the right side of the picture"
+   }
+  }
+ },
+ "bell": {
+  "name": "Bell",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the white tank and the grey pipes behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head: the whole gold bell-shaped helmet and its collar"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "bulwark": {
+  "name": "Bulwark",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the riveted square front plate"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "cantor": {
+  "name": "Cantor",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the tall grey pipe standing behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, and the short pipe on top of it)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "captain-arden": {
+  "name": "Captain Arden",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the glowing blue cable loop and its dark hose behind the body",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, the coat skirt, the belt and both gold fringed shoulder boards"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the tall hat)"
+   },
+   "blade": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the whole sabre held in the hand on the left side of the picture"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "captain-voss": {
+  "name": "Captain Voss",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the glowing blue cable loop and its dark hose behind the body",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, the coat skirt, the belt and both gold fringed shoulder boards"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the tall hat)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "weapon": {
+    "kind": "weapon",
+    "colour": "#FF80C0",
+    "z": 6.5,
+    "parent": "torso",
+    "says": "only the axe: its grey metal blade and its thin brown wooden shaft. The orange coat skirt below the belt is torso, not axe"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "cradle-sentinel": {
+  "name": "Cradle Sentinel",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "spear": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the whole spear held in the hand on the left side of the picture, tip to butt",
+    "pieces": 2
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   },
+   "shield": {
+    "kind": "gear",
+    "colour": "#FF80C0",
+    "z": 7.1,
+    "parent": "armR",
+    "says": "the round gold shield carried on the arm on the right side of the picture"
+   }
+  }
+ },
+ "descant": {
+  "name": "Descant",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the two small grey pipes behind the shoulders",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the green fork aerial on top)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "dock-gunner": {
+  "name": "Dock Gunner",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the twin-barrel gun on the shoulder, with the hook and chain hanging from it"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the ammunition belt"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "dock-harpooner": {
+  "name": "Dock Harpooner",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the harpoon carried behind the shoulder, with its rope and hook"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the rope belt"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "dock-shield": {
+  "name": "Dock Shield",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the rope belt"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   },
+   "shield": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 7.1,
+    "parent": "armR",
+    "says": "the big round shield on the right side of the picture, with its chain and rope"
+   }
+  }
+ },
+ "drone": {
+  "name": "Drone",
+  "parts": {
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the whole machine: the round body and both rotors"
+   }
+  }
+ },
+ "duet": {
+  "name": "Duet",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "both round heads, side by side, with their visors",
+    "pieces": 2
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "flint": {
+  "name": "Flint",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the red fin behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the thin aerial)"
+   },
+   "gun": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the small carbine held in the hand on the left side of the picture"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "hive": {
+  "name": "Hive",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the purple rack of launch tubes behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, the belt and the grey hip block between the legs"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "kiln": {
+  "name": "Kiln",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the smokestack pipe behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the round furnace door"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "last-word": {
+  "name": "Last Word",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the small pack with the orange grille behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, including the white belly and the white hip block between the legs"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "blade": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the whole long sword held in the hand on the left side of the picture, tip to pommel"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "longfuse": {
+  "name": "Longfuse",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the long mortar tube, the crate and the hook behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "magpie": {
+  "name": "Magpie",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the dark carbine slung behind the shoulder on the right side of the picture"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the hanging trinkets"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "potluck": {
+  "name": "Potluck",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole grey helmet with its dark visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour, including the grey rounded shoulder armour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour, including the grey rounded shoulder armour"
+   }
+  }
+ },
+ "rivet": {
+  "name": "Rivet",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour, including the rivet gun fixed to its forearm"
+   }
+  }
+ },
+ "scrap-drone": {
+  "name": "Scrap Drone",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, the whole oil drum with its eyes and mouth, and the round hip block under it"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "scythe": {
+  "name": "Scythe",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour, including the notched blade fixed to its forearm"
+   }
+  }
+ },
+ "second-wind": {
+  "name": "Second Wind",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the ragged green cloak hanging behind the body, and the wrench tucked behind the arm",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "sparrow": {
+  "name": "Sparrow",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, the red belly and the white hip block between the legs (these are torso, not arm), and the small pale fin behind the shoulder"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour, ending at the fist that grips the rifle"
+   },
+   "weapon": {
+    "kind": "weapon",
+    "colour": "#FF80C0",
+    "z": 6.5,
+    "parent": "torso",
+    "says": "the whole rifle, muzzle to stock"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "thorn": {
+  "name": "Thorn",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with its spikes)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "tinker": {
+  "name": "Tinker",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the grey crane arm with its hook, and the yellow pouch behind the shoulder",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "tithe-bruiser": {
+  "name": "Tithe Bruiser",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the chains"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "tithe-collector": {
+  "name": "Tithe Collector",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the belt chain and hip plates"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "shield": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the tall flat shield on the left side of the picture"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "tithe-raider": {
+  "name": "Tithe Raider",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the bedroll pack and the thin aerial behind the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "vigil-acolyte": {
+  "name": "Vigil Acolyte",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the gold collar and hanging beads"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour, including the gold hand bell and chain it holds"
+   }
+  }
+ },
+ "vigil-bearer": {
+  "name": "Vigil Bearer",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the big gold chest carried on the back"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "vigil-reliquary": {
+  "name": "Vigil Reliquary",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the gold cabinet on the chest"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the crown of candles)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "vigil-thurifer": {
+  "name": "Vigil Thurifer",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the purple cloth"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "censer": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 6.1,
+    "parent": "armL",
+    "says": "the gold censer, its chain, its smoke and the purple tassel, held in the hand on the left side of the picture",
+    "pieces": 2
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "vigil-zealot": {
+  "name": "Vigil Zealot",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "warden-aegis": {
+  "name": "Warden Aegis",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "warden-furnace": {
+  "name": "Warden Furnace",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "both smokestacks and their smoke",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block, with the furnace door"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "warden-hive": {
+  "name": "Warden Hive",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "warden-mortar": {
+  "name": "Warden Mortar",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the mortar barrel and its tan mount on the shoulder"
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
+ },
+ "warden-scope": {
+  "name": "Warden Scope",
+  "parts": {
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring)"
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "gun": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 6.9,
+    "parent": "armR",
+    "says": "the whole long rifle held in the hand on the right side of the picture, the thin barrel and the lilac body"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  },
+  "faces": "right"
+ },
+ "watch-zero": {
+  "name": "Watch Zero",
+  "parts": {
+   "back": {
+    "kind": "back",
+    "colour": "#808080",
+    "z": 0,
+    "parent": "torso",
+    "says": "the dark ragged cape hanging behind the body and legs",
+    "pieces": 2
+   },
+   "thighL": {
+    "kind": "thigh",
+    "side": "L",
+    "colour": "#FF00FF",
+    "z": 1,
+    "parent": "torso",
+    "says": "the upper leg on the left side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinL": {
+    "kind": "shin",
+    "side": "L",
+    "colour": "#600090",
+    "z": 1.5,
+    "parent": "thighL",
+    "says": "the lower leg on the left side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "thighR": {
+    "kind": "thigh",
+    "side": "R",
+    "colour": "#FF8000",
+    "z": 2,
+    "parent": "torso",
+    "says": "the upper leg on the right side of the picture: the thigh only, from the hip down to the knee joint"
+   },
+   "shinR": {
+    "kind": "shin",
+    "side": "R",
+    "colour": "#804000",
+    "z": 2.5,
+    "parent": "thighR",
+    "says": "the lower leg on the right side of the picture: the knee armour, the shin and the foot, from the knee joint down"
+   },
+   "torso": {
+    "kind": "torso",
+    "colour": "#0000FF",
+    "z": 3,
+    "says": "the torso: chest, waist and hip block"
+   },
+   "head": {
+    "kind": "head",
+    "colour": "#FF0000",
+    "z": 5,
+    "parent": "torso",
+    "says": "the head (the whole helmet with its visor and neck ring, with the gold crown crest)"
+   },
+   "polearm": {
+    "kind": "gear",
+    "colour": "#FFFF00",
+    "z": 5.9,
+    "parent": "armL",
+    "says": "the whole halberd held in the hand on the left side of the picture: blade, shaft, and the thin end of the shaft showing behind the cape on the right",
+    "pieces": 2
+   },
+   "armL": {
+    "kind": "arm",
+    "side": "L",
+    "colour": "#00FF00",
+    "z": 6,
+    "parent": "torso",
+    "says": "the whole arm on the left side of the picture, shoulder armour to fist, all one colour"
+   },
+   "armR": {
+    "kind": "arm",
+    "side": "R",
+    "colour": "#00FFFF",
+    "z": 7,
+    "parent": "torso",
+    "says": "the whole arm on the right side of the picture, shoulder armour to fist, all one colour"
+   }
+  }
  }
 }

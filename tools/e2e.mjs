@@ -616,18 +616,22 @@ async function main() {
       await v.ctx.close();
     }
 
-    // The frame shop: layered figures on audition (D23 to D26), opened by address only.
+    // The frame shop: layered figures on audition (D23 to D30), opened by address only. Every mech has a kit.
     for (const [w, h] of [[1280, 720], [390, 844]]) {
       const fr = await newPage(browser, url, { width: w, height: h }, 1, w < 900 ? { hasTouch: true } : {});
       await fr.page.evaluate(() => { location.hash = '#frames'; });
       await fr.page.waitForSelector('.screen.frames .rig-part img');
+      await fr.page.waitForFunction(() => [...document.querySelectorAll('.rig-part img')].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
       await fr.page.waitForTimeout(700);
+      const CAST = fs.readdirSync(new URL('../src/assets/art/figures', import.meta.url)).filter((f) => f.endsWith('.webp')).length;
       const info = await fr.page.evaluate(() => {
         const rigs = [...document.querySelectorAll('.rig')];
         const imgs = [...document.querySelectorAll('.rig-part img')];
         const body = document.querySelector('.frames-body');
         return {
           rigs: rigs.length,
+          kits: document.querySelectorAll('.frames-row:not(.mix) .rig').length,
+          whole: rigs.filter((r) => r.querySelectorAll('.rig-part').length >= 8).length,
           fewest: Math.min(...rigs.map((r) => r.querySelectorAll('.rig-part').length)),
           bad: imgs.filter((i) => !i.complete || !i.naturalWidth).length,
           // Every figure stays inside its own cell while it stands.
@@ -636,7 +640,7 @@ async function main() {
           small: [...document.querySelectorAll('.frames button')].filter((b) => b.getBoundingClientRect().height < 44).length,
         };
       });
-      check(info.rigs === 8 && info.fewest >= 8 && info.bad === 0, `frames ${w}x${h}: 8 layered figures of at least 8 layers, all pictures loaded ${JSON.stringify(info)}`);
+      check(info.kits === CAST && info.rigs === CAST + 6 && info.fewest >= 1 && info.whole >= info.rigs - 2 && info.bad === 0, `frames ${w}x${h}: a layered figure for each of the ${CAST} mechs plus 6 builds, all but the drone and the drum of at least 8 layers, all pictures loaded ${JSON.stringify(info)}`);
       check(info.out === 0 && info.wide <= 1 && info.small === 0, `frames ${w}x${h}: figures inside their cells, no sideways scroll, buttons at least 44 px`);
       const arm = () => fr.page.evaluate(() => document.querySelector('[data-part="armL"]').style.transform);
       const before = await arm();
@@ -658,7 +662,7 @@ async function main() {
       await fr.page.getByRole('button', { name: 'Rebuild', exact: true }).click();
       await fr.page.getByRole('button', { name: 'Roll new builds', exact: true }).click();
       await fr.page.waitForTimeout(500);
-      check((await fr.page.locator('.rig').count()) === 8, `frames ${w}x${h}: rebuilt and rolled, still 8 figures`);
+      check((await fr.page.locator('.rig').count()) === CAST + 6, `frames ${w}x${h}: rebuilt and rolled, still ${CAST + 6} figures`);
       await shot(fr.page, `frames-${w}`);
       await fr.ctx.close();
     }

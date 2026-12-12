@@ -9,15 +9,17 @@
 /* The audition page. */
 .screen.frames .bar{width:min(1240rem,100%);margin:0 auto}
 .frames-body{flex:1;min-height:0;width:min(1240rem,100%);margin:0 auto;display:flex;flex-direction:column;gap:10rem;padding:4rem 20rem 12rem;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.frames-row{display:grid;gap:10rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.frames-row{display:grid;gap:10rem;grid-template-columns:repeat(6,minmax(0,1fr))}
 .frames-row.mix{grid-template-columns:repeat(6,minmax(0,1fr))}
 .frames h2{margin:4rem 0 0;font-size:17rem;letter-spacing:.08em;color:var(--chalk)}
 .frames h2 small{font-family:inherit;font-size:13rem;letter-spacing:0;font-weight:600;opacity:.8;margin-left:10rem}
 .frame-cell{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.28));box-shadow:inset 0 0 0 2px #8a7d6a;padding:6rem 6rem 30rem;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .frame-cell .cap{position:absolute;left:0;right:0;bottom:6rem;text-align:center;font-size:13rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--chalk)}
+.frames-row:not(.mix) .frame-cell{padding-bottom:40rem}
+.frames-row:not(.mix) .frame-cell .cap{font-size:11rem;line-height:1.25}
 .frame-cell img.old{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;object-position:50% 100%}
 .frame-cell.right .rig,.frame-cell.right img.old{transform:scaleX(-1)}
-.frames-ctl{display:flex;flex-wrap:wrap;gap:8rem;justify-content:center;padding:2rem 0}
+.frames-ctl{display:flex;flex-wrap:wrap;gap:8rem;justify-content:center;padding:6rem 0;position:sticky;top:0;z-index:5;background:rgba(22,18,15,.94)}
 .frames-ctl .btn{min-height:44px}
 @media (max-width:760px){
   .frames-body{padding:4px 10px 10px}

@@ -77,10 +77,13 @@ def main():
         lut[idx[ys, xs]] = label[ys, xs]
         label[undecided] = lut[idx[undecided]]
     label[~solid] = -1
-    # A part is one piece (or as many as the spec allows): smaller islands join whatever surrounds them.
+    # A part is one piece (or as many as the spec allows): small islands join whatever surrounds them.
     for k, n in enumerate(names):
         cn, cl, st, _ = cv2.connectedComponentsWithStats((label == k).astype(np.uint8), connectivity=8)
         keep = sorted(range(1, cn), key=lambda i: -st[i, cv2.CC_STAT_AREA])[: parts[n].get('pieces', 1)]
+        # A part cut in two by something held across it (a rifle over a chest) keeps both halves.
+        total = sum(st[i, cv2.CC_STAT_AREA] for i in range(1, cn))
+        keep += [i for i in range(1, cn) if i not in keep and st[i, cv2.CC_STAT_AREA] >= 0.12 * total]
         for i in range(1, cn):
             if i in keep:
                 continue

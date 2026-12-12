@@ -27,6 +27,13 @@ def main():
     fig = Image.open(os.path.join(ROOT, 'src/assets/art/figures', unit + '.webp')).convert('RGBA')
     page = Image.new('RGB', fig.size, (255, 255, 255))
     page.paste(fig, (0, 0), fig)
+    if len(parts) == 1:
+        # One part is the whole figure: no need to ask.
+        flat = Image.new('RGB', fig.size, (255, 255, 255))
+        flat.paste(Image.new('RGB', fig.size, next(iter(parts.values()))['colour']), (0, 0), fig.getchannel('A').point(lambda a: 255 if a > 127 else 0))
+        flat.save(out)
+        print('saved', out)
+        return
     buf = io.BytesIO()
     page.resize((1024, 1024), Image.LANCZOS).save(buf, 'PNG')
     prompt = HEAD + '\n' + '\n'.join(f"- {p['says']}: {p['colour']}" for p in parts.values()) + '\n' + TAIL

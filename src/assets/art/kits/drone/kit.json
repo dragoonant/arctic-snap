@@ -1,0 +1,20 @@
+{
+ "id": "drone",
+ "name": "Drone",
+ "size": 512,
+ "faces": "left",
+ "parts": {
+  "torso": {
+   "kind": "torso",
+   "x": 115,
+   "y": 368,
+   "w": 283,
+   "h": 143,
+   "z": 3,
+   "pivot": [
+    256.5,
+    492.5
+   ]
+  }
+ }
+}
