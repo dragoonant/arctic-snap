@@ -48,7 +48,7 @@ Made from the 3d-game-generation `templates/PLAN.md`. Rewrite, do not append. Ru
 | Q4 | Where art and sound are made | The GPU PC studios over Tailscale (this session has the three connection variables); GPU work is announced first (rule 10) | 2026-12-06, batch 1 | **GPU PC studios**, owner, 2026-12-07 |
 | Q5 | Working title | Keep "The Long Watch"; not yet checked against existing products (card-games.md section 9) | not yet asked | |
 | Q6 | Pilot dialogue register | Not written yet; needs a register taken from the genre before any voice is recorded (grand-sortie entry) | not yet asked | |
-| Q7 | Balance target, now that a careful bot wins nearly every climb (five pilots 100 of 100, Ione 93) | Leave the content as it is and keep D16 on record as the old bot's figure, until the owner picks a new target for the look-ahead bot | 2026-12-12 | |
+| Q7 | Balance target, now that a careful bot wins nearly every climb (five pilots 100 of 100, Ione 93) | Leave the content as it is and keep D16 on record as the old bot's figure, until the owner picks a new target for the look-ahead bot | 2026-12-12 | **Leave it for now**: no content changes until the owner has played the build, owner, 2026-12-12 |
 
 ## 3. Standing rules: met and owed
 | Rule | State |
