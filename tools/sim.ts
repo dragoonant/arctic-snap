@@ -1,20 +1,26 @@
 // Rough difficulty check: a simple bot plays whole climbs. Run with:
-//   npx vitest run --config tools/vitest.sim.config.ts
+//   npm run sim   (one test file a pilot in tools/sim/, so they run side by side)
 import { it } from 'vitest';
 import { Battle, unitKeywords as unitKeywordsOf, unitMaxHull, unitPower } from '../src/core/battle';
 import { Action, MAX_RIGS, Unit } from '../src/core/types';
 import { Run, Stop } from '../src/core/run';
 import { buildCradle } from '../src/core/watch';
+import { BOSS, FIGHT, playFight as playSmart, STOPS, StopPolicy, takeStop, Weights } from './bot';
 import { CLIMB, MODS, ORDNANCE_POOL, PILOT_DEFS, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-// Knobs for ablation runs: SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_NO_HYMN, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_BOT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant, any Hymn including Descant of Drones with no Drone out, hoards all Scrap while a Scrap Cannon is in hand, fires the Cannon only with 2 Scrap, vents Falk's Heat as soon as he has 2 instead of when he is 2 short of overheating).
+// SIM_BOT=simple plays the old rule-following bot below instead of the look-ahead bot in `bot.ts`; SIM_TUNE and SIM_POLICY override the look-ahead bot's weights and stop choices; SIM_TRACE='The Furnace' prints the end of every fight lost there.
+// Knobs for ablation runs (most act on the old bot only): SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_NO_HYMN, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_BOT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant, any Hymn including Descant of Drones with no Drone out, hoards all Scrap while a Scrap Cannon is in hand, fires the Cannon only with 2 Scrap, vents Falk's Heat as soon as he has 2 instead of when he is 2 short of overheating).
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
-const RUNS = Number(ENV.SIM_RUNS ?? 200);
+const RUNS = Number(ENV.SIM_RUNS ?? 100);
 const REPAIR_AT = Number(ENV.SIM_REPAIR_AT ?? 0.5);
 const WRECKS_AT = Number(ENV.SIM_WRECKS_AT ?? 2);
 const WITHDRAW_AT = Number(ENV.SIM_WITHDRAW_AT ?? 1);
-const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0 };
+/** SIM_TUNE='{"horizon":5}' overrides the look-ahead bot's weights for a trial run. */
+const TUNE: Partial<Weights> = ENV.SIM_TUNE ? JSON.parse(ENV.SIM_TUNE) : {};
+/** SIM_POLICY='{"squad":4}' overrides what the look-ahead bot does between fights. */
+const POLICY: StopPolicy = { ...STOPS, ...(ENV.SIM_POLICY ? JSON.parse(ENV.SIM_POLICY) : {}) };
+const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0, fights: 0, turns: 0 };
 
 let steps = 0;
 
@@ -254,7 +260,6 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
   check(b);
 }
 
-const deaths = new Map<string, number>();
 let pilotDeaths = new Map<string, number>();
 let pilotReached = new Map<string, number>();
 
@@ -269,11 +274,21 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
     if (stop.kind === 'fight') {
       const b = run.startBattle();
       pilotReached.set(stop.encounter.name, (pilotReached.get(stop.encounter.name) ?? 0) + 1);
-      playFight(b, stats);
-      if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log('TRACE ' + b.takeEvents().map((e) => e.text).join(' | '));
+      if (ENV.SIM_BOT === 'simple') playFight(b, stats);
+      else {
+        const wrecked = new Set(run.deck.flatMap((c) => (c.kind === 'unit' && c.wrecked ? [c.unit.id] : [])));
+        const w: Weights = { ...(stop.boss ? BOSS : FIGHT), ...TUNE };
+        const counts = { skills: 0, houseCards: 0, withdrawn: 0 };
+        playSmart(b, { w, wrecked, onStep: check, stats: counts });
+        stats.skills += counts.skills;
+        stats.houseCards += counts.houseCards;
+        tally.withdrawn += counts.withdrawn;
+      }
+      tally.fights++;
+      tally.turns += b.state.turn;
+      if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log(`TRACE seed ${seed} ${run.ace.name} hull ${run.aceHull}/${run.ace.hull} mods ${(run.ace.mods ?? []).join('+') || 'none'}, deck ${run.deck.map((c) => c.id).join(' ')}\n` + b.takeEvents().slice(-Number(ENV.SIM_TRACE_LAST ?? 60)).map((e) => e.text).join(' | '));
       if (b.state.result === 'ongoing') b.state.result = 'lost';
       if (b.state.result === 'lost') {
-          deaths.set(stop.encounter.name, (deaths.get(stop.encounter.name) ?? 0) + 1);
           pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
         }
       run.finishBattle(b);
@@ -285,6 +300,10 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
         tally.wrecked += run.lastReport.wrecked.length;
         tally.lost += run.lastReport.lost.length;
       }
+      continue;
+    }
+    if (ENV.SIM_BOT !== 'simple') {
+      if (takeStop(run, stop, POLICY) === 'repair') tally.repairs++;
       continue;
     }
     const wingmates = run.deck.filter((c) => c.kind === 'unit').length;
@@ -307,28 +326,38 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
   return { status: run.status, band };
 }
 
-// Async with a pause after each climb: a long unbroken run starves the test runner's worker and fails the run on a slow machine.
-it('climb difficulty', { timeout: 300000 }, async () => {
+/**
+ * Registers the climb test for some of the pilots. Each file in `tools/sim/` calls it for one pilot, so the test runner
+ * plays the pilots side by side on separate cores. Async with a pause after each climb: a long unbroken run starves the
+ * test runner's worker and fails the run on a slow machine.
+ */
+export function simPilots(indices: number[]): void {
   const bands = ['The Wastes', 'The Cloud Layer', 'The Dead Docks', 'Orbit', 'The Cradle'];
-  console.log('ROW ' + 'pilot'.padEnd(14) + bands.map((b) => ('died:' + b.replace('The ', '').slice(0, 6)).padStart(13)).join('') + '   won');
-  for (const pilot of PILOTS) {
-    if (ENV.SIM_PILOT && pilot.ace.pilot !== ENV.SIM_PILOT) continue;
-    const died = new Map<string, number>();
-    pilotDeaths = new Map();
-    pilotReached = new Map();
-    const stats = { skills: 0, houseCards: 0 };
-    let won = 0;
-    for (let seed = 1; seed <= RUNS; seed++) {
-      const r = climb(pilot, seed, stats);
-      if (r.status === 'won') won++;
-      else died.set(r.band, (died.get(r.band) ?? 0) + 1);
-      await new Promise((done) => setTimeout(done, 0));
-    }
-    console.log('ROW ' + pilot.ace.pilot!.padEnd(14) + bands.map((b) => String(died.get(b) ?? 0).padStart(13)).join('') + String(won).padStart(6));
-    console.log(`REACHED ${pilot.ace.pilot}|` + [...pilotReached].map(([k, v]) => `${k}=${v}/${pilotDeaths.get(k) ?? 0}`).join('|'));
-    console.log(`DEATHS ${pilot.ace.pilot}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
-    console.log(`     ${pilot.ace.pilot}: ${stats.skills} skills used, ${stats.houseCards} house cards played over ${RUNS} climbs`);
+  for (const pilot of indices.map((i) => PILOTS[i])) {
+    const skip = !!ENV.SIM_PILOT && !ENV.SIM_PILOT.split(',').includes(pilot.ace.pilot!);
+    it.skipIf(skip)(`climb difficulty: ${pilot.ace.pilot}`, { timeout: 3600000 }, async () => {
+      const died = new Map<string, number>();
+      pilotDeaths = new Map();
+      pilotReached = new Map();
+      for (const key of Object.keys(tally) as (keyof typeof tally)[]) tally[key] = 0;
+      const stats = { skills: 0, houseCards: 0 };
+      let won = 0;
+      for (let seed = 1; seed <= RUNS; seed++) {
+        const r = climb(pilot, seed, stats);
+        if (r.status === 'won') won++;
+        else died.set(r.band, (died.get(r.band) ?? 0) + 1);
+        await new Promise((done) => setTimeout(done, 0));
+      }
+      const name = pilot.ace.pilot!;
+      const per = (n: number): string => (n / RUNS).toFixed(1);
+      console.log(
+        [
+          `ROW ${name.padEnd(12)} won ${String(won).padStart(4)} of ${RUNS} (${((100 * won) / RUNS).toFixed(1)}%) | died in: ` + bands.map((b) => `${b.replace('The ', '')} ${died.get(b) ?? 0}`).join(', '),
+          `REACHED ${name}|` + [...pilotReached].map(([k, v]) => `${k}=${v}/${pilotDeaths.get(k) ?? 0}`).join('|'),
+          `DEATHS ${name}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '),
+          `PER CLIMB ${name}: field repairs ${per(tally.repairs)}, wingmates wrecked ${per(tally.wrecked)}, mechs lost ${per(tally.lost)}, withdrawals ${per(tally.withdrawn)}, skills ${per(stats.skills)}, house cards ${per(stats.houseCards)}, turns a fight ${(tally.turns / Math.max(1, tally.fights)).toFixed(1)}`,
+        ].join('\n'),
+      );
+    });
   }
-  console.log(`ROW field repairs taken ${tally.repairs}, wingmates wrecked ${tally.wrecked}, mechs lost ${tally.lost}, withdrawals ${tally.withdrawn}`);
-  console.log('ROW deaths by fight: ' + [...deaths].map(([k, v]) => `${k} ${v}`).join(', '));
-});
+}

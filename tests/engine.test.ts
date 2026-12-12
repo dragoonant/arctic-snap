@@ -82,6 +82,36 @@ describe('plain-JSON fight state', () => {
     }
   });
 
+  it('a fork plays out exactly as the fight does, leaves the fight untouched and records no events', () => {
+    for (const k of [0, 4, 12, 33]) {
+      const b = busyFight();
+      for (let i = 0; i < k; i++) stepAt(b, i);
+      b.takeEvents();
+      const before = json(b.state);
+      const f = b.fork();
+      expect(f.state).toStrictEqual(b.state);
+      for (let i = k; i < k + 30; i++) stepAt(f, i);
+      expect(f.takeEvents()).toHaveLength(0);
+      expect(b.state).toStrictEqual(before);
+      expect(b.takeEvents()).toHaveLength(0);
+      for (let i = k; i < k + 30; i++) stepAt(b, i);
+      expect(b.state).toStrictEqual(f.state);
+    }
+  });
+
+  it('a withdrawal on a fork does not write Hull onto the fight\'s cards', () => {
+    const b = busyFight();
+    const hand = b.state.hand.findIndex((c) => c.kind === 'unit');
+    expect(hand).toBeGreaterThanOrEqual(0);
+    const f = b.fork();
+    expect(f.apply({ type: 'play', hand, target: { lane: 0 } })).toBe(true);
+    const wing = f.allUnits('player').find((u) => !u.def.ace)!;
+    wing.hull = 1;
+    expect(f.apply({ type: 'withdraw', uid: wing.uid })).toBe(true);
+    expect(f.state.discard.some((c) => c.kind === 'unit' && c.hullNow === 1)).toBe(true);
+    expect([...b.state.hand, ...b.state.deck, ...b.state.discard].every((c) => c.kind !== 'unit' || c.hullNow === undefined)).toBe(true);
+  });
+
   it('restores the tether list and lost wingmates', () => {
     const b = busyFight();
     b.state.fallen.push({ def: unit({ id: 'x', keywords: { tether: 't' } }), side: 'enemy', lane: 0 });

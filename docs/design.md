@@ -140,9 +140,10 @@ or five house cards.
 
 Not built yet: events; house-specific recruits; real art; sound.
 
-Difficulty is measured with a simple bot (`npm run sim`), which plays whole
-climbs against Watch Zero. It has not been tuned by human play; see Balance
-below.
+Difficulty is measured with a bot (`npm run sim`), which plays whole climbs
+against Watch Zero. Since 2026-12-12 that bot looks ahead (PLAN D31); the
+content was tuned against the older, much weaker bot and has not been tuned by
+human play. See Balance below.
 
 ## Layered figures (M12 and M13, PLAN D23 to D30)
 Not in the game yet: all 44 mechs have a kit and stand on the frame shop page (`#frames`) beside their approved pictures.
@@ -177,7 +178,61 @@ Not in the game yet: all 44 mechs have a kit and stand on the frame shop page (`
 Open soft spot in the rules: with one weak enemy left, a player can stall and
 heal with a Mender, the Hymn of Mending or Scrap before finishing the fight.
 
-## Balance (as of M11)
+## Balance as the look-ahead bot sees it (2026-12-12, PLAN D31)
+
+No content changed; only the bot did. Climbs won of 100 per pilot
+(`npm run sim`), beside the old bot on the same content
+(`SIM_BOT=simple SIM_RUNS=200 npm run sim`).
+
+| Pilot | Look-ahead bot | Old bot | Where the look-ahead bot died |
+|---|---|---|---|
+| Mako | 100 of 100 | 14 of 200 (7.0%) | nowhere |
+| Old Bram | 100 of 100 | 17 of 200 (8.5%) | nowhere |
+| Ione | 93 of 100 | 28 of 200 (14.0%) | the Furnace, 7 |
+| Pip and Pop | 100 of 100 | 23 of 200 (11.5%) | nowhere |
+| Kestrel | 100 of 100 | 25 of 200 (12.5%) | nowhere |
+| Falk | 100 of 100 | 33 of 200 (16.5%) | nowhere |
+
+A climb costs the look-ahead bot 2 to 4 wrecks (the old bot: about 9), under
+one field repair for four pilots (Falk 1.1, Kestrel 0.5), no mech lost for
+good, and fights last 9.5 to 14 turns (the old bot: 15).
+
+What the bot does (`tools/bot.ts`):
+- Each turn it lists the legal actions, tries each on a copy of the fight,
+  lets four turns run with no more cards played, and scores the board at each
+  of them: Hull kept (the ace counts double, and more again below 6), wrecks,
+  enemy Hull and striking power left, its own striking power. Free actions
+  (moves, skills, Withdraw, Scrap) are taken one at a time while they raise
+  that score.
+- It does not know the order of its deck: a redraw is judged on two shuffled
+  samples. It does know which waves are coming, as a player on a second climb
+  does.
+- Against a band boss it values Hull less, since the win repairs everyone.
+- Between fights: field repair at half ace Hull or two wrecks (as before),
+  otherwise salvage, then a recruit (up to five wingmates), then the workshop.
+  Mods go on the ace by a ranking: Reinforced Frame first while the ace has
+  under 10 Hull.
+
+How the numbers moved while it was built (100 climbs a pilot unless said):
+- Look-ahead in fights, old choices between fights: 96 to 99 for five pilots,
+  Ione 54, every Ione loss at the Furnace.
+- Ranked mods (Frame first for a low-Hull ace): Ione 92.
+- Counting Heat on the Furnace as a cost, and paying for a redraw when the
+  hand in front of it loses the fight (an ace alone against the Outer Ring's
+  first volley): five pilots 100, Ione 93.
+
+What this says about the content:
+- The M8 and M11 tuning to "1 climb in 10" measured the old bot's mistakes:
+  it always shot the first enemy in lane 0, never looked at who would strike
+  next, and took the first reward offered. Played with care, no fight but the
+  Furnace stops a climb.
+- The Furnace is a hard counter to Ione. Its vent deals 6 to the whole squad
+  and her ace has 6 Hull, so without a Reinforced Frame the sixth hit on it ends the
+  climb. All 7 of her losses are this: climbs where no Frame was offered.
+- The old soft spots (Toll Road for Emberlance, Orbit for everyone) were the
+  old bot's, not the content's.
+
+## Balance (as of M11, old bot)
 
 Target unchanged (PLAN D16). Bot climbs won of 400 per pilot
 (`SIM_RUNS=400 npm run sim`), then the climbs that ended in each band.

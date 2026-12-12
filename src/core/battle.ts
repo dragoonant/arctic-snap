@@ -97,6 +97,8 @@ export class Battle {
   private events: BattleEvent[] = [];
   /** The unit whose attack or vent is dealing damage right now (for Requiem). */
   private source: Unit | undefined;
+  /** A fork records no events. */
+  private quiet?: boolean;
 
   constructor(deck: CardDef[], ace: UnitDef, encounter: Encounter, opts: BattleOptions = {}) {
     const rng = { rng: (opts.seed ?? 1) >>> 0 };
@@ -138,6 +140,37 @@ export class Battle {
     b.state = structuredClone(raw);
     b.events = [];
     b.source = undefined;
+    return b as unknown as Battle;
+  }
+
+  /**
+   * A copy to try actions on: the same rules and the same state, but it records no events, so it is much cheaper than
+   * `fromState`. Nothing done to the copy changes this fight. The copy draws the same cards this fight would; a bot
+   * that must not know the order of the deck should shuffle the copy's `state.deck` first.
+   */
+  fork(): Battle {
+    const s = this.state;
+    const unit = (u: Unit): Unit => ({ ...u, rigs: [...u.rigs] });
+    // A withdrawn mech's Hull is written on its card, so unit cards are copied; other cards never change.
+    const pile = (cards: CardDef[]): CardDef[] => cards.map((c) => (c.kind === 'unit' ? { ...c } : c));
+    const state: BattleState = {
+      ...s,
+      lanes: { player: s.lanes.player.map((row) => row.map(unit)), enemy: s.lanes.enemy.map((row) => row.map(unit)) },
+      deck: pile(s.deck),
+      hand: pile(s.hand),
+      discard: pile(s.discard),
+      pending: [...s.pending],
+      waves: [...s.waves],
+      fallen: [...s.fallen],
+      lostWingmates: [...s.lostWingmates],
+      fielded: s.fielded.map((c) => ({ ...c })),
+      hymn: s.hymn ? { ...s.hymn } : null,
+    };
+    const b = Object.create(Battle.prototype) as { state: BattleState; events: BattleEvent[]; source: Unit | undefined; quiet?: boolean };
+    b.state = state;
+    b.events = [];
+    b.source = undefined;
+    b.quiet = true;
     return b as unknown as Battle;
   }
 
@@ -569,6 +602,7 @@ export class Battle {
   }
 
   private emit(kind: BattleEvent['kind'], text: string, uids: number[], float?: string): void {
+    if (this.quiet) return;
     this.events.push({ kind, text, uids, float, snapshot: structuredClone(this.state.lanes), hymn: structuredClone(this.state.hymn) });
   }
 
