@@ -418,6 +418,8 @@ async function main() {
         await idle(sk.page);
         await sk.page.waitForTimeout(400);
         check((await sk.page.locator('.unit.ally .gear.rig').count()) === 1, 'playing a Rig onto a mech shows its chip on the plate');
+        const chip = await sk.page.locator('.unit.ally .gear.rig').first().boundingBox();
+        check(chip && chip.height <= 24, `the Rig chip is one line of text, not a box (${chip && Math.round(chip.height)} px tall)`);
         await shot(sk.page, 'm6-03-rig-chip');
         await sk.page.locator('.unit.ally').first().click();
         await sk.page.waitForTimeout(250);
@@ -625,12 +627,12 @@ async function main() {
       await fr.page.waitForTimeout(700);
       const CAST = fs.readdirSync(new URL('../src/assets/art/figures', import.meta.url)).filter((f) => f.endsWith('.webp')).length;
       const info = await fr.page.evaluate(() => {
-        const rigs = [...document.querySelectorAll('.rig')];
+        const rigs = [...document.querySelectorAll('.figrig')];
         const imgs = [...document.querySelectorAll('.rig-part img')];
         const body = document.querySelector('.frames-body');
         return {
           rigs: rigs.length,
-          kits: document.querySelectorAll('.frames-row:not(.mix) .rig').length,
+          kits: document.querySelectorAll('.frames-row:not(.mix) .figrig').length,
           whole: rigs.filter((r) => r.querySelectorAll('.rig-part').length >= 8).length,
           fewest: Math.min(...rigs.map((r) => r.querySelectorAll('.rig-part').length)),
           bad: imgs.filter((i) => !i.complete || !i.naturalWidth).length,
@@ -662,7 +664,7 @@ async function main() {
       await fr.page.getByRole('button', { name: 'Rebuild', exact: true }).click();
       await fr.page.getByRole('button', { name: 'Roll new builds', exact: true }).click();
       await fr.page.waitForTimeout(500);
-      check((await fr.page.locator('.rig').count()) === CAST + 6, `frames ${w}x${h}: rebuilt and rolled, still ${CAST + 6} figures`);
+      check((await fr.page.locator('.figrig').count()) === CAST + 6, `frames ${w}x${h}: rebuilt and rolled, still ${CAST + 6} figures`);
       await shot(fr.page, `frames-${w}`);
       await fr.ctx.close();
     }

@@ -209,7 +209,7 @@ export function createRig(recipe: Recipe): Rig {
   shadow.className = 'rig-shadow';
   stage.append(shadow);
   const el = document.createElement('div');
-  el.className = 'rig';
+  el.className = 'figrig';
   el.append(stage);
 
   const paint = recipe.paint ?? {};
