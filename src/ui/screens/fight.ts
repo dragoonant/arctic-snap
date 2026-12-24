@@ -7,7 +7,7 @@ import { recordVictory } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
 import { clearRun, loadSave, storeSave } from '../../storage';
-import { cardFace, groupCards, hoistSvg, figureUnit, figureStandIn, artEl } from '../plates';
+import { cardFace, groupCards, hoistSvg, figureUnit, figureStandIn, artEl, skillReady } from '../plates';
 import { arrive, breakApart, clank, cutIn, flashWhite, kick, lunge, primeBounds, recoil, shake, slide, steam, walkIn, wobble } from '../figfx';
 import { BoardFigure, makeFigure } from '../rig/figures';
 import { LightKind, bandKey, createScene } from '../scene';
@@ -24,10 +24,12 @@ import { bandTrack, problemLine } from './common';
 import { place } from '../bands';
 
 const DRAG_MOUSE = 6;
+/** How long a unit is held still before its details open (D42). */
+const HOLD_MS = 520;
 const DRAG_TOUCH = 10;
 
 interface Press {
-  kind: 'card' | 'unit' | 'skill';
+  kind: 'card' | 'unit';
   id: number;
   el: HTMLElement;
   x: number;
@@ -35,6 +37,8 @@ interface Press {
   type: string;
   dragging: boolean;
   ghost?: HTMLElement;
+  /** The long-press timer on a unit (details). */
+  hold?: number;
 }
 
 export function fightScreen(resumed: boolean): Screen {
@@ -149,11 +153,11 @@ export function fightScreen(resumed: boolean): Screen {
   // ---- rendering ----
   function slotEl(side: 'player' | 'enemy', lane: number, slot: number): HTMLElement {
     const mine = side === 'player';
-    return h('button', { class: 'slot', type: 'button', dataset: { side, lane, slot }, 'aria-label': `${mine ? 'Your' : 'Enemy'} open slot, lane ${lane + 1}, slot ${slot + 1}`, onclick: () => tapSlot(side, lane, slot) }, h('span', { class: 'open', text: 'Open' }));
+    return h('button', { class: 'slot', type: 'button', dataset: { side, lane, slot }, 'aria-label': `${mine ? 'Your' : 'Enemy'} open slot, lane ${lane + 1}, slot ${slot + 1}`, onclick: () => tapSlot(side, lane, slot) }, h('i', { class: 'open' }));
   }
 
-  /** The painted bay on the deck: a flat trapezoid under the feet, with chevrons on the front one. */
-  const markSvg = (): SVGSVGElement => svg('<svg class="mark" viewBox="0 0 172 26" preserveAspectRatio="none" aria-hidden="true"><path class="edge" d="M16 1H156L171 25H1Z"/><path class="tick" d="M16 1H34M138 1H156M1 25H18M154 25H171"/><g class="chev"><path d="M70 6L80 13L70 20H74L84 13L74 6Z"/><path d="M86 6L96 13L86 20H90L100 13L90 6Z"/></g></svg>');
+  /** A spot on the floor (D42): four faint painted brackets round an oval, with chevrons on the front spot. */
+  const markSvg = (): SVGSVGElement => svg('<svg class="mark" viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true"><ellipse class="edge" cx="80" cy="20" rx="76" ry="17"/><path class="tick" d="M14 9Q22 4 34 3M126 3Q138 4 146 9M14 31Q22 36 34 37M126 37Q138 36 146 31"/><g class="chev"><path d="M66 13L75 20L66 27H70L79 20L70 13Z"/><path d="M81 13L90 20L81 27H85L94 20L85 13Z"/></g></svg>');
 
   /** A burn mark on the deck under a bay's figure; it takes no pointer input. */
   function scorchEl(flip: boolean): HTMLElement {
@@ -205,7 +209,6 @@ export function fightScreen(resumed: boolean): Screen {
         const p = figureUnit(u, lanes, { phase: phaseOf(u.uid), hymn: hymnNow(), sprite: fig.sprite });
         // Badly hurt (a quarter Hull or less): the figure slumps.
         fig.rig?.setSlump(u.hull > 0 && u.hull / unitMaxHull(u, hymnNow()) <= 0.25 ? 1 : 0);
-        p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, battle.state.hymn, withdrawAct(u)); } }));
         plates.set(u.uid, p);
         kids.push(p);
       } else kids.push(slotEl(side, lane, slot));
@@ -298,6 +301,8 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   function renderHand(): void {
+    // The card count sizes and overlaps the cards so a big hand never spreads over the piles.
+    handEl.style.setProperty('--n', String(Math.max(1, battle.state.hand.length)));
     handEl.replaceChildren(
       h('div', { class: 'rail' }),
       ...battle.state.hand.map((card, i) => {
@@ -459,7 +464,7 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   function clearTargets(): void {
-    el.querySelectorAll('.legal,.legal-ins,.over,.picked,.fchip,.skill.armed').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over', 'picked', 'armed')));
+    el.querySelectorAll('.legal,.legal-ins,.over,.picked,.fchip,.sk-armed').forEach((n) => (n.classList.contains('fchip') ? n.remove() : n.classList.remove('legal', 'legal-ins', 'over', 'picked', 'sk-armed')));
     el.classList.remove('targeting');
     board.classList.remove('sing');
     hint.classList.remove('on');
@@ -523,7 +528,10 @@ export function fightScreen(resumed: boolean): Screen {
     const sk = u?.def.skill;
     if (!u || !sk) return void (armedSkill = null);
     el.classList.add('targeting');
-    plates.get(uid)?.querySelector('.skill')?.classList.add('armed');
+    const plate = plates.get(uid);
+    plate?.classList.add('sk-armed');
+    const say = plate?.querySelector('.sk-text');
+    if (say) say.textContent = sk.target === 'slot' ? 'Pick a spot' : 'Pick a target';
     const actions = battle.legalActions().filter((a): a is Extract<Action, { type: 'skill' }> => a.type === 'skill' && a.uid === uid);
     for (const a of actions) {
       const t = a.target ?? {};
@@ -601,6 +609,7 @@ export function fightScreen(resumed: boolean): Screen {
 
   /** Arms (or disarms) a unit's skill; a skill with no target is used at once. */
   function armSkill(uid: number | null): void {
+    el.querySelectorAll('.unit .sk-text').forEach((n) => (n.textContent = 'Skill ready'));
     armedSkill = uid;
     if (uid !== null) {
       armed = null;
@@ -704,6 +713,8 @@ export function fightScreen(resumed: boolean): Screen {
   function tapUnit(uid: number, source: HTMLElement): void {
     const u = battle.findUnit(uid);
     if (!u) return;
+    // Tapping the mech whose skill is armed again puts it away, unless it may aim the skill at itself.
+    if (armedSkill === uid && !battle.legalActions().some((a) => a.type === 'skill' && a.uid === uid && (a.target as { uid?: number } | undefined)?.uid === uid)) return armSkill(null);
     if (armedSkill !== null) {
       const sk = battle.findUnit(armedSkill)?.def.skill;
       if (sk?.target === 'slot') {
@@ -735,7 +746,17 @@ export function fightScreen(resumed: boolean): Screen {
       cancelMove();
       return inspectUnit(source, u, battle.state.lanes, battle.state.hymn, withdrawAct(u));
     }
+    // A ready pilot skill (D42): tapping the mech uses it; it is still dragged to move, and held or right-clicked for details.
+    if (u.side === 'player' && !busy && armed === null && skillReady(u)) return tapSkill(uid);
     if (u.side === 'player' && !busy && canMove(uid)) return selectMove(uid);
+    inspectUnit(source, u, battle.state.lanes, battle.state.hymn, withdrawAct(u));
+  }
+
+  /** Details of a unit on the board, from a long press, a right click or the I key. */
+  function inspectAt(uid: number, source: HTMLElement): void {
+    const u = battle.findUnit(uid);
+    if (!u) return;
+    cancelMove();
     inspectUnit(source, u, battle.state.lanes, battle.state.hymn, withdrawAct(u));
   }
 
@@ -776,10 +797,18 @@ export function fightScreen(resumed: boolean): Screen {
     if (t.closest('.lens,.fchip')) return;
     const hang = t.closest<HTMLElement>('.hang');
     const unit = t.closest<HTMLElement>('.unit');
-    const skillBtn = t.closest<HTMLElement>('.skill:not(.foe-skill)');
-    if (skillBtn) press = { kind: 'skill', id: Number(skillBtn.dataset.skill), el: skillBtn, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
-    else if (hang) press = { kind: 'card', id: Number(hang.dataset.hand), el: hang, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
-    else if (unit) press = { kind: 'unit', id: Number(unit.dataset.uid), el: unit, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    if (hang) press = { kind: 'card', id: Number(hang.dataset.hand), el: hang, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+    else if (unit) {
+      const p: Press = { kind: 'unit', id: Number(unit.dataset.uid), el: unit, x: ev.clientX, y: ev.clientY, type: ev.pointerType, dragging: false };
+      press = p;
+      // Held still for a moment: the unit's details, and the tap is used up.
+      p.hold = window.setTimeout(() => {
+        if (press !== p || p.dragging) return;
+        press = null;
+        removeListeners();
+        inspectAt(p.id, p.el);
+      }, HOLD_MS);
+    }
     else {
       if (armed !== null && t.closest('.board') && !t.closest('.slot')) arm(null);
       if (armedSkill !== null && !t.closest('.slot')) armSkill(null);
@@ -794,11 +823,7 @@ export function fightScreen(resumed: boolean): Screen {
   function startDrag(p: Press): void {
     p.dragging = true;
     const r = p.el.getBoundingClientRect();
-    if (p.kind === 'skill') {
-      const sk = battle.findUnit(p.id)?.def.skill;
-      if (!sk || sk.target === 'none' || !battle.legalActions().some((a) => a.type === 'skill' && a.uid === p.id)) return void (p.dragging = false);
-      if (armedSkill !== p.id) armSkill(p.id);
-    } else if (p.kind === 'card') {
+    if (p.kind === 'card') {
       if (armed !== p.id) arm(p.id);
     } else {
       // Dragging one of your own units: light the slots it may move to.
@@ -844,6 +869,7 @@ export function fightScreen(resumed: boolean): Screen {
     if (!p) return;
     if (!p.dragging) {
       if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < threshold(p.type)) return;
+      window.clearTimeout(p.hold);
       startDrag(p);
       if (!p.dragging) return;
     }
@@ -860,7 +886,6 @@ export function fightScreen(resumed: boolean): Screen {
     const target = under?.closest<HTMLElement>('.unit,.slot');
     if (target) target.classList.add('over');
     if (p.kind === 'card' && target?.classList.contains('unit') && target.classList.contains('legal')) showForecast(target, p.id);
-    else if (p.kind === 'skill' && target?.classList.contains('unit') && target.classList.contains('legal')) showForecast(target, -1);
     else hideForecast();
   }
 
@@ -881,6 +906,7 @@ export function fightScreen(resumed: boolean): Screen {
     const p = press;
     press = null;
     removeListeners();
+    window.clearTimeout(p?.hold);
     if (p?.dragging) {
       p.ghost?.remove();
       endDrag(p);
@@ -893,9 +919,9 @@ export function fightScreen(resumed: boolean): Screen {
     press = null;
     removeListeners();
     if (!p) return;
+    window.clearTimeout(p.hold);
     if (!p.dragging) {
-      if (p.kind === 'skill') tapSkill(p.id);
-      else if (p.kind === 'card') tapCard(p.id, p.el);
+      if (p.kind === 'card') tapCard(p.id, p.el);
       else tapUnit(p.id, p.el);
       return;
     }
@@ -929,16 +955,6 @@ export function fightScreen(resumed: boolean): Screen {
     const unitEl = under?.closest<HTMLElement>('.unit') ?? null;
     const slot = under?.closest<HTMLElement>('.slot') ?? null;
     const overZone = !!under?.closest('.zone');
-    if (p.kind === 'skill') {
-      const sk = battle.findUnit(p.id)?.def.skill;
-      if (!sk) return 'cancel';
-      if (sk.target === 'slot') {
-        if (slot && slot.dataset.side === 'player') return { type: 'skill', uid: p.id, target: { lane: Number(slot.dataset.lane), slot: Number(slot.dataset.slot) } };
-        const loc = unitEl && unitEl.dataset.side === 'player' ? locate(Number(unitEl.dataset.uid)) : null;
-        return loc ? { type: 'skill', uid: p.id, target: loc } : 'cancel';
-      }
-      return unitEl ? { type: 'skill', uid: p.id, target: { uid: Number(unitEl.dataset.uid) } } : 'cancel';
-    }
     if (p.kind === 'card') {
       const card = battle.state.hand[p.id];
       if (!unitEl && !slot) return overZone || card?.kind === 'rig' || card?.kind === 'stance' ? 'cancel' : { type: 'play', hand: p.id, target: {} };
@@ -962,6 +978,14 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   el.addEventListener('pointerdown', onDown);
+  // Right click on a unit: its details.
+  el.addEventListener('contextmenu', (ev) => {
+    const unit = (ev.target as HTMLElement).closest<HTMLElement>('.unit');
+    if (!unit || !unit.closest('.board')) return;
+    ev.preventDefault();
+    if (busy) return;
+    inspectAt(Number(unit.dataset.uid), unit);
+  });
   // Keyboard: Enter or Space acts like a tap on a focused card or unit.
   el.addEventListener('keydown', (ev) => {
     const t = ev.target as HTMLElement;
@@ -971,14 +995,12 @@ export function fightScreen(resumed: boolean): Screen {
       return;
     }
     if (ev.key.toLowerCase() === 'l' && !(t instanceof HTMLInputElement)) return void openLog();
+    if (ev.key.toLowerCase() === 'i' && t.matches('.board .unit')) return void inspectAt(Number(t.dataset.uid), t);
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     if (busy) return void (skip = true);
     const hang = t.closest<HTMLElement>('.hang');
     const unit = t.closest<HTMLElement>('.unit');
-    if (t.matches('.skill:not(.foe-skill)')) {
-      ev.preventDefault();
-      tapSkill(Number(t.dataset.skill));
-    } else if (hang && t === hang) {
+    if (hang && t === hang) {
       ev.preventDefault();
       tapCard(Number(hang.dataset.hand), hang);
     } else if (unit && t === unit) {

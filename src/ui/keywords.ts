@@ -44,7 +44,7 @@ export const KEYWORDS: Term[] = [
 
 /** Game terms that are not keywords on a unit. Shown in How to play and in inspect. */
 export const TERMS: { key: string; name: string; text: string }[] = [
-  { key: 'cycle', name: 'Cycle', text: 'The big number on a unit: turns until it acts. It drops by 1 at the end of every turn. At 0 the unit attacks, then starts over.' },
+  { key: 'cycle', name: 'Cycle', text: 'The number in the hexagon under a unit: turns until it acts. It drops by 1 at the end of every turn. At 0 the unit attacks, then starts over.' },
   { key: 'hull', name: 'Hull', text: 'A unit\'s health. At 0 it is destroyed. If your Ace is destroyed, the climb is over.' },
   { key: 'power', name: 'Power', text: 'How much damage its attack deals. Heat adds to it.' },
   { key: 'heat', name: 'Heat', text: 'Builds as a unit attacks or is stoked. Each Heat adds 1 Power. At its Heat cap it overheats: it vents damage equal to its Heat onto its neighbours (left, right and the unit in the same slot of the other lane), and its next action is delayed by one full Cycle.' },
@@ -66,8 +66,8 @@ export const TERMS: { key: string; name: string; text: string }[] = [
   { key: 'ace', name: 'Ace', text: 'Your pilot\'s own mech. It starts every fight on the board, with the Hull it had at the end of the last one. If it is destroyed the climb is over.' },
   { key: 'boss', name: 'Boss', text: 'A larger enemy that guards the end of a band.' },
   { key: 'pilot', name: 'Pilot bonus', text: 'Every pilot adds to their mech: more Hull, Power or Heat cap, or a shorter Cycle. The mech\'s printed numbers are the frame; what you fight with is the frame plus the pilot, shown like "Hull 8 (7 +1 Mako)".' },
-  { key: 'skill', name: 'Skill', text: 'Each pilot has one named skill. Tap its round button on the mech to use it (some need a target). A skill does not use your turn, but then it cools down for the number of turns shown. A jammed mech cannot use its skill. Enemy Watch-holders use theirs on their own.' },
-  { key: 'cooldown', name: 'Cooldown', text: 'The number on a skill button is the turns left before it can be used again. Lit means ready.' },
+  { key: 'skill', name: 'Skill', text: 'Each pilot has one named skill. When it is ready the mech glows and shows "Skill ready": tap the mech to use it (some need a target). A skill does not use your turn, but then it cools down for the number of turns shown. A jammed mech cannot use its skill. Enemy Watch-holders use theirs on their own.' },
+  { key: 'cooldown', name: 'Cooldown', text: 'The number in the small dark badge by a mech\'s feet is the turns left before its skill can be used again. A glowing mech with "Skill ready" can use it now.' },
   { key: 'rig', name: 'Rig', text: 'Rustwrights card. Play it on one of your mechs and it stays bolted on for the rest of the fight, and the card is out of your deck for this fight. A mech carries at most 2 Rigs. If the mech is destroyed, its Rigs go to your discard pile.' },
   { key: 'hymn', name: 'Hymn', text: 'Choir card. Sing it to the whole board (drop it anywhere) and it lasts a set number of turns, counting down in the strip above the board. Only one Hymn is sung at a time: a new one replaces it, and you cannot sing the Hymn that is already playing.' },
   { key: 'stance', name: 'Stance', text: 'Emberlance card. Play it on one of your mechs to change how it fights. A mech holds one Stance at a time until another replaces it or it is destroyed. The card goes to your discard pile and can come round again.' },

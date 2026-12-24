@@ -57,9 +57,10 @@ The Vigil and Dockborn also supply recruitable wingmates and events.
   half Hull. Losing the ace ends the run.
 
 Pilots: a mech's printed numbers are its frame. The pilot adds a bonus (Hull,
-Power, Cycle or Heat cap) and one skill. Plates show the total; inspect shows
-the split ("Hull 8 (7 +1 Mako)"). A skill is used from the round button on the
-plate, costs no turn, then cools down for a set number of end-of-turns. A
+Power, Cycle or Heat cap) and one skill. The board shows the total; inspect shows
+the split ("Hull 8 (7 +1 Mako)"). A ready skill makes the mech pulse with
+"Skill ready" over it; tapping the mech uses it (D42). It costs no turn, then
+cools down for a set number of end-of-turns, shown as a small badge. A
 jammed unit cannot use it, and a unit keeps its cooldown when moved. The
 Watch-holder boss and its escorts keep their pilot's skill and the enemy uses
 it when ready.
@@ -156,6 +157,14 @@ Not in the game yet: all 44 mechs have a kit and stand on the frame shop page (`
 - **What the first version got wrong** (rejected by the owner, 2026-12-11). Parts were redrawn as loose pieces on sheets and joined at joints placed by eye. The redraw changed the design and the proportions, the guessed joints put arms in the wrong places, and full limb swings on a squat machine looked like a puppet. Cutting the approved picture fixes the first two by construction.
 - **Cutting the whole cast (D30).** Maps were asked for two at a time (eight at once was refused as too many requests). Every cut was checked as a colour overlay; eight of the 42 maps were asked for again. A part split in two by something held across it (a chest behind a rifle or an axe) keeps both halves if the smaller is at least 12% of the part: before that rule the hidden half was handed to the weapon. Layer files are never inlined into the script (`vite.config.ts`), or hundreds of small ones would ride in the game's startup bundle.
 - **Found while building.** The vision model's own mask output timed out or came back corrupt; a repainted colour map was reliable. A part must not be black in the map: the map keeps black outlines and the black part spreads along them. A square canvas makes the image model edit in place, which is what a map needs.
+
+## The fight board (D42, 2026-12-24)
+The mechs stand on the painted floor of the band's scene, as if fighting there; there are no plates under them.
+- **Scene.** Each fight backdrop is painted from a raised camera so its floor fills the lower half (`tools/art/scenes.mjs`, now with a `--via gemini --ref` route that repaints the current picture with only the framing changed). `src/ui/scene.css` lifts and zooms each painting so its floor (which starts `--hz` of the way down it) begins about a third of the way down the screen (`--T`), behind the back row; on a portrait phone it starts near the top.
+- **Rows.** Two rows a side. The back row (lane 1) is drawn smaller and closer together and a little lower than its grid cell, so the two rows read as near and far on one floor. Empty spots are four faint painted brackets round an oval, with chevrons on the front spot; they light amber with a beam when something can land there.
+- **Numbers.** Badges on the figure, each with a heavy outline so it reads over any floor: Hull in a red heart at the lower left (it beats when at half or less), Power by a steel blade at the lower right (amber when raised), the Cycle countdown in a chalk hexagon under the feet (red and ticking at 1), Heat as flame pips under the heart. Name below, with the ace's portrait; then up to two keyword or gear chips and a count (phones: the first chip in portrait, a count in landscape).
+- **Skills.** Ready: the figure beats with an amber glow and "Skill ready" fades in and out over it. Tap the mech to use the skill, or to aim it (the figure turns blue and the label reads "Pick a target"). Cooling: a dark badge with the turns left; jammed: a red "!". An enemy's ready skill shows a red "!" badge.
+- **Touch.** Tap: use a ready skill, else pick the mech up to move it, else details. Drag: move. Hold still (about half a second) or right-click: details, with Withdraw where it applies. Keyboard: Enter is a tap, I opens details.
 
 ## The climb map (M15)
 

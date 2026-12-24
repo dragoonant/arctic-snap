@@ -90,3 +90,12 @@
 .sc-scrim{position:absolute;left:0;right:0;display:block;pointer-events:none}
 .sc-scrim.t{top:0;height:21%;background:linear-gradient(180deg,rgba(12,8,5,.88),rgba(12,8,5,.7) 55%,transparent)}
 .sc-scrim.b{bottom:0;height:40%;background:linear-gradient(0deg,rgba(12,8,5,.94),rgba(12,8,5,.86) 70%,transparent)}
+
+/* D42: the machines stand on the painting's own floor, so each painting is lifted and zoomed until its floor (which starts
+   --hz of the way down the picture) begins about a third of the way down the screen, behind the back row. */
+.scene{--hz:.45;--T:.33}
+.sc-wastes{--hz:.47}.sc-docks{--hz:.53}.sc-cloud{--hz:.49}.sc-orbit{--hz:.40}.sc-cradle{--hz:.42}
+.sc-paint{--z:max(1,calc((1 - var(--T))/(1 - var(--hz))));height:calc(var(--z)*100%);top:calc((var(--T) - var(--hz)*var(--z))*100%)}
+/* phone, portrait: the rows sit high, so the floor starts near the top */
+@media (max-aspect-ratio:1/1){.scene{--T:.16}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){.scene{--T:.28}}

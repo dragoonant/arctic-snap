@@ -26,6 +26,10 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-rig" viewBox="0 0 64 64"><g fill="currentColor"><rect x="6" y="14" width="52" height="36" rx="4"/></g><g fill="#f0e8d4"><circle cx="15" cy="23" r="3.4"/><circle cx="49" cy="23" r="3.4"/><circle cx="15" cy="41" r="3.4"/><circle cx="49" cy="41" r="3.4"/><path d="M24 22h16v6H24zM24 36h16v6H24z"/></g></symbol>
 <symbol id="i-hymn" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M6 32c6-14 10-14 13 0s7 14 13 0 7-14 13 0 5 8 13 0"/></g><g fill="currentColor"><circle cx="19" cy="14" r="4"/><circle cx="45" cy="50" r="4"/></g></symbol>
 <symbol id="i-stance" viewBox="0 0 64 64"><g fill="currentColor"><path d="M8 52l14-24 8 4 6-20 6 6 10-8-6 22 6 4-12 26h-8l8-18-8-4-8 22z"/></g></symbol>
+<symbol id="i-heart" viewBox="0 0 64 64"><path fill="currentColor" d="M32 58C14 44 4 34 4 21 4 11 12 4 21 4c5 0 9 3 11 7 2-4 6-7 11-7 9 0 17 7 17 17 0 13-10 23-28 37z"/><path fill="#fff" opacity=".35" d="M14 14c4-4 9-3 11 1-5 0-8 3-9 8-3-2-4-6-2-9z"/></symbol>
+<symbol id="i-blade" viewBox="0 0 64 64"><g fill="currentColor"><path d="M52 4h8v8L26 46l-8-8z"/><path d="M10 34l6-6 20 20-6 6-4-4-8 8a5 5 0 0 1-7 0l-1-1a5 5 0 0 1 0-7l8-8z"/></g><path fill="#fff" opacity=".4" d="M54 7h3L27 37l-2-2z"/></symbol>
+<symbol id="i-cycle" viewBox="0 0 64 64"><path fill="currentColor" d="M18 4h28l16 28-16 28H18L2 32z"/><path fill="#f0e8d4" d="M22 12h20l11 20-11 20H22L11 32z"/><path fill="currentColor" d="M30 18h5v13l9 6-3 4-11-7z"/></symbol>
+<symbol id="i-pip" viewBox="0 0 32 40"><path fill="currentColor" d="M17 1c1 7 12 12 12 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 4 3 6 5 6 1-5-1-10 3-17z"/></symbol>
 <symbol id="i-skill" viewBox="0 0 64 64"><g fill="currentColor"><path d="M32 4l7 18 19 2-14 12 5 19-17-10-17 10 5-19L6 24l19-2z"/></g></symbol>
 <g id="link"><rect x="-6" y="0" width="12" height="17" rx="6" fill="none" stroke="#9a9086" stroke-width="3.2"/></g>
 </defs></svg>`;
@@ -217,9 +221,9 @@ export function unitFace(def: UnitDef, o: FaceOpts & { text?: string } = {}): HT
     h(
       'div',
       { class: 'stats' },
-      h('span', { class: hurt ? 'hurt' : '' }, h('b', {}, String(hull), hurt || o.wrecked ? h('small', { text: `/${max}` }) : null), h('i', { text: 'Hull' })),
-      h('span', {}, h('b', { text: String(def.power) }), h('i', { text: 'Power' })),
-      h('span', {}, h('b', { text: String(def.cycle) }), h('i', { text: 'Cycle' })),
+      h('span', { class: `s-hull${hurt ? ' hurt' : ''}`, title: 'Hull' }, h('i', {}, icon('heart'), h('span', { class: 'sr', text: 'Hull ' })), h('b', {}, String(hull), hurt || o.wrecked ? h('small', { text: `/${max}` }) : null)),
+      h('span', { class: 's-pow', title: 'Power' }, h('i', {}, icon('blade'), h('span', { class: 'sr', text: 'Power ' })), h('b', { text: String(def.power) })),
+      h('span', { class: 's-cyc', title: 'Cycle' }, h('i', {}, icon('cycle'), h('span', { class: 'sr', text: 'Cycle ' })), h('b', { text: String(def.cycle) })),
     ),
     chips.length || mods.length || pilotChips.length ? h('div', { class: 'kw' }, chips, mods, pilotChips) : null,
     o.wrecked ? h('span', { class: 'tag hurt-tag', text: 'Wrecked' }) : null,
@@ -290,89 +294,83 @@ export function statusChips(u: Unit): string[] {
   return out;
 }
 
+/** Keyword and gear names under a figure: the first two, and a count for the rest. */
+function chipLine(kw: string[], gear: { name: string; kind: string }[]): HTMLElement | null {
+  const all = [...kw.map((t) => ({ t, c: '' })), ...gear.map((g) => ({ t: g.name, c: `gear ${g.kind}` }))];
+  if (!all.length) return null;
+  const shown = all.slice(0, 2);
+  // Phones show less: the first chip and a count of the rest (portrait), or a count of all (landscape).
+  return h(
+    'div',
+    { class: 't-kw', title: all.map((a) => a.t).join(', ') },
+    shown.map((a, i) => h('em', { class: `${a.c}${i ? ' t-2nd' : ''}`, text: a.t })),
+    all.length > 2 ? h('em', { class: 't-more', text: `+${all.length - 2}` }) : null,
+    all.length > 1 ? h('em', { class: 't-more1', text: `+${all.length - 1}` }) : null,
+    h('em', { class: 't-all', text: `+${all.length}` }),
+  );
+}
+
+/** A pilot skill is ready to use: off cooldown and not jammed. */
+export const skillReady = (u: Unit): boolean => !!u.def.skill && u.cd === 0 && u.timer <= u.def.cycle;
+
 /**
- * One unit on the board: its cut-out figure over a contact shadow, and a small base plate under the feet
- * with the numbers (Cycle, Hull, Power, Heat), the name, keyword chips and the pilot.
+ * One unit on the board (D42): the figure stands on the painted floor over a contact shadow, with no plate. Its numbers
+ * are small badges on the figure: Hull (heart) at the left, Power (blade) at the right, the Cycle countdown under the
+ * feet, Heat as flame pips; the name and up to two keywords sit below. A ready pilot skill makes the figure pulse and
+ * shows "Skill ready"; a cooling one shows the turns left in a small dark badge.
  */
 export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLElement {
   const def = u.def;
   const power = unitPower(u, lanes, opts.hymn ?? null);
   const max = unitMaxHull(u, opts.hymn ?? null);
-  const hpPct = Math.max(0, Math.min(100, (u.hull / max) * 100));
   const low = u.hull / max <= 0.5;
   const heatRatio = def.heatCap > 0 ? Math.min(1, u.heat / def.heatCap) : 0;
   const hot = def.heatCap > 0 && u.heat >= def.heatCap - 1 && u.heat > 0;
   const kw = keywordLines(unitKeywords(u)).map((k) => k.chip);
   const gear = gearChips(u);
-  const lamps = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `lamp${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }));
+  const pips = Array.from({ length: def.heatCap }, (_, i) => h('i', { class: `pip${i < u.heat ? ' on' : ''}${i < u.heat && u.heat >= def.heatCap - 1 ? ' hot' : ''}` }, icon('pip')));
   const src = figureArt(def.id);
   const flip = figureFlip(def.id, u.side);
   const status = statusChips(u);
   const pilotImg = def.ace ? pilotArt(def.id) : undefined;
   const side = u.side === 'player' ? 'ally' : 'foe';
+  const ready = skillReady(u);
+  const jammed = !!def.skill && u.timer > def.cycle;
   const sprite = opts.sprite ?? h('div', { class: `sprite${flip ? ' flip' : ''}` }, src ? figureImg(src, def) : figureStandIn(def));
+  const skillSay = def.skill ? ` Skill ${def.skill.name}, ${u.cd > 0 ? `ready in ${u.cd}` : jammed ? 'jammed' : u.side === 'player' ? 'ready: tap to use' : 'ready'}.` : '';
   const el = h(
     'article',
     {
-      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}${low && u.hull > 0 ? (u.hull / max <= 0.25 ? ' crit hurt' : ' hurt') : ''}`,
+      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}${low && u.hull > 0 ? (u.hull / max <= 0.25 ? ' crit hurt' : ' hurt') : ''}${ready ? ' sk-ready' : ''}`,
       style: `--house:${hex(def.color)};--heat:${heatRatio.toFixed(2)};--src:${src ? `url(${src})` : 'none'};--dir:${u.side === 'player' ? 1 : -1};--phase:${(opts.phase ?? 0).toFixed(2)}s`,
-      dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id },
+      dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id, skill: def.skill ? (ready ? 'ready' : jammed ? 'jam' : String(u.cd)) : undefined },
       tabindex: '0',
       role: 'button',
-      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${status.length ? ` ${status.join(', ')}.` : ''}${gear.length ? ` Carries ${gear.map((g) => g.name).join(', ')}.` : ''}${def.skill ? ` Skill ${def.skill.name}, ${u.cd > 0 ? `ready in ${u.cd}` : 'ready'}.` : ''}`,
+      'aria-label': `${def.name}${def.pilot ? `, pilot ${def.pilot}` : ''}. Cycle ${u.timer}. Hull ${u.hull} of ${max}. Power ${power}. Heat ${u.heat} of ${def.heatCap}.${status.length ? ` ${status.join(', ')}.` : ''}${gear.length ? ` Carries ${gear.map((g) => g.name).join(', ')}.` : ''}${skillSay}`,
     },
     h('div', { class: 'stat-chips' }, status.map((t) => h('em', { class: `st-chip ${t.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}`, text: t }))),
-    gear.length ? h('div', { class: 'gear-chips' }, gear.map((g) => h('em', { class: `gear ${g.kind}`, text: g.name, title: undefined }))) : null,
     h('div', { class: 'fig-box' }, h('i', { class: 'shadow' }), h('i', { class: 'powerup' }), def.ace ? h('i', { class: 'beacon' }) : null, h('div', { class: 'fig-body' }, h('div', { class: 'sway' }, sprite, h('i', { class: 'glow' })))),
+    ready && u.side === 'player' ? h('span', { class: 'sk-text st', 'aria-hidden': 'true', text: 'Skill ready' }) : null,
     h(
       'div',
-      { class: 'base' },
-      h('i', { class: 'bpaint' }),
-      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace && !def.boss && def.name.length + def.pilot.length <= 14 ? h('span', { class: 'who', text: def.pilot }) : null, kw.length ? h('em', { class: 'bs-kwc', text: `+${kw.length}`, title: kw.join(', ') }) : null),
-      h(
-        'div',
-        { class: 'bs-main' },
-        h('div', { class: `bs-cyc${u.timer <= 1 ? ' soon' : ''}` }, h('span', { class: 'lbl', text: 'Cycle' }), h('b', { class: 'st', text: String(u.timer) })),
-        h(
-          'div',
-          { class: 'bs-vit' },
-          h('div', { class: 'bs-hull' }, h('span', { class: 'bar' }, h('i', { class: low ? 'low' : '', style: `width:${hpPct}%` })), h('b', { class: 'st' }, String(Math.max(0, u.hull)), h('small', { text: `/${max}` }))),
-          h(
-            'div',
-            { class: 'bs-line' },
-            h('div', { class: 'bs-pow' }, h('span', { class: 'lbl', text: 'Power' }), h('b', { class: `st${power > def.power ? ' up' : ''}`, text: String(power) })),
-            def.heatCap > 0 ? h('div', { class: 'bs-heat', 'aria-hidden': 'true' }, h('span', { class: 'lbl', text: 'Heat' }), h('span', { class: 'lamps' }, lamps), h('b', { text: `${u.heat}/${def.heatCap}` })) : null,
-          ),
-        ),
-      ),
-      kw.length ? h('div', { class: 'bs-kw' }, kw.map((c, i) => h('em', { class: i >= 2 ? 'extra' : '', text: c })), kw.length > 2 ? h('em', { class: 'bs-kwn', text: `+${kw.length - 2}` }) : null) : null,
-      def.ace ? h('span', { class: 'pchip' }, pilotImg ? h('img', { src: pilotImg, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })) : null,
-      def.boss ? h('span', { class: 'bs-boss', text: 'Boss' }) : null,
-      def.skill ? skillButton(u) : null,
+      { class: 'tags', 'aria-hidden': 'true' },
+      h('span', { class: `t-hull${low ? ' low' : ''}`, title: `Hull ${u.hull} of ${max}` }, icon('heart'), h('b', { class: 'st', text: String(Math.max(0, u.hull)) })),
+      h('span', { class: `t-pow${power > def.power ? ' up' : ''}`, title: `Power ${power}` }, icon('blade'), h('b', { class: 'st', text: String(power) })),
+      h('span', { class: `t-cyc${u.timer <= 1 ? ' soon' : ''}`, title: `Cycle: acts in ${u.timer}` }, h('b', { class: 'st', text: String(u.timer) })),
+      def.heatCap > 0 ? h('span', { class: 't-heat', title: `Heat ${u.heat} of ${def.heatCap}` }, pips) : null,
+      def.skill && !ready ? h('span', { class: `t-sk${jammed ? ' jam' : ''}`, title: jammed ? `${def.skill.name}: jammed` : `${def.skill.name}: ready in ${u.cd}` }, h('b', { class: 'st', text: jammed ? '!' : String(u.cd) })) : null,
+      def.skill && ready && u.side !== 'player' ? h('span', { class: 't-sk foe-ready', title: `${def.skill.name}: ready` }, h('b', { class: 'st', text: '!' })) : null,
     ),
+    h(
+      'div',
+      { class: 't-name' },
+      def.ace ? h('span', { class: 'pchip' }, pilotImg ? h('img', { src: pilotImg, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })) : null,
+      h('h3', { text: def.name }),
+      def.boss ? h('span', { class: 't-boss', text: 'Boss' }) : null,
+    ),
+    chipLine(kw, gear),
   );
   return el;
-}
-
-/** The round skill button on a piloted unit's plate: lit when ready, dim with the number while it cools. */
-export function skillButton(u: Unit): HTMLElement {
-  const sk = u.def.skill!;
-  const jammed = u.timer > u.def.cycle;
-  const ready = u.cd === 0 && !jammed;
-  const mine = u.side === 'player';
-  const state = u.cd > 0 ? `ready in ${u.cd} ${u.cd === 1 ? 'turn' : 'turns'}` : jammed ? 'jammed' : 'ready';
-  return h(
-    'button',
-    {
-      class: `skill ${ready ? 'ready' : 'cool'}${mine ? '' : ' foe-skill'}${jammed ? ' jam' : ''}`,
-      type: 'button',
-      disabled: !mine,
-      dataset: { skill: u.uid },
-      'aria-label': `${sk.name}: ${sk.text} Cooldown ${sk.cooldown} turns, ${state}.`,
-    },
-    h('b', { class: 'st' }, u.cd > 0 ? String(u.cd) : icon('skill')),
-    h('span', { class: 'sk-name', text: sk.name }),
-  );
 }
 
 /** A figure picture that, if it fails to load twice (main.ts retries once), is replaced by the drawn stand-in. */

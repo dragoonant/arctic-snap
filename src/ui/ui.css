@@ -50,8 +50,11 @@ button{font-family:inherit;color:inherit}
 .card.mech .art>img{transform:scale(1.4);object-position:50% 35%}
 .card.mech .pilot{width:24rem;height:24rem;left:2rem;bottom:2rem}
 .card.mech .stats{display:flex;width:100%;justify-content:space-between;margin-top:5rem;border-top:2px solid rgba(27,21,17,.55);padding-top:4rem}
-.card.mech .stats span{display:flex;flex-direction:column;align-items:center;font-size:12rem;font-weight:700;color:var(--mute,#5b4a39);line-height:1.1;flex:1}
-.card.mech .stats i{font-style:normal}
+.card.mech .stats>span{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2rem;font-size:12rem;font-weight:700;color:var(--mute,#5b4a39);line-height:1.1;flex:1}
+.card.mech .stats i{font-style:normal;display:flex}
+.card.mech .stats i svg{width:15rem;height:15rem;display:block}
+.card.mech .stats .s-hull svg{color:#c8402c}.card.mech .stats .s-pow svg{color:#4a4f55}.card.mech .stats .s-cyc svg{color:#1b1511}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .card.mech .stats b{font-family:var(--stencil);font-weight:400;font-size:21rem;color:var(--shadow);line-height:1}
 .card .kw{flex-wrap:wrap;height:auto;margin-top:5rem;gap:3rem;justify-content:center}
 .card .kw em{font-size:12rem;padding:0 5rem;line-height:15rem}
@@ -265,6 +268,9 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
 .ill.col{flex-direction:column;gap:10rem}
 .ill .plate.card{zoom:.62}
 .ill .plate.unit{zoom:.42;margin-top:14rem}
+.ill .ill-fig{--F:104rem;--bw:120rem;width:120rem;height:calc(var(--F) + 44rem);border-radius:8rem;background:radial-gradient(ellipse 70% 30% at 50% 66%,rgba(120,84,48,.55),transparent 72%),linear-gradient(180deg,#5b4632 0%,#3a2c20 100%)}
+.ill .ill-fig .sway,.ill .ill-fig .sk-text{animation:none}.ill .ill-fig .sk-text{opacity:1}
+.ill .t-heat.big{display:flex;gap:4rem}.ill .t-heat.big .pip svg{width:22rem;height:26rem;color:rgba(60,44,30,.35)}.ill .t-heat.big .pip.on svg{color:#ff8a3a}.ill .t-heat.big .pip.hot svg{color:#ff4a2a}
 .ill .arrow{font-size:28rem;color:var(--rust-d)}
 .ill .lamps.big .lamp{width:26rem;height:26rem}
 .lamps{display:flex;gap:3.5rem}.lamps .lamp{width:12rem;height:12rem}
@@ -374,7 +380,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
 .hand{grid-area:hand;position:relative;padding-top:22rem;display:flex;justify-content:center;align-items:flex-start;--n:5}
 .hand>.rail{position:absolute;top:8rem;left:-6rem;right:-6rem}
 .hang{position:relative;width:118rem;height:182rem;flex:none;transform-origin:50% 0;touch-action:none;cursor:grab;margin:0 3rem;transition:transform .12s}
-.hang+.hang{margin-left:3rem}
+.hang+.hang{margin-left:min(3rem,calc((614rem - var(--n)*124rem)/(var(--n) - 1)))}
 .hang .hook{top:-15rem}
 .hang:hover{transform:translateY(-10rem);z-index:5}
 .hang.armed{transform:translateY(-18rem);z-index:6}
@@ -540,6 +546,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .hand{padding-top:14px;gap:2px;justify-content:center;--n:5}
   .hand>.rail{display:none}
   .hang{width:calc((100vw - 20px - 4px*var(--n))/var(--n));max-width:76px;height:128px;margin:0 2px}
+  .hang+.hang{margin-left:2px}
   .hang .hook{top:-12px}
   .hang .plate.card{width:100%;height:100%;padding:6px 3px 3px}
   .hang .card .ico{width:24px;height:24px;margin:2px 0}
@@ -549,7 +556,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .hang .card.mech .art{height:30px;margin:1px 0}
   .hang .card.mech .stats{margin-top:2px;padding-top:2px}
   .hang .card.mech .stats b{font-size:15px}
-  .hang .card.mech .stats i,.card.mech .stats i{font-size:0}.hang .card.mech .stats i::first-letter,.card.mech .stats i::first-letter{font-size:12px}
+  .card.mech .stats i svg{width:11px;height:11px}
   .hang .card .kw{display:none}
   .hang .lens{right:-3px;bottom:-3px;width:26px;height:26px;font-size:14px}
   .hang.armed{transform:translateY(-14px)}
@@ -661,6 +668,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .hand{padding-top:12px;--n:5}
   .hand>.rail{top:4px;height:6px}
   .hang{width:calc(min(100px, (100vw - 340px)/var(--n)));height:96px;margin:0 2px}
+  .hang+.hang{margin-left:2px}
   .hang .hook{top:-12px;transform:scale(.6)}
   .hang .plate.card{width:100%;height:100%;padding:5px 3px 3px}
   .hang .card .ico{width:20px;height:20px;margin:1px 0}
@@ -669,7 +677,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .hang .card p{font-size:12px;line-height:1.05;padding-top:2px}
   .hang .card.mech .art{height:22px;margin:1px 0}
   .hang .card.mech .stats{margin-top:1px;padding-top:1px}
-  .hang .card.mech .stats b{font-size:13px}.hang .card.mech .stats i{font-size:0}.hang .card.mech .stats i::first-letter{font-size:12px}
+  .hang .card.mech .stats b{font-size:13px}.card.mech .stats i svg{width:10px;height:10px}
   .hang .lens{width:26px;height:26px;right:-3px;bottom:-3px;font-size:13px}
   .hang.armed{transform:translateY(-12px)}
   .hold{align-self:start;margin-top:12px}

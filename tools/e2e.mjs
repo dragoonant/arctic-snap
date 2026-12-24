@@ -139,7 +139,14 @@ const sceneInfo = (page) =>
 
 /** Tap one of your figures, then a lit bay: it moves. Returns what happened. */
 async function tapToMove(page) {
-  const unit = page.locator('.unit.ally').first();
+  // A tap on a mech whose skill is ready uses the skill (D42), so pick one that is cooling; use a skill first if all are ready.
+  if (!(await page.locator('.unit.ally:not(.sk-ready)').count())) {
+    await page.locator('.unit.ally.sk-ready').first().click();
+    if (await page.locator('.unit.sk-armed').count()) await page.keyboard.press('Escape');
+    await idle(page);
+    await page.waitForTimeout(400);
+  }
+  const unit = page.locator('.unit.ally:not(.sk-ready)').first();
   const before = await unit.boundingBox();
   const uid = await unit.getAttribute('data-uid');
   await unit.click();
@@ -153,13 +160,21 @@ async function tapToMove(page) {
   return { picked, lit, moved: Math.abs(after.x - before.x) > 4 || Math.abs(after.y - before.y) > 4, cleared: (await page.locator('.unit.picked').count()) === 0 };
 }
 
-/** Opens inspect on a figure: tap it (once or twice: the first tap of your own figure picks it up). */
+/** Opens inspect on a figure: a right click (D42; a tap may use its skill or pick it up). */
 async function openInspect(page, sel) {
-  for (let i = 0; i < 3 && !(await page.locator('.inspect').count()); i++) {
-    await page.locator(sel).first().click();
-    await page.waitForTimeout(220);
-  }
+  await page.locator(sel).first().click({ button: 'right' });
   await page.waitForSelector('.inspect');
+}
+
+/** Opens inspect on a figure with a long press, the way a phone does it. */
+async function longPress(page, sel) {
+  const b = await page.locator(sel).first().boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.35);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  return (await page.locator('.inspect').count()) > 0;
 }
 
 const idle = (page) => page.waitForFunction(() => !document.querySelector('.fight.busy'), null, { timeout: 30000 });
@@ -528,7 +543,7 @@ async function m19(browser, url) {
     check(!!wing, `withdraw: a wingmate stands on the board (${wing?.name}, Hull ${wing?.hull})`);
     const turnBefore = await w.page.evaluate(() => document.querySelector('.where p')?.textContent ?? '');
     const discardBefore = await w.page.locator('.pile.discard').getAttribute('aria-label');
-    await w.page.locator(`.unit.ally[data-uid="${wing.uid}"] .lens`).click();
+    await w.page.locator(`.unit.ally[data-uid="${wing.uid}"]`).click({ button: 'right' });
     await w.page.waitForSelector('.inspect');
     const wbtn = w.page.locator('.inspect').getByRole('button', { name: new RegExp(`^Withdraw ${wing.name}`) });
     check((await wbtn.count()) === 1, 'withdraw: the wingmate details offer a Withdraw button');
@@ -785,9 +800,12 @@ async function main() {
     const mv = await tapToMove(page);
     check(mv.picked > 0 && mv.lit > 0, `tapping your figure picks it up and lights its legal bays (${mv.lit} lit)`);
     check(mv.moved && mv.cleared, 'tapping a lit bay moves the figure there and clears the selection');
-    await page.locator('.unit.ally').first().click();
+    await page.locator('.unit.ally:not(.sk-ready)').first().click();
     await page.mouse.click(8, 8);
     check((await page.locator('.unit.picked').count()) === 0, 'tapping elsewhere cancels a picked figure');
+    check(await longPress(page, '.unit.foe'), 'holding a figure still opens its details');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
 
     // inspect: a unit and a hand card, in place
     await openInspect(page, '.unit.ally');
@@ -861,16 +879,17 @@ async function main() {
       await goFight(sk.page);
       await sk.page.waitForSelector('.screen.fight');
       await sk.page.waitForTimeout(500);
-      const btn = sk.page.locator('.unit.ally .skill').first();
-      check((await btn.count()) === 1 && (await btn.evaluate((e) => e.classList.contains('ready'))), "Mako's skill button is lit when the fight starts");
-      const box = await btn.boundingBox();
-      check(box && box.width >= 44 && box.height >= 44, `the skill button is at least 44 px (${box && Math.round(box.width)}x${box && Math.round(box.height)})`);
+      const ace = sk.page.locator('.unit.ally.sk-ready').first();
+      check((await ace.count()) === 1 && (await sk.page.locator('.unit.ally.sk-ready .sk-text').count()) === 1, "Mako's mech pulses with 'Skill ready' when the fight starts");
+      check((await sk.page.locator('.unit.ally .skill, .unit .lens').count()) === 0, 'no skill button and no lens on the board figures');
+      const box = await ace.boundingBox();
+      check(box && box.width >= 44 && box.height >= 44, `the mech to tap is at least 44 px (${box && Math.round(box.width)}x${box && Math.round(box.height)})`);
       await shot(sk.page, 'm6-02-fight-skill-ready');
-      await btn.click();
+      await ace.click();
       await idle(sk.page);
       await sk.page.waitForTimeout(400);
-      const cool = sk.page.locator('.unit.ally .skill').first();
-      check((await cool.evaluate((e) => e.classList.contains('cool'))) && /\d/.test(await cool.innerText()), `using Mako's skill leaves the button cooling (${(await cool.innerText()).trim()})`);
+      const cool = sk.page.locator('.unit.ally.is-ace');
+      check(!(await cool.evaluate((e) => e.classList.contains('sk-ready'))) && /^\d+$/.test((await cool.getAttribute('data-skill')) ?? '') && /\d/.test(await cool.locator('.t-sk').innerText()), `tapping Mako's mech uses the skill and shows the turns left (${(await cool.getAttribute('data-skill'))})`);
       const rigAt = await waitForHouseCard(sk.page, 'rig');
       check(rigAt >= 0, 'a Rig card reaches the hand');
       if (rigAt >= 0) {
@@ -882,10 +901,7 @@ async function main() {
         const chip = await sk.page.locator('.unit.ally .gear.rig').first().boundingBox();
         check(chip && chip.height <= 24, `the Rig chip is one line of text, not a box (${chip && Math.round(chip.height)} px tall)`);
         await shot(sk.page, 'm6-03-rig-chip');
-        await sk.page.locator('.unit.ally').first().click();
-        await sk.page.waitForTimeout(250);
-        if (!(await sk.page.locator('.inspect').count())) await sk.page.locator('.unit.ally').first().click();
-        await sk.page.waitForSelector('.inspect');
+        await openInspect(sk.page, '.unit.ally');
         check(/Mako/.test(await sk.page.locator('.inspect').innerText()) && /Hull \d+ \(\d+ \+\d+ Mako\)/.test(await sk.page.locator('.inspect').innerText()), 'inspect of a piloted mech shows the frame plus the pilot bonus');
         await shot(sk.page, 'm6-04-inspect-piloted');
       }
@@ -1134,12 +1150,12 @@ async function main() {
       await look('fight');
       const sf = await figuresLoaded(v.page);
       if (sf.n < 2 || sf.bad.length) bad.push(`figures not loaded: ${JSON.stringify(sf)}`);
-      const cyc = await v.page.evaluate(() => Math.min(...[...document.querySelectorAll('.fight .unit.fig .bs-cyc b')].map((b) => parseFloat(getComputedStyle(b).fontSize))));
-      if (!(cyc >= 28)) bad.push(`Cycle numeral only ${cyc}px`);
-      // keyword chips are shown on phone plates too: a chip row in portrait, a count chip in landscape
+      const cyc = await v.page.evaluate(() => Math.min(...[...document.querySelectorAll('.fight .unit.fig .t-cyc b, .fight .unit.fig .t-hull b, .fight .unit.fig .t-pow b')].map((b) => parseFloat(getComputedStyle(b).fontSize))));
+      if (!(cyc >= 14)) bad.push(`a stat number on a figure is only ${cyc}px`);
+      // keyword chips show on phones too: the first one in portrait, a count chip in landscape
       if (w <= 500 || h <= 540) {
-        const chips = await v.page.evaluate(() => [...document.querySelectorAll('.fight .unit.fig .bs-kw em, .fight .unit.fig .bs-kwc')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).display !== 'none'; }).length);
-        if (chips < 1) bad.push('no keyword chip is visible on the phone plates');
+        const chips = await v.page.evaluate(() => [...document.querySelectorAll('.fight .unit.fig .t-kw em')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).display !== 'none'; }).length);
+        if (chips < 1) bad.push('no keyword chip is visible on the phone figures');
       }
       await shot(v.page, `z-${tag}-fight`);
       // inspect and a pile at this size

@@ -20,9 +20,9 @@ Approved by the owner on 2026-12-07 after a three-way audition (`docs/audition/`
 | Typefaces | A stencil display face for headings and numerals; a plain humanist sans for everything read; both bundled |
 | Frame shapes | Riveted plates with clipped corners; rails and hooks instead of slots |
 | Title screen | The duty roster: the current Watch-holder at the top, every relieved pilot below with the date |
-| HUD | Lamp rows for Heat with a red aura round the figure that widens and brightens toward the cap (pulsing one step below it), a stencilled numeral for the Cycle timer, a supply hoist for Resupply |
+| HUD | On the fight board (D42): stencilled badges on each figure, Hull in a heart, Power by a blade, the Cycle numeral in a chalk hexagon, Heat as flame pips with a red aura round the figure that widens and brightens toward the cap; a supply hoist for Resupply |
 | Event feed / log | A drawer: the watch log, written as dated log lines |
-| Unit cards | Mech plate with the pilot's portrait (Korean webcomic style, D9) clipped to a corner |
+| Unit cards | In the hand and deck: mech plate with the pilot's portrait (Korean webcomic style, D9). On the fight board there are no plates: the mechs stand in the painted scene (D42) |
 | Prompts and modals | Chalkboard slates |
 | Transitions | A hangar shutter rolling down and up |
 | Music and voice | Not decided (M4) |
