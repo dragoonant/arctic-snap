@@ -907,6 +907,59 @@ async function main() {
       await ch.ctx.close();
     }
 
+    // The go button stays in view on a landscape tablet however long the stop's wave list is (owner, 2026-12-24).
+    {
+      const tab = await newPage(browser, url, { width: 1000, height: 703 }, 1);
+      await startMap(tab.page);
+      await tab.page.locator('.mnode.k-boss').first().click();
+      await tab.page.waitForSelector('.nodeinfo .go-bar .btn');
+      const seen = await tab.page.evaluate(() => {
+        const g = document.querySelector('.nodeinfo .go-bar .btn');
+        const r = g.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return r.top >= 0 && r.bottom <= innerHeight && (top === g || g.contains(top));
+      });
+      check(seen, 'the go button is on screen and uncovered with the boss selected at 1000x703');
+      await tab.ctx.close();
+    }
+
+    // A cleared field waits for the wave's count; the notice offers to bring it in early (D40).
+    {
+      const cw = await newPage(browser, url, { width: 1280, height: 720 }, 1);
+      await startClimb(cw.page);
+      await launch(cw.page);
+      await idle(cw.page);
+      await cw.page.waitForTimeout(600);
+      const left = await cw.page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem('long-watch-save'));
+        const find = (o) => {
+          if (!o || typeof o !== 'object') return null;
+          if (o.lanes && o.lanes.enemy && Array.isArray(o.waves)) return o;
+          for (const v of Object.values(o)) { const r = find(v); if (r) return r; }
+          return null;
+        };
+        const f = find(save);
+        f.lanes.enemy = [[], []];
+        f.pending = [];
+        localStorage.setItem('long-watch-save', JSON.stringify(save));
+        return f.waves.length;
+      });
+      await cw.page.reload();
+      await cw.page.getByRole('button', { name: /Continue/ }).click();
+      await cw.page.waitForSelector('.screen.fight');
+      await idle(cw.page);
+      check(left > 0 && (await cw.page.locator('.callwave:visible').count()) === 1 && (await cw.page.locator('.unit.foe').count()) === 0, 'a cleared field with a wave to come shows the Field clear notice and no enemies');
+      await cw.page.getByRole('button', { name: /Hold/ }).click();
+      await idle(cw.page);
+      check((await cw.page.locator('.unit.foe').count()) === 0 && (await cw.page.locator('.screen.fight').count()) === 1, 'holding a turn on a cleared field does not bring the wave or end the fight');
+      await shot(cw.page, 'm20-01-field-clear');
+      await cw.page.locator('.callwave button').click();
+      await idle(cw.page);
+      await cw.page.waitForTimeout(600);
+      check((await cw.page.locator('.unit.foe').count()) > 0 && (await cw.page.locator('.callwave:visible').count()) === 0, 'Bring them in now brings the wave and hides the notice');
+      await cw.ctx.close();
+    }
+
     // mid-fight reload on a second run (the first is already over)
     const mid = await newPage(browser, url, { width: 1280, height: 720 }, 2);
     await startClimb(mid.page);

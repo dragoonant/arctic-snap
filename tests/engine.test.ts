@@ -39,7 +39,8 @@ const pick = (n: number, len: number): number => Math.abs(Math.imul(n + 1, 26544
 
 /** Deterministic pick from the legal actions, so two fights given the same step numbers do the same thing. */
 const stepAt = (b: Battle, i: number): string[] => {
-  const actions = b.legalActions();
+  // Calling the wave in early is left out, so the step numbers below keep reaching the moments this fight was built to show.
+  const actions = b.legalActions().filter((a) => a.type !== 'callWave');
   if (actions.length > 0) b.apply(actions[pick(i, actions.length)]);
   return b.takeEvents().map((e) => e.text);
 };

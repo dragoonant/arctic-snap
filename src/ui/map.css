@@ -25,6 +25,8 @@
 .map .stage{grid-column:2;padding:4rem 8rem 10rem}
 .map .side{display:flex;flex-direction:column;gap:12rem;min-height:0;grid-column:3}
 .map .infopanel{flex:0 0 auto;--c:14px;padding:14rem 16rem;max-height:58%;overflow:auto}
+.map .infopanel .go-bar{position:sticky;bottom:-14rem;margin:8rem -16rem -14rem;padding:10rem 16rem 14rem;background:linear-gradient(rgba(176,160,140,0),#b9a892 14rem);z-index:2}
+.map .infopanel .go-bar .btn{width:100%}
 .map .infopanel .sub{color:#5b4a39;font-size:14rem}
 .map .nodeinfo{display:flex;flex-direction:column;gap:8rem}
 .map .nodeinfo h3{font-size:22rem;color:var(--shadow);letter-spacing:.05em}

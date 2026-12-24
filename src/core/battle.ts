@@ -286,6 +286,15 @@ export class Battle {
     return true;
   }
 
+  /** Brings the next wave in now instead of waiting out its timer. Free: the turn goes on. */
+  callWave(): boolean {
+    if (this.whyNot({ type: 'callWave' }) !== null) return false;
+    this.emit('info', 'You call the next wave in.', []);
+    this.releaseWave();
+    this.placePending();
+    return true;
+  }
+
   /** Redraws the hand. Free when fully charged, otherwise it ends the turn. */
   resupply(): boolean {
     const s = this.state;
@@ -362,6 +371,7 @@ export class Battle {
       const a: Action = { type: 'withdraw', uid: u.uid };
       if (this.whyNot(a) === null) out.push(a);
     }
+    if (this.whyNot({ type: 'callWave' }) === null) out.push({ type: 'callWave' });
     out.push({ type: 'resupply' }, { type: 'pass' });
     return out;
   }
@@ -423,6 +433,8 @@ export class Battle {
         if (!s.fielded.some((c) => c.unit.id === u.def.id)) return `${u.def.name} has no card to go back to.`;
         return null;
       }
+      case 'callWave':
+        return s.waves.length > 0 ? null : 'No more waves are coming.';
       default:
         return 'That is not an action.';
     }
@@ -442,6 +454,8 @@ export class Battle {
         return this.resupply();
       case 'withdraw':
         return this.withdraw(action.uid);
+      case 'callWave':
+        return this.callWave();
       default:
         return this.pass();
     }
@@ -996,8 +1010,8 @@ export class Battle {
 
     if (s.waves.length > 0) {
       s.waveTimer -= 1;
-      const fieldEmpty = this.allUnits('enemy').length === 0 && s.pending.length === 0;
-      if (s.waveTimer <= 0 || fieldEmpty) this.releaseWave();
+      // A cleared field does not hurry the next wave (owner, 2026-12-24): the player keeps playing until its timer runs out, or calls it in.
+      if (s.waveTimer <= 0) this.releaseWave();
     }
     this.placePending();
     if (this.checkWon()) return;

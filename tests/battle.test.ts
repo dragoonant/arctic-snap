@@ -113,11 +113,30 @@ describe('battle rules', () => {
     expect(b.state.result).toBe('lost');
   });
 
-  it('clearing every wave wins the fight', () => {
+  it('a cleared field does not hurry the next wave: it comes when its count runs out', () => {
+    const b = setup([], [unit({ hull: 1, cycle: 9 })], { cycle: 1 }, [{ units: [unit({ hull: 1, cycle: 9 })], delay: 3 }]);
+    b.pass(); // the ace clears the field
+    expect(b.state.result).toBe('ongoing');
+    expect(b.allUnits('enemy')).toHaveLength(0);
+    b.pass();
+    expect(b.allUnits('enemy')).toHaveLength(0);
+    b.pass(); // third turn: the count runs out
+    expect(b.allUnits('enemy')).toHaveLength(1);
+    b.pass();
+    expect(b.state.result).toBe('won');
+  });
+
+  it('the next wave can be called in early, and that does not use the turn', () => {
     const b = setup([], [unit({ hull: 1, cycle: 9 })], { cycle: 1 }, [{ units: [unit({ hull: 1, cycle: 9 })], delay: 5 }]);
     b.pass();
-    expect(b.state.result).toBe('ongoing');
+    expect(b.allUnits('enemy')).toHaveLength(0);
+    expect(b.legalActions().some((a) => a.type === 'callWave')).toBe(true);
+    const turn = b.state.turn;
+    expect(b.apply({ type: 'callWave' })).toBe(true);
+    expect(b.state.turn).toBe(turn);
     expect(b.allUnits('enemy')).toHaveLength(1);
+    expect(b.whyNot({ type: 'callWave' })).toBe('No more waves are coming.');
+    expect(b.legalActions().some((a) => a.type === 'callWave')).toBe(false);
     b.pass();
     expect(b.state.result).toBe('won');
   });

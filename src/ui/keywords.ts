@@ -57,7 +57,7 @@ export const TERMS: { key: string; name: string; text: string }[] = [
   { key: 'scrap', name: 'Scrap', text: 'A free card that repairs 1 Hull on an ally and is used up.' },
   { key: 'free', name: 'Free', text: 'A card marked Free does not use your turn.' },
   { key: 'exhaust', name: 'Used up', text: 'A card marked Used up leaves the fight once played.' },
-  { key: 'wave', name: 'Wave', text: 'Enemies arrive in waves. The counter at the top says how many turns until the next one. If the field is empty, it comes at once.' },
+  { key: 'wave', name: 'Wave', text: 'Enemies arrive in waves. The counter at the top says how many turns until the next one. Clearing the field does not hurry it: keep playing, or bring it in early from the wave counter.' },
   { key: 'carry', name: 'Carried damage', text: 'Hull is not repaired between fights: every mech starts the next fight with the Hull it ended the last one with. Repairs made during a fight stay. A stop can repair the whole squad instead of giving its reward, and beating a band boss repairs everyone.' },
   { key: 'wrecked', name: 'Wrecked', text: 'A wingmate that has been destroyed once. Its Hull ceiling is halved until the squad is repaired at a stop or after a band boss. If it is destroyed again while Wrecked, the mech is lost for the rest of the climb; its pilot survives and waits on the bench for a seat in another mech.' },
   { key: 'withdraw', name: 'Withdraw', text: 'Open the details of one of your wingmates on the board (tap it twice) and press Withdraw. It costs no turn: the mech leaves the board and its card goes to your discard pile with the Hull it has left, along with its Rigs. Getting it back means drawing and playing its card again. The ace cannot withdraw.' },

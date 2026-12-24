@@ -112,6 +112,9 @@ export function fightScreen(resumed: boolean): Screen {
   const discardBtn = h('button', { class: 'pile discard', type: 'button', onclick: () => showPile('discard') });
   const handEl = h('div', { class: 'hand', role: 'group', 'aria-label': 'Your hand' });
   const holdBtn = button([h('b', { text: 'Hold' }), h('span', { text: 'End turn' })], () => perform({ type: 'pass' }), { aria: 'Hold: end the turn', wrapCls: 'hold' });
+  const callBtn = button('Bring them in now', () => { if (!busy) void perform({ type: 'callWave' }); }, { aria: 'Bring the next wave in now. Free.', cls: 'small' });
+  const callEl = h('div', { class: 'callwave', role: 'status' });
+  callEl.style.display = 'none';
   const logBtn = h('button', { class: 'logbtn plate', type: 'button', 'aria-label': 'Open the watch log', onclick: () => openLog() });
   const fxHost = h('div', { class: 'fxhost', 'aria-hidden': 'true' });
   const floats = h('div', { class: 'floats', 'aria-hidden': 'true' });
@@ -133,6 +136,7 @@ export function fightScreen(resumed: boolean): Screen {
     problemLine(),
     hymnBar,
     board,
+    callEl,
     scene.front,
     h('footer', { class: 'zone' }, h('div', { class: 'rail d' }), hoistBtn, drawBtn, handEl, discardBtn, holdBtn, logBtn),
     hint,
@@ -266,6 +270,13 @@ export function fightScreen(resumed: boolean): Screen {
 
   function renderWave(): void {
     const w = waveInfo();
+    const s = battle.state;
+    const clear = s.result === 'ongoing' && s.waves.length > 0 && s.pending.length === 0 && battle.allUnits('enemy').length === 0;
+    callEl.style.display = clear ? '' : 'none';
+    if (clear) {
+      const n = Math.max(1, s.waveTimer);
+      callEl.replaceChildren(h('b', { class: 'st', text: 'Field clear' }), h('span', { text: `Next wave in ${n} ${n === 1 ? 'turn' : 'turns'}. Keep playing cards, or` }), callBtn);
+    }
     waveEl.replaceChildren(h('b', { class: 'n st', text: w.n }), h('span', {}, h('b', { text: w.label }), w.text));
     waveEl.setAttribute('aria-label', `${w.label}: ${w.text}. Open to see what is coming.`);
   }
@@ -376,8 +387,8 @@ export function fightScreen(resumed: boolean): Screen {
     });
     openSlate({
       title: 'What is coming',
-      body: [h('p', { class: 'sub', text: s.waves.length ? 'A wave also arrives at once if the field is empty.' : 'No more waves. Clear the field to win.' }), ...rows],
-      buttons: [{ label: 'Close' }],
+      body: [h('p', { class: 'sub', text: s.waves.length ? 'A wave arrives when its count runs out, even if the field is clear. You can bring the next one in now; it does not use your turn.' : 'No more waves. Clear the field to win.' }), ...rows],
+      buttons: s.waves.length && !busy ? [{ label: 'Bring the next wave in now', color: 'var(--rust, #c4622d)', onClick: () => void perform({ type: 'callWave' }) }, { label: 'Close' }] : [{ label: 'Close' }],
     });
   }
 

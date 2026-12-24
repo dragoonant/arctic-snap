@@ -548,3 +548,12 @@ Known soft spots:
 Code: fight rules in `src/core/battle.ts`, run rules in `src/core/run.ts`,
 Watch rules in `src/core/watch.ts`, content in `src/data/content.ts`, screens
 in `src/ui/screens/`.
+
+### Waves keep their timer (D40, 2026-12-24)
+
+Clearing the field no longer brings the next wave at once. It arrives when its
+count runs out, and until then the player keeps playing cards. "Bring them in
+now" (the `callWave` action, free) calls it early, from the Field clear notice
+or the wave drawer. `npm run sim` with the rule, 100 climbs a pilot: Kestrel 52,
+Pip and Pop 49, Ione 49, Mako 48, Old Bram 48, Falk 41. No content numbers were
+changed for it. The look-ahead bot almost never calls a wave early.

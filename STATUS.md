@@ -2,18 +2,18 @@
 
 Rewrite this file at the end of every milestone; do not append.
 
-**As of:** 2026-12-24 | **Milestone:** M15 to M19 done and live: branching climb map with new stops, painted map and battle scenes, layered figures on the fight board, the balance retune to about 1 climb in 2, the counting title ("Watch Zero"), and the cleanup pass. Nothing is in progress.
+**As of:** 2026-12-24 | **Milestone:** M15 to M19 done and live, plus two owner fixes from the first playtest (D40 waves keep their timer, D41 the map's go button stays in view): branching climb map with new stops, painted map and battle scenes, layered figures on the fight board, the balance retune to about 1 climb in 2, the counting title ("Watch Zero"), and the cleanup pass. Nothing is in progress.
 
 ## What works now
 | Area | State | Evidence |
 |---|---|---|
 | Title (D39) | Shown title counts the climbs won: "Watch Zero", "Watch One", ... on the title screen, the browser tab, the opening's last card and the victory screen | `tests/gametitle.test.ts`; `npm run e2e` (victory at 1280 and 390 wide) |
-| Fight rules | Lanes, Cycle timers, Heat, 20 keywords, waves; enemies at Cycle 0 act first; Withdraw | `npm test`: 197 tests |
+| Fight rules | Lanes, Cycle timers, Heat, 20 keywords; enemies at Cycle 0 act first; Withdraw. Waves come only when their count runs out, even on a cleared field; "Bring them in now" calls the next one early for free (D40) | `npm test`: 198 tests; `npm run e2e` |
 | Attrition (D19 to D22) | Hull carries between fights; Wrecked, then lost; benched pilots reseated at stops; field repair | `tests/`; `npm run e2e` (Withdraw, field repair, bench) |
 | Climb map (D32, D33, D37) | A branching web of stops per band, about 24 stops and 15 fights a climb. Stops: fights, elite fights, bosses, wrecks (3 mods offered), traders, tune-up bays, rescues, 24 story events. Fights pay Salvage; traders and rescues spend it | `tests/map.test.ts`, `tests/stops.test.ts`; `npm run e2e`; `docs/shots/m15-*.jpg` |
 | Painted scenes (D34, D35) | A painted backdrop per band on the map and in fights, with parallax and weather in fights; 24 event pictures | `docs/shots/m15-*.jpg`, `m17-*.jpg`; `?scene=<band>` preview |
 | Fight board | Layered animated figures (44 kits) with idle motion, flinch and slump; cut-out fallback. Lit shots, ten weapon types, damage-scaled hits, break-apart deaths, pilot speech tags | `npm run e2e`; `docs/shots/m17-*.jpg` |
-| Balance (D36) | Look-ahead bot, 100 climbs a pilot: Mako 55, Pip and Pop 52, Kestrel 51, Falk 51, Old Bram 48, Ione 48 | `npm run sim`; `docs/design.md` "Balance (as of M18)" |
+| Balance (D36) | Look-ahead bot, 100 climbs a pilot, with the D40 wave rule: Kestrel 52, Pip and Pop 49, Ione 49, Mako 48, Old Bram 48, Falk 41 | `npm run sim`; `docs/design.md` "Balance (as of M18)" |
 | The Watch | Winner saved as the next Cradle boss; holder locked; relief perk | `tests/watch.test.ts` |
 | Houses, pilots, house cards | 3 houses, 6 aces, 21 pilots with a stat bonus and a cooldown skill, Rigs, Hymns, Stances, short pilot lines | `tests/houses.test.ts`, `tests/pilots.test.ts`, `tests/housecards.test.ts` |
 | Engine contract | Plain-JSON fight and run state, `legalActions`, `whyNot`, `apply`; run-level `legalMoves`, `moveTo` | `tests/engine.test.ts`; sim invariants |
@@ -33,7 +33,7 @@ No open questions. Defaults the owner has not yet seen in play: D21 (Withdraw is
 ## Short of done
 - **Art source:** the GPU PC could not be reached on 2026-12-24, so the ten backdrops and 24 event pictures came from hosted image services and are more painterly than the mechs. The Cradle map panel is the weakest. Two event pictures (toll booth, shrine) show in-world lettering. Repaint with `tools/art/scenes.mjs` and `tools/art/events.mjs` on the PC.
 - `dock-marine` and `warden-lancer` have no art or kit and use the stand-in figure.
-- Balance: the Wastes killed nobody in 600 bot climbs; 45 of Ione's 52 losses are the Furnace (her 6 Hull against its vent of 6, decided by whether a Reinforced Frame is offered); Mako wins 24 of 100 without Jury-Rig; Pip and Pop's losses lean early (20 in the Cloud layer). The bot cannot solve the puzzle bosses and never reseats a benched pilot.
+- Balance: Falk sits at the bottom of the band (41) since D40; the Wastes killed nobody in 600 bot climbs; 45 of Ione's 52 losses are the Furnace (her 6 Hull against its vent of 6, decided by whether a Reinforced Frame is offered); Mako wins 24 of 100 without Jury-Rig; Pip and Pop's losses lean early (20 in the Cloud layer). The bot cannot solve the puzzle bosses and never reseats a benched pilot.
 - Turn length measured about 11% longer after the battle makeover on a machine with no GPU; not measured on a real one.
 - e2e does not cover an elite win on a phone or the victory screen in phone landscape.
 - Nobody has played a full climb by hand on this build, and no audio has been heard.

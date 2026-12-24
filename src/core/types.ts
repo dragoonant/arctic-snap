@@ -356,6 +356,7 @@ export type Action =
   | { type: 'skill'; uid: number; target?: Target }
   | { type: 'withdraw'; uid: number }
   | { type: 'resupply' }
+  | { type: 'callWave' }
   | { type: 'pass' };
 
 /** A Wrecked frame's Hull ceiling. */

@@ -349,3 +349,8 @@
 .fight .hold .btn,.fight .hold .btn b,.fight .hold .btn span{color:#04100a}
 .fight .card .rules,.fight .card .desc,.fight .card p,.fight .card .txt{color:#000}
 .fight .base .lbl{color:#3a2a1c}
+
+/* Field clear, a wave still to come: say so and offer to bring it in (owner, 2026-12-24). */
+.fight .callwave{position:absolute;right:3%;top:44%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6rem;width:min(300rem,38vw);padding:12rem 14rem;text-align:center;color:var(--chalk);font-size:14rem;line-height:1.3;background:rgba(18,22,20,.93);border:2px solid #d9a441;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.fight .callwave b{font-size:20rem;letter-spacing:.08em;color:#f0c060}
+@media (max-aspect-ratio:1/1){.fight .callwave{right:auto;left:50%;top:43.5%;transform:translate(-50%,-50%);width:94vw;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:8px 10px;font-size:13px}.fight .callwave b{font-size:16px}}

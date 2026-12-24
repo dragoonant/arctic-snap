@@ -175,8 +175,8 @@ export function mapScreen(): Screen {
       body.push(h('h3', { class: 'st', text: KIND_NAME[k] ?? k }), h('p', { class: 'sub', text: BLURB[k] ?? '' }));
       if (s.kind === 'rescue') body.push(h('p', { class: 'sub', text: `If you fight, a short single-wave skirmish: ${s.encounter.name}.` }));
     }
-    body.push(button(why === null ? `Go to ${s.kind === 'fight' ? s.encounter.name : KIND_NAME[k]}` : 'Cannot go there', () => walkTo(selected!), { cls: 'confirm-btn small', color: 'var(--green)', disabled: why !== null }));
-    if (why !== null) body.push(h('p', { class: 'why', text: why }));
+    // The go button stays in view however long the wave list is (owner, 2026-12-24: it was scrolled out of sight on a landscape tablet).
+    body.push(h('div', { class: 'go-bar' }, button(why === null ? `Go to ${s.kind === 'fight' ? s.encounter.name : KIND_NAME[k]}` : 'Cannot go there', () => walkTo(selected!), { cls: 'confirm-btn small', color: 'var(--green)', disabled: why !== null }), why !== null ? h('p', { class: 'why', text: why }) : ''));
     info.replaceChildren(...body.map((b) => b ?? ''));
   }
   drawInfo();
