@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/core/battle';
 import { CardDef, Encounter, OrdnanceCard, UnitDef } from '../src/core/types';
-import { FIGHT, playFight, score, takeTurn } from '../tools/bot';
+import { FIGHT, chooseRoute, playFight, playStop, score, takeTurn } from '../tools/bot';
+import { Run } from '../src/core/run';
+import { BANDS, EMBERLANCE_DECK, HOUSE_POOLS, KESTREL, MODS, ORDNANCE_POOL, PILOT_DEFS, RECRUITS } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
 
 const unit = (over: Partial<UnitDef> = {}): UnitDef => ({ id: 'u', name: 'Unit', hull: 10, power: 3, cycle: 3, heatCap: 4, heatPerAttack: 0, color: 0, ...over });
 const ord = (id: string, effect: OrdnanceCard['effect'], target: OrdnanceCard['target'] = 'enemy'): OrdnanceCard => ({ kind: 'ordnance', id, name: id, text: '', target, effect });
@@ -35,5 +38,39 @@ describe('the look-ahead bot', () => {
     const lost = b.fork();
     lost.state.result = 'lost';
     expect(score(b, ctx())).toBeGreaterThan(score(lost, ctx()));
+  });
+});
+
+
+describe('the bot on the climb map', () => {
+  it('walks every stop that is not a fight on many seeds without getting stuck, and never spends Salvage it lacks', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = new Run({ ace: KESTREL, deck: EMBERLANCE_DECK, bands: BANDS, events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: HOUSE_POOLS['Emberlance'], mods: MODS, pilots: PILOT_DEFS }, seed);
+      run.salvage = 40;
+      const kinds = new Set<string>();
+      for (let guard = 0; guard < 200 && run.status === 'active'; guard++) {
+        if (run.phase === 'move') {
+          const moves = run.legalMoves();
+          expect(moves.length).toBeGreaterThan(0);
+          expect(moves).toContain(chooseRoute(run));
+          run.moveTo(chooseRoute(run));
+          kinds.add(run.here().kind);
+          continue;
+        }
+        const stop = run.current()!;
+        if (stop.kind === 'fight' && run.visit?.type !== 'reward') {
+          // Count it as won without playing it out.
+          const b = run.startBattle();
+          b.state.result = 'won';
+          run.finishBattle(b);
+          continue;
+        }
+        playStop(run);
+        expect(run.salvage).toBeGreaterThanOrEqual(0);
+        if (run.phase === 'node' && run.visit?.type === 'rescue') run.leave();
+      }
+      expect(run.status).toBe('won');
+      expect(kinds.size).toBeGreaterThan(2);
+    }
   });
 });

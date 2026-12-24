@@ -178,7 +178,7 @@ export function kick(node: HTMLElement | undefined, dir: 1 | -1, px: number, ms:
 
 /** A short white flash of the picture itself (a heavy hit). */
 export function flashWhite(node: HTMLElement | undefined, ms: number): void {
-  const img = node?.querySelector<HTMLElement>('.sprite img, .sprite .fig-standin');
+  const img = node?.querySelector<HTMLElement>('.sprite .figrig:not(.hidden), .sprite>img.cut, .sprite .fig-standin');
   if (!img || !live()) return;
   img.animate([{ filter: 'brightness(6) saturate(0) drop-shadow(0 0 8px #fff)' }, { filter: 'brightness(2) saturate(.3)', offset: 0.5 }, { filter: 'brightness(1) saturate(1) drop-shadow(0 2rem 1rem rgba(0,0,0,.45))' }], { duration: ms, easing: 'ease-out' });
 }

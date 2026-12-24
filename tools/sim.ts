@@ -3,24 +3,23 @@
 import { it } from 'vitest';
 import { Battle, unitKeywords as unitKeywordsOf, unitMaxHull, unitPower } from '../src/core/battle';
 import { Action, MAX_RIGS, Unit } from '../src/core/types';
-import { Run, Stop } from '../src/core/run';
+import { Run, RunContent } from '../src/core/run';
 import { buildCradle } from '../src/core/watch';
-import { BOSS, FIGHT, playFight as playSmart, STOPS, StopPolicy, takeStop, Weights } from './bot';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOT_DEFS, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
+import { BOSS, FIGHT, chooseRoute, playFight as playSmart, playStop, STOPS, StopPolicy, Weights } from './bot';
+import { EVENTS } from '../src/data/events';
+import { BANDS, MODS, ORDNANCE_POOL, PILOT_DEFS, PILOTS, RECRUITS, SENTINEL, WATCH_ZERO } from '../src/data/content';
 
 const parts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
 // SIM_BOT=simple plays the old rule-following bot below instead of the look-ahead bot in `bot.ts`; SIM_TUNE and SIM_POLICY override the look-ahead bot's weights and stop choices; SIM_TRACE='The Furnace' prints the end of every fight lost there.
 // Knobs for ablation runs (most act on the old bot only): SIM_RUNS, SIM_PILOT (ace pilot name), SIM_NO_SKILLS, SIM_OFF=skill-id,..., SIM_ACE_ONLY, SIM_WING_ONLY, SIM_NO_RIG, SIM_NO_STANCE, SIM_NO_HYMN, SIM_DROP=card-id,... (take those cards out of the deck and the reward pool), SIM_NAIVE_BOT (the pre-M8 bot: first Stance in hand on the first body, never Stoke or Coolant, any Hymn including Descant of Drones with no Drone out, hoards all Scrap while a Scrap Cannon is in hand, fires the Cannon only with 2 Scrap, vents Falk's Heat as soon as he has 2 instead of when he is 2 short of overheating).
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
 const RUNS = Number(ENV.SIM_RUNS ?? 100);
-const REPAIR_AT = Number(ENV.SIM_REPAIR_AT ?? 0.5);
-const WRECKS_AT = Number(ENV.SIM_WRECKS_AT ?? 2);
 const WITHDRAW_AT = Number(ENV.SIM_WITHDRAW_AT ?? 1);
 /** SIM_TUNE='{"horizon":5}' overrides the look-ahead bot's weights for a trial run. */
 const TUNE: Partial<Weights> = ENV.SIM_TUNE ? JSON.parse(ENV.SIM_TUNE) : {};
 /** SIM_POLICY='{"squad":4}' overrides what the look-ahead bot does between fights. */
 const POLICY: StopPolicy = { ...STOPS, ...(ENV.SIM_POLICY ? JSON.parse(ENV.SIM_POLICY) : {}) };
-const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0, fights: 0, turns: 0 };
+const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0, fights: 0, turns: 0, stops: 0, elites: 0, traders: 0, tuneups: 0, rescues: 0, events: 0, salvage: 0, bought: 0, saves: 0 };
 
 let steps = 0;
 
@@ -263,15 +262,41 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
 let pilotDeaths = new Map<string, number>();
 let pilotReached = new Map<string, number>();
 
+/** A save made now must reopen exactly. Throws when it does not. */
+function roundTrip(run: Run, content: RunContent): void {
+  tally.saves++;
+  const text = JSON.stringify(run.toJSON());
+  if (text.includes('undefined') || text.includes('NaN')) throw new Error('the saved run holds undefined or NaN');
+  const back = Run.fromJSON(content, JSON.parse(text));
+  if (JSON.stringify(back.toJSON()) !== text) throw new Error(`a run saved at ${run.here().kind} did not reopen the same`);
+  if (back.salvage < 0 || run.salvage < 0) throw new Error('Salvage went below zero');
+}
+
 function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: number; houseCards: number }): { status: string; band: string } {
   const keep = (c: { id: string }): boolean => !ENV.SIM_DROP?.split(',').includes(c.id);
-  const cradle: Stop = { kind: 'fight', encounter: buildCradle(null, parts), boss: true, cradle: true, band: 'The Cradle' };
-  const run = new Run({ ace: pilot.ace, deck: pilot.deck.filter(keep), stops: [...CLIMB, cradle], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool.filter(keep), mods: MODS, pilots: PILOT_DEFS }, seed);
+  const content: RunContent = { ace: pilot.ace, deck: pilot.deck.filter(keep), bands: BANDS, cradle: buildCradle(null, parts), events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool.filter(keep), mods: MODS, pilots: PILOT_DEFS };
+  const run = new Run(content, seed);
   let band = '';
-  while (run.status === 'active') {
+  for (let guard = 0; run.status === 'active'; guard++) {
+    if (guard > 400) throw new Error(`the climb did not end (seed ${seed}, at ${run.here().kind})`);
+    if (run.phase === 'move') {
+      const moves = run.legalMoves();
+      if (moves.length === 0) throw new Error(`stuck on the map at ${run.here().kind} (seed ${seed})`);
+      const to = ENV.SIM_ROUTE === 'first' ? moves[0] : chooseRoute(run, POLICY);
+      if (!run.moveTo(to)) throw new Error('the bot chose a stop it cannot reach');
+      tally.stops++;
+      const here = run.here();
+      if (here.kind === 'fight' && here.elite) tally.elites++;
+      if (here.kind === 'trader') tally.traders++;
+      if (here.kind === 'tuneup') tally.tuneups++;
+      if (here.kind === 'rescue') tally.rescues++;
+      if (here.kind === 'event') tally.events++;
+      roundTrip(run, content);
+      continue;
+    }
     const stop = run.current()!;
     band = stop.band ?? band;
-    if (stop.kind === 'fight') {
+    if (stop.kind === 'fight' && run.visit?.type !== 'reward') {
       const b = run.startBattle();
       pilotReached.set(stop.encounter.name, (pilotReached.get(stop.encounter.name) ?? 0) + 1);
       if (ENV.SIM_BOT === 'simple') playFight(b, stats);
@@ -289,9 +314,10 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
       if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log(`TRACE seed ${seed} ${run.ace.name} hull ${run.aceHull}/${run.ace.hull} mods ${(run.ace.mods ?? []).join('+') || 'none'}, deck ${run.deck.map((c) => c.id).join(' ')}\n` + b.takeEvents().slice(-Number(ENV.SIM_TRACE_LAST ?? 60)).map((e) => e.text).join(' | '));
       if (b.state.result === 'ongoing') b.state.result = 'lost';
       if (b.state.result === 'lost') {
-          pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
-        }
+        pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
+      }
       run.finishBattle(b);
+      tally.salvage += run.lastReport.salvage;
       if (ENV.SIM_FULLHEAL) run.repairAll();
       if (ENV.SIM_HEAL_HULL) { run.aceHull = run.ace.hull; for (const c of run.deck) if (c.kind === 'unit') delete c.hullNow; }
       if (ENV.SIM_HEAL_ACE) run.aceHull = run.ace.hull;
@@ -299,31 +325,15 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
       if ((run.status as string) !== 'lost') {
         tally.wrecked += run.lastReport.wrecked.length;
         tally.lost += run.lastReport.lost.length;
+        roundTrip(run, content);
       }
       continue;
     }
-    if (ENV.SIM_BOT !== 'simple') {
-      if (takeStop(run, stop, POLICY) === 'repair') tally.repairs++;
-      continue;
-    }
-    const wingmates = run.deck.filter((c) => c.kind === 'unit').length;
-    // Field repair instead of the stop's reward once the ace is down a third of its Hull or a wingmate is Wrecked and the ace is hurt.
-    const wrecks = run.deck.filter((c) => c.kind === 'unit' && c.wrecked === true).length;
-    const aceLow = run.aceHull <= run.ace.hull * REPAIR_AT;
-    if (!ENV.SIM_NO_REPAIR && (aceLow || wrecks >= WRECKS_AT)) {
-      run.fieldRepair();
-      tally.repairs++;
-      run.advance();
-      continue;
-    }
-    const kind = stop.options.includes('holdfast') && wingmates < 5 ? 'holdfast' : stop.options.includes('salvage') ? 'salvage' : stop.options[0];
-    const offers = run.makeOffers(kind);
-    const mod = offers.find((o) => o.type === 'mod');
-    if (kind === 'holdfast' && offers[0]?.type === 'card') run.addCard(offers[0].card);
-    else if (mod?.type === 'mod') run.applyMod(mod.mod, 'ace');
-    run.advance();
+    if (run.visit?.type === 'rescue' && run.visit.fighting) throw new Error('a rescue fight is on but the stop is not a fight');
+    if (playStop(run, POLICY) === 'repair') tally.repairs++;
+    roundTrip(run, content);
   }
-  return { status: run.status, band };
+  return { status: run.status, band: band || run.here().band };
 }
 
 /**
@@ -356,6 +366,7 @@ export function simPilots(indices: number[]): void {
           `REACHED ${name}|` + [...pilotReached].map(([k, v]) => `${k}=${v}/${pilotDeaths.get(k) ?? 0}`).join('|'),
           `DEATHS ${name}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '),
           `PER CLIMB ${name}: field repairs ${per(tally.repairs)}, wingmates wrecked ${per(tally.wrecked)}, mechs lost ${per(tally.lost)}, withdrawals ${per(tally.withdrawn)}, skills ${per(stats.skills)}, house cards ${per(stats.houseCards)}, turns a fight ${(tally.turns / Math.max(1, tally.fights)).toFixed(1)}`,
+          `MAP ${name}: stops ${per(tally.stops)}, fights ${per(tally.fights)}, elites ${per(tally.elites)}, traders ${per(tally.traders)}, tune-ups ${per(tally.tuneups)}, rescues ${per(tally.rescues)}, events ${per(tally.events)}, Salvage paid ${per(tally.salvage)}, saves checked ${per(tally.saves)}`,
         ].join('\n'),
       );
     });

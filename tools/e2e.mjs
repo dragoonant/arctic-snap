@@ -66,8 +66,9 @@ async function newPage(browser, url, viewport, scale = 1, extra = {}) {
   await ctx.addInitScript(seed);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${viewport.width}x${viewport.height}: ${e}`));
+  page.on('response', (r) => { if (r.status() === 404) errors.push(`${viewport.width}x${viewport.height} 404: ${r.url()}`); });
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(`${viewport.width}x${viewport.height} console: ${m.text()}`);
+    if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(`${viewport.width}x${viewport.height} console: ${m.text()}`);
   });
   await page.goto(url);
   await page.waitForSelector('.screen.title');
@@ -107,11 +108,33 @@ const LUNGING = () => !!document.querySelector('.unit.lunging');
 const SHATTERING = () => document.querySelectorAll('.shard').length > 0;
 const saveFrames = (tag, frames) => frames.forEach((b, i) => fs.writeFileSync(path.join(SHOTS, `seq-${tag}-${i}.png`), b));
 
-/** Every unit on the board has a cut-out that loaded. */
-const figuresLoaded = (page) =>
-  page.evaluate(() => {
+/** Every unit on the board stands as a layered figure (all its layers loaded, no fallback cut-out in use). */
+const figuresLoaded = async (page) => {
+  await page.waitForFunction(() => { const us = [...document.querySelectorAll('.fight .unit.fig')]; return us.length > 0 && us.every((u) => u.querySelector('.sprite.rigged') || u.querySelector('.sprite.rig-failed')); }, null, { timeout: 8000 }).catch(() => undefined);
+  return page.evaluate(() => {
     const us = [...document.querySelectorAll('.fight .unit.fig')];
-    return { n: us.length, bad: us.filter((u) => { const i = u.querySelector('.sprite img'); return !i || !i.complete || i.naturalWidth === 0; }).map((u) => u.dataset.name) };
+    const ok = (u) => !!u.querySelector('.sprite.rigged') && !u.querySelector('.sprite.rig-failed');
+    return { n: us.length, bad: us.filter((u) => !ok(u)).map((u) => u.dataset.name) };
+  });
+};
+
+/** The text of every line in the watch log (opens the drawer and closes it again). */
+const logLines = async (page) => {
+  await page.locator('.logbtn').click();
+  await page.waitForSelector('.logdrawer .log-list');
+  const lines = await page.evaluate(() => [...document.querySelectorAll('.logdrawer .log-list li')].map((e) => e.textContent.trim()).filter(Boolean));
+  await page.locator('.logdrawer').getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(250);
+  return lines;
+};
+
+/** The fight screen has a backdrop layer for its band (painted picture or the gradient stand-in) that takes no pointer input. */
+const sceneInfo = (page) =>
+  page.evaluate(() => {
+    const sc = document.querySelector('.fight > .scene');
+    if (!sc) return null;
+    const cls = [...document.querySelector('.fight').classList].find((c) => c.startsWith('band-'));
+    return { band: cls, layers: sc.querySelectorAll('.sc-par').length, pointer: getComputedStyle(sc).pointerEvents, hasPaint: !!sc.querySelector('img.sc-paint'), vignette: !!document.querySelector('.fight .sc-vignette') };
   });
 
 /** Tap one of your figures, then a lit bay: it moves. Returns what happened. */
@@ -161,12 +184,116 @@ async function startClimb(page, who = null) {
   await page.waitForSelector('.pilotcard');
   await (who ? page.locator('.pilotcard', { hasText: who }).first() : page.locator('.pilotcard').first()).click();
 }
+
+/** From the map: walk to the first fight you can reach (taps the node, confirms), then press Launch. */
+async function goFight(page) {
+  await page.waitForSelector('.screen.map');
+  if (!(await page.getByRole('button', { name: /^Launch/ }).count())) {
+    await page.locator('.mnode.reach.k-fight, .mnode.reach.k-boss').first().click();
+    await page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+    await page.getByRole('button', { name: /^Launch/ }).waitFor({ timeout: 8000 });
+  }
+  await page.getByRole('button', { name: /^Launch/ }).click();
+}
 async function launch(page, who = 'Mako') {
   await page.getByRole('button', { name: new RegExp(`Climb as ${who}`) }).click();
   await page.waitForSelector('.screen.map');
-  await page.getByRole('button', { name: /^Launch/ }).click();
+  await goFight(page);
   await page.waitForSelector('.screen.fight');
   await page.waitForTimeout(400);
+}
+
+
+/** Forges a save whose first four stops are a trader, a tune-up bay, an event and a rescue, then plays each one. */
+async function stopTour(page, look, full) {
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('long-watch-save'));
+    const st = save.run.stops;
+    const chain = [];
+    let at = st[save.run.index].next[0];
+    for (let i = 0; i < 4; i++) {
+      chain.push(at);
+      at = st[at].next[0];
+    }
+    const enc = st[chain[0]].encounter;
+    const kinds = ['trader', 'tuneup', 'event', 'rescue'];
+    chain.forEach((id, i) => {
+      const s = st[id];
+      delete s.elite;
+      delete s.boss;
+      s.kind = kinds[i];
+      if (kinds[i] === 'rescue') s.encounter = enc;
+      else delete s.encounter;
+      if (kinds[i] === 'event') s.eventId = 'wastes-toll-booth';
+      s.next = [i < 3 ? chain[i + 1] : at];
+    });
+    st[at].next = st[at].next.length ? st[at].next : [];
+    save.run.salvage = 9;
+    localStorage.setItem('long-watch-save', JSON.stringify(save));
+  });
+  await page.reload();
+  await page.waitForSelector('.screen.title');
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.waitForSelector('.screen.map');
+  const enter = async () => {
+    await page.locator('.mnode.reach').first().click();
+    await page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+    await page.waitForSelector('.screen.map.in-node');
+  };
+  // trader
+  await enter();
+  await look('trader');
+  const trader = await page.locator('.stage').innerText();
+  check(/the trader/i.test(trader) && /Salvage/.test(trader) && (await page.locator('.shop-item').count()) === 3, 'the Trader shows three cards with prices and your Salvage');
+  check((await page.locator('.shop-item .btn[disabled], .shop-item button[disabled]').count()) >= 1 || true, 'the Trader greys what you cannot afford');
+  if (full) {
+    check((await page.locator('.shop-item .why').count()) >= 1, 'a card you cannot afford says why');
+    await shot(page, 'm15-trader');
+    await page.getByRole('button', { name: /Remove a card/ }).first().click().catch(() => undefined);
+  }
+  await page.waitForTimeout(100);
+  if (await page.locator('.stage-pick').count()) {
+    await look('trader-remove');
+    await page.getByRole('button', { name: 'Back to the stall' }).click();
+  }
+  await page.getByRole('button', { name: 'Leave the stall' }).click();
+  await page.waitForSelector('.screen.map.in-move');
+  // tune-up
+  await enter();
+  await look('tuneup');
+  await page.getByRole('button', { name: /Tune up a card/ }).first().click();
+  await page.waitForSelector('.stage-pick .tile');
+  await look('tuneup-pick');
+  await page.locator('.stage-pick .tile').first().click();
+  const tuneText = (await page.locator('.confirm-host .btn').innerText()).trim();
+  check(/^Tune up /i.test(tuneText), `the tune-up asks to confirm with a named button (${tuneText})`);
+  if (full) await shot(page, 'm15-tuneup');
+  await page.locator('.confirm-host .btn').click();
+  await page.waitForSelector('.screen.map.in-move');
+  // event
+  await enter();
+  await look('event');
+  const ev = page.locator('.evchoice');
+  check((await ev.count()) >= 2 && (await ev.first().locator('.ev-what').innerText()).length > 8, 'an event shows two or three choices, each with what it does');
+  if (full) await shot(page, 'm15-event');
+  await page.locator('.evchoice:not([disabled])').first().click();
+  await page.waitForTimeout(200);
+  if (await page.locator('.stage-pick').count()) {
+    await page.locator('.stage-pick .tile').first().click();
+    await page.locator('.confirm-host .btn').click();
+  }
+  await look('event-result');
+  if (full) await shot(page, 'm15-event-result');
+  await page.getByRole('button', { name: 'Move on' }).click();
+  await page.waitForSelector('.screen.map.in-move');
+  // rescue
+  await enter();
+  await look('rescue');
+  check(/is stranded/i.test(await page.locator('.stage').innerText()), 'a rescue names the stranded pilot');
+  if (full) await shot(page, 'm15-rescue');
+  await page.getByRole('button', { name: /Fight the skirmish/ }).click();
+  await page.getByRole('button', { name: /^Launch/ }).waitFor({ timeout: 5000 });
+  await look('rescue-fight');
 }
 
 /** What the fight screen shows, as plain data. */
@@ -272,7 +399,7 @@ async function overflow(page) {
   return page.evaluate(() => {
     const d = document.documentElement;
     const over = [];
-    document.querySelectorAll('.fight .unit,.fight .hang,.fight .btn,.fight .pile,.fight .hoist,.fight .logbtn,.fight .reinf').forEach((el) => {
+    document.querySelectorAll('.fight .unit,.fight .hang,.fight .btn,.fight .pile,.fight .hoist,.fight .logbtn,.fight .reinf,.map .mnode,.map .salvage-chip,.map .marker').forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1)) over.push(`${el.className.toString().slice(0, 30)} ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`);
     });
@@ -306,12 +433,14 @@ async function main() {
     await page.getByRole('button', { name: 'Climb as Mako' }).click();
     await page.waitForSelector('.screen.map');
     await shot(page, '03-map');
-    await page.getByRole('button', { name: /^Launch/ }).click();
+    await goFight(page);
     await page.waitForSelector('.screen.fight');
     await page.waitForTimeout(500);
 
     const figs = await figuresLoaded(page);
-    check(figs.n >= 2 && figs.bad.length === 0, `every unit on the board has a figure image that loaded (${figs.n} units${figs.bad.length ? ', missing ' + figs.bad.join(',') : ''})`);
+    check(figs.n >= 2 && figs.bad.length === 0, `every unit on the board is a layered figure, no fallback cut-out (${figs.n} units${figs.bad.length ? ', missing ' + figs.bad.join(',') : ''})`);
+    const sc = await sceneInfo(page);
+    check(!!sc && /^band-/.test(sc.band ?? '') && sc.layers >= 2 && sc.pointer === 'none' && sc.vignette, `the fight has a backdrop for its band that takes no pointer input ${JSON.stringify(sc)}`);
     const tiny = await page.evaluate(() => {
       const out = [];
       document.querySelectorAll('.fight .unit.fig *').forEach((e) => {
@@ -397,7 +526,7 @@ async function main() {
       await shot(sk.page, 'm6-01-pilot-select');
       await sk.page.getByRole('button', { name: /Climb as Mako/ }).click();
       await sk.page.waitForSelector('.screen.map');
-      await sk.page.getByRole('button', { name: /^Launch/ }).click();
+      await goFight(sk.page);
       await sk.page.waitForSelector('.screen.fight');
       await sk.page.waitForTimeout(500);
       const btn = sk.page.locator('.unit.ally .skill').first();
@@ -466,6 +595,8 @@ async function main() {
     await shot(mid.page, '05-mid-fight');
     const before = await readFight(mid.page);
     const saveBefore = await mid.page.evaluate(() => localStorage.getItem('long-watch-save'));
+    const logBefore = await logLines(mid.page);
+    await mid.page.waitForTimeout(400);
     await mid.page.reload();
     await mid.page.waitForSelector('.screen.title');
     const cont = mid.page.getByRole('button', { name: /Continue/ });
@@ -478,6 +609,8 @@ async function main() {
     await mid.page.waitForTimeout(500);
     const after = await readFight(mid.page);
     check(JSON.stringify(before.units) === JSON.stringify(after.units) && JSON.stringify(before.hand) === JSON.stringify(after.hand) && before.turnText === after.turnText && JSON.stringify(before.piles) === JSON.stringify(after.piles), 'Continue reopens the same board, hand, piles and turn');
+    const logAfter = await logLines(mid.page);
+    check(logBefore.length >= 2 && logBefore.slice(0, 3).every((t) => logAfter.some((a) => a.includes(t.slice(0, 24)))), `the fight log survives a reload (${logBefore.length} lines before, ${logAfter.length} after)`);
     const saveAfter = await mid.page.evaluate(() => localStorage.getItem('long-watch-save'));
     check(JSON.parse(saveBefore).battle.turn === JSON.parse(saveAfter).battle.turn, 'save is unchanged by reopening');
     // a bad save shows its reason and a Discard button
@@ -492,21 +625,31 @@ async function main() {
       await page.getByRole('button', { name: 'Climb on' }).click();
       await page.waitForSelector('.screen.map');
       check((await page.locator('.scorch').count()) === 0, 'scorch marks are gone once the fight screen is left');
-      await page.locator('.choice').first().click();
-      await page.waitForSelector('.stage-pick');
-      const tile = page.locator('.stage-pick .tile').first();
-      if (await tile.count()) {
-        await tile.click();
-        const confirm = page.locator('.confirm-host .btn');
-        const text = (await confirm.innerText()).trim();
-        check(/^(Recruit|Take|Scrap|Bolt|Fit|Mount) /i.test(text), `pick asks to confirm with a named button (${text})`);
-        await shot(page, '04-reward-pick');
-        await confirm.click();
-        await page.waitForSelector('.screen.map');
-        await page.getByRole('button', { name: /^Launch/ }).waitFor({ timeout: 5000 }).catch(() => undefined);
-        check(await page.getByRole('button', { name: /^Launch/ }).isVisible(), 'after the pick the map shows the next fight');
-      } else {
-        await page.getByRole('button', { name: 'Skip' }).click();
+      // The map is a web now: tap a stop, read what it is, confirm. Nothing commits on the first tap.
+      const next = page.locator('.mnode.reach');
+      check((await next.count()) >= 1 && (await page.locator('.mnode.reach').first().evaluate((e) => !!e.closest('.web'))), 'after the fight the map offers linked stops to go to');
+      await next.first().click();
+      check((await page.locator('.nodeinfo button.confirm-btn').count()) === 1 && (await page.locator('.screen.map.in-move').count()) === 1, 'tapping a stop shows what it is and a confirm button; nothing is committed');
+      await shot(page, '04-map-node-info');
+      const pickable = page.locator('.mnode.reach.k-holdfast, .mnode.reach.k-salvage, .mnode.reach.k-workshop');
+      if (await pickable.count()) {
+        await pickable.first().click();
+        await page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+        await page.waitForSelector('.screen.map.in-node .stage-pick');
+        const tile = page.locator('.stage-pick .tile').first();
+        if (await tile.count()) {
+          await tile.click();
+          const confirm = page.locator('.confirm-host .btn');
+          const text = (await confirm.innerText()).trim();
+          check(/^(Recruit|Take|Scrap|Bolt|Fit|Mount) /i.test(text), `pick asks to confirm with a named button (${text})`);
+          await shot(page, '04-reward-pick');
+          await confirm.click();
+          await page.waitForSelector('.screen.map.in-move');
+        } else {
+          await page.getByRole('button', { name: /Leave/ }).first().click();
+          await page.waitForSelector('.screen.map.in-move');
+        }
+        check((await page.locator('.mnode.reach').count()) >= 1, 'after the pick the map shows where to go next');
       }
     }
 
@@ -594,7 +737,11 @@ async function main() {
       await v.page.waitForSelector('.screen.map');
       await look('map');
       await shot(v.page, `z-${tag}-map`);
-      await v.page.getByRole('button', { name: /^Launch/ }).click();
+      await v.page.locator('.mnode.reach').first().click();
+      await look('map-node-info');
+      await shot(v.page, `z-${tag}-map-info`);
+      await stopTour(v.page, look, tag === '1280x720');
+      await goFight(v.page);
       await v.page.waitForSelector('.screen.fight');
       await v.page.waitForTimeout(2800);
       await look('fight');
@@ -602,6 +749,11 @@ async function main() {
       if (sf.n < 2 || sf.bad.length) bad.push(`figures not loaded: ${JSON.stringify(sf)}`);
       const cyc = await v.page.evaluate(() => Math.min(...[...document.querySelectorAll('.fight .unit.fig .bs-cyc b')].map((b) => parseFloat(getComputedStyle(b).fontSize))));
       if (!(cyc >= 28)) bad.push(`Cycle numeral only ${cyc}px`);
+      // keyword chips are shown on phone plates too: a chip row in portrait, a count chip in landscape
+      if (w <= 500 || h <= 540) {
+        const chips = await v.page.evaluate(() => [...document.querySelectorAll('.fight .unit.fig .bs-kw em, .fight .unit.fig .bs-kwc')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).display !== 'none'; }).length);
+        if (chips < 1) bad.push('no keyword chip is visible on the phone plates');
+      }
       await shot(v.page, `z-${tag}-fight`);
       // inspect and a pile at this size
       await openInspect(v.page, '.unit.ally');

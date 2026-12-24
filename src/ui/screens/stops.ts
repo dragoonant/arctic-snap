@@ -108,8 +108,7 @@ export function pickPanel(o: { title: string; sub: string; items: PickItem[]; on
     h('p', { class: 'sub', text: o.sub }),
     o.top,
     o.items.length ? grid : h('p', { class: 'empty', text: o.empty ?? 'Nothing here.' }),
-    line,
-    h('div', { class: 'pick-actions' }, o.items.length ? confirmHost : null, (o.extra ?? []).map((e) => button(e.label, e.onClick, { cls: 'small pale', color: e.color }))),
+    h('div', { class: 'pick-foot' }, line, h('div', { class: 'pick-actions' }, o.items.length ? confirmHost : null, (o.extra ?? []).map((e) => button(e.label, e.onClick, { cls: 'small pale', color: e.color })))),
   );
 }
 
@@ -126,7 +125,7 @@ const pilotFace = (p: PilotDef): HTMLElement =>
 /** A pilot's line as a quote. Chosen from a seed so a redraw says the same thing. */
 export function quote(run: Run, name: string, moment: 'start' | 'skill' | 'kill' | 'hurt' | 'wrecked', salt = 0): HTMLElement | null {
   const text = pilotLine(pilotId(name), moment, mulberry32(run.trail.length * 977 + run.index * 31 + salt));
-  return text ? h('blockquote', { class: 'say' }, h('b', { text: `${name}: ` }), `“${text}”`) : null;
+  return text ? h('blockquote', { class: 'mapsay' }, h('b', { text: `${name}: ` }), `“${text}”`) : null;
 }
 
 /** "Potluck 4 of 7, Tinker Wrecked": the squad's trouble, for the repair choice. */
@@ -434,7 +433,7 @@ function showTuneup(ctx: Ctx, mode: 'ask' | 'upgrade' | 'remove' = 'ask'): void 
         h('span', { class: 'cta st', text: 'Choose a card' }),
       ),
     ),
-    repairBox(ctx),
+    repairBox(ctx) ?? "",
     button('Leave without a job', () => { if (run.leave()) ctx.done(); }, { cls: 'small pale' }),
     benchRow(ctx, () => showTuneup(ctx)),
   );
@@ -520,7 +519,7 @@ function showTrader(ctx: Ctx, v: Extract<Visit, { type: 'trader' }>, view: 'shop
       'div',
       { class: 'service' },
       h('div', { class: 'svc-text' }, h('b', { class: 'st', text: label }), h('span', { text: text })),
-      h('div', { class: 'svc-buy' }, button(`${label}: ${price}`, act, { cls: 'small', color: 'var(--amber)', disabled: why !== null, aria: `${label} for ${price} Salvage` }), why ? h('span', { class: 'why', text: why }) : null),
+      h('div', { class: 'svc-buy' }, button(`Pay ${price} Salvage`, act, { cls: 'small', color: 'var(--amber)', disabled: why !== null, aria: `${label} for ${price} Salvage` }), why ? h('span', { class: 'why', text: why }) : null),
     );
   stage.replaceChildren(
     h('h2', { class: 'st', text: 'The Trader' }),

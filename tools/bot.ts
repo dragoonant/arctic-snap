@@ -4,6 +4,8 @@
 import { Battle, unitKeywords, unitPower } from '../src/core/battle';
 import { Action, CardDef, UnitDef, wreckedHull } from '../src/core/types';
 import { mulberry32, shuffle } from '../src/core/rng';
+import { canUpgrade } from '../src/core/upgrade';
+import type { Fx } from '../src/core/events';
 import type { Mod, NodeKind, Run, Stop } from '../src/core/run';
 
 export interface Weights {
@@ -247,7 +249,7 @@ export interface StopPolicy {
   squad: number;
   /** The ace wants Reinforced Frames first until it has this much Hull. */
   hullFirst: number;
-  /** Which stop to take when both are open, best first. */
+  /** Which stop to take when both are open, best first (kept for the older sim knobs). */
   order: NodeKind[];
   /** Recruits, best first. */
   recruits: string[];
@@ -255,6 +257,10 @@ export interface StopPolicy {
   cards: string[];
   /** Cards to cut at a workshop, first to go first. */
   cut: string[];
+  /** Walk the branching map by need (false: always the first linked stop). */
+  route: boolean;
+  /** Keep this much Salvage in hand before buying cards (the Trader's repairs come first). */
+  reserve: number;
 }
 
 export const STOPS: StopPolicy = {
@@ -266,6 +272,8 @@ export const STOPS: StopPolicy = {
   recruits: ['bulwark', 'thorn', 'scythe', 'magpie', 'kiln', 'longfuse'],
   cards: ['heavy-shell', 'slug', 'marked-shot', 'acid'],
   cut: ['tow-winch', 'hymn-requiem', 'cold-iron', 'paint', 'stoke'],
+  route: true,
+  reserve: 0,
 };
 
 /** What a mod is worth on this frame, in rough Hull points. */
@@ -282,46 +290,226 @@ function modWorth(mod: Mod, u: UnitDef, p: StopPolicy): number {
   }
 }
 
-/** Spends one stop: a field repair when the squad needs it, otherwise the best reward on offer. Returns what it did. */
-export function takeStop(run: Run, stop: Extract<Stop, { kind: 'choice' }>, p: StopPolicy = STOPS): 'repair' | NodeKind | 'skip' {
-  const wingmates = run.deck.filter((c) => c.kind === 'unit');
-  const wrecks = wingmates.filter((c) => c.kind === 'unit' && c.wrecked === true).length;
-  if (run.needsRepair() && (run.aceHull <= run.ace.hull * p.repairAt || wrecks >= p.wrecksAt) && run.fieldRepair()) {
+const wingCount = (run: Run): number => run.deck.filter((c) => c.kind === 'unit').length;
+const wreckCount = (run: Run): number => run.deck.filter((c) => c.kind === 'unit' && c.wrecked === true).length;
+/** Does the squad need a repair badly enough to go out of its way for one? */
+const hurtBadly = (run: Run, p: StopPolicy): boolean => run.needsRepair() && (run.aceHull <= run.ace.hull * (p.repairAt + 0.15) || wreckCount(run) >= p.wrecksAt);
+const healthy = (run: Run): boolean => run.aceHull >= run.ace.hull * 0.7 && wreckCount(run) === 0;
+
+/** How much the squad wants to stop at a kind of stop right now. */
+function want(run: Run, s: Stop, p: StopPolicy): number {
+  const hurt = hurtBadly(run, p);
+  switch (s.kind) {
+    case 'fight': return s.elite ? (healthy(run) ? 3.5 : hurt ? -6 : -1) : 0;
+    case 'holdfast': return hurt ? 6 : wingCount(run) < p.squad ? 3.2 : 1;
+    case 'salvage': return 2.6;
+    case 'workshop': return hurt ? 2 : 0.6;
+    case 'trader': return run.salvage >= 24 ? 3.4 : run.salvage >= 14 ? hurt ? 3.5 : 1.8 : -0.5;
+    case 'tuneup': return run.deck.some(canUpgrade) ? 3 : 0.5;
+    case 'rescue': return wingCount(run) < p.squad ? 2.4 : 0.6;
+    case 'event': return hurt ? -0.5 : 1.2;
+    default: return 0;
+  }
+}
+
+/** The stop to move to: its own worth, and half the best worth of what it leads to. */
+export function chooseRoute(run: Run, p: StopPolicy = STOPS): number {
+  const moves = run.legalMoves();
+  if (!p.route || moves.length === 1) return moves[0];
+  const ahead = (id: number, depth: number): number => {
+    const s = run.stops[id];
+    const own = want(run, s, p);
+    if (depth === 0 || s.next.length === 0) return own;
+    return own + 0.5 * Math.max(...s.next.map((n) => (run.stops[n].band === s.band ? ahead(n, depth - 1) : 0)));
+  };
+  let best = moves[0];
+  let bestV = -Infinity;
+  for (const id of moves) {
+    const v = ahead(id, 2);
+    if (v > bestV) {
+      bestV = v;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/** Rough worth of one event outcome to the squad. */
+function fxWorth(f: Fx, run: Run): number {
+  switch (f.t) {
+    case 'hull': return f.n * (f.who === 'ace' ? 1.4 : f.who === 'wing' ? 0.7 : 1.4 + 0.5 * wingCount(run));
+    case 'salvage': return f.n * 0.35;
+    case 'card': return f.pool === 'ordnance' ? 2.5 : 4;
+    case 'mod': return 5;
+    case 'lose': return f.how === 'pick' ? -2 : -3.5;
+    case 'unwreck': return 4 * wreckCount(run);
+    case 'buff': return f.stat === 'power' ? 3 * f.n : f.stat === 'plating' ? 2 * f.n : -4 * f.n;
+    case 'upgrade': return 3;
+  }
+}
+
+/** Picks the event choice with the best expected worth that the squad can take. Returns its index, or -1. */
+function bestChoice(run: Run): number {
+  const def = run.eventDef();
+  if (!def) return -1;
+  let best = -1;
+  let bestV = -Infinity;
+  def.choices.forEach((c, i) => {
+    if (run.choiceWhyNot(c) !== null) return;
+    const sum = (fx: typeof c.sure): number => (fx ?? []).reduce((n, f) => n + fxWorth(f, run), 0);
+    const v = c.gamble ? (c.gamble.odds[0] / c.gamble.odds[1]) * sum(c.gamble.win) + (1 - c.gamble.odds[0] / c.gamble.odds[1]) * sum(c.gamble.lose) : sum(c.sure);
+    // A little weight against taking a risk for nothing.
+    if (v - (c.gamble ? 0.4 : 0) > bestV) {
+      bestV = v - (c.gamble ? 0.4 : 0);
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** The first card the bot would cut, or -1. */
+function cutIndex(run: Run, p: StopPolicy): number {
+  for (const id of p.cut) {
+    const i = run.deck.findIndex((c) => c.id === id);
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+/** Settles whatever an event left to pick. */
+function settlePending(run: Run, p: StopPolicy): void {
+  for (let guard = 0; guard < 6; guard++) {
+    const v = run.visit;
+    if (v?.type !== 'event' || v.pending.length === 0) return;
+    const pend = v.pending[0];
+    let ok = false;
+    if (pend.t === 'mod') {
+      const mod = run.modById(pend.id)!;
+      ok = run.eventPick('ace') || !mod;
+    } else if (pend.t === 'upgrade') {
+      const order = ['heavy-shell', 'slug', 'marked-shot'];
+      let at = -1;
+      for (const id of order) if (at < 0) at = run.deck.findIndex((c) => c.id === id && canUpgrade(c));
+      if (at < 0) at = run.deck.findIndex(canUpgrade);
+      ok = at >= 0 && run.eventPick(at);
+    } else {
+      // Lose a card: the first on the cut list, else the last card.
+      const at = cutIndex(run, p);
+      ok = run.eventPick(at >= 0 ? at : run.deck.length - 1);
+    }
+    if (!ok) return;
+  }
+}
+
+/** A tune-up for the best card in the deck, or -1. */
+function upgradeIndex(run: Run): number {
+  for (const id of ['heavy-shell', 'slug', 'marked-shot', 'acid']) {
+    const at = run.deck.findIndex((c) => c.id === id && canUpgrade(c));
+    if (at >= 0) return at;
+  }
+  const ord = run.deck.findIndex((c) => c.kind === 'ordnance' && canUpgrade(c));
+  return ord >= 0 ? ord : run.deck.findIndex(canUpgrade);
+}
+
+/** Which kind of stop the bot took, for the sim's report. */
+export type StopDone = 'repair' | 'skip' | NodeKind | 'trader' | 'tuneup' | 'rescue-fight' | 'rescue-paid' | 'event' | 'reward';
+
+/**
+ * Plays the stop the squad stands on (not a fight): a field repair when the squad needs it, otherwise the best the stop
+ * offers. Leaves the run in the move phase, except for a rescue it chooses to fight (the fight is the next current stop).
+ */
+export function playStop(run: Run, p: StopPolicy = STOPS): StopDone {
+  const v = run.visit;
+  if (!v) {
     run.advance();
-    return 'repair';
+    return 'skip';
   }
-  const open = p.order.filter((k) => stop.options.includes(k) && (k !== 'holdfast' || wingmates.length < p.squad));
-  const kind = open[0];
-  let did: NodeKind | 'skip' = 'skip';
-  if (kind === 'holdfast') {
-    const offers = run.makeOffers('holdfast').flatMap((o) => (o.type === 'card' ? [o.card] : []));
-    const rank = (id: string): number => (p.recruits.includes(id) ? p.recruits.indexOf(id) : 99);
-    const pick = offers.sort((a, b) => rank(a.id) - rank(b.id))[0];
-    if (pick) {
-      run.addCard(pick);
-      did = kind;
+  const wingmates = wingCount(run);
+  const repairable = v.type === 'holdfast' || v.type === 'salvage' || v.type === 'workshop' || v.type === 'tuneup';
+  if (repairable && run.needsRepair() && (run.aceHull <= run.ace.hull * p.repairAt || wreckCount(run) >= p.wrecksAt) && run.repairAndLeave()) return 'repair';
+  switch (v.type) {
+    case 'holdfast': {
+      const offers = run.offers().flatMap((o) => (o.type === 'card' ? [o.card] : []));
+      const rank = (id: string): number => (p.recruits.includes(id) ? p.recruits.indexOf(id) : 99);
+      const pick = offers.sort((a, b) => rank(a.id) - rank(b.id))[0];
+      if (pick && wingmates < p.squad + 1) run.takeOffer(pick);
+      else run.leave();
+      return 'holdfast';
     }
-  } else if (kind === 'salvage') {
-    const offers = run.makeOffers('salvage');
-    const mods = offers.flatMap((o) => (o.type === 'mod' ? [o.mod] : [])).sort((a, b) => modWorth(b, run.ace, p) - modWorth(a, run.ace, p));
-    const card = offers.flatMap((o) => (o.type === 'card' ? [o.card] : [])).find((c) => p.cards.includes(c.id));
-    const best = mods[0];
-    if (best && (modWorth(best, run.ace, p) >= 2 || !card)) {
-      run.applyMod(best, 'ace');
-      did = kind;
-    } else if (card) {
-      run.addCard(card);
-      did = kind;
+    case 'salvage': {
+      const offers = run.offers();
+      const mods = offers.flatMap((o) => (o.type === 'mod' ? [o.mod] : [])).sort((a, b) => modWorth(b, run.ace, p) - modWorth(a, run.ace, p));
+      const card = offers.flatMap((o) => (o.type === 'card' ? [o.card] : [])).find((c) => p.cards.includes(c.id));
+      const best = mods[0];
+      if (best && (modWorth(best, run.ace, p) >= 2 || !card)) run.takeMod(best, 'ace');
+      else if (card) run.takeOffer(card);
+      else run.leave();
+      return 'salvage';
     }
-  } else if (kind === 'workshop') {
-    for (const id of p.cut) {
-      const i = run.deck.findIndex((c) => c.id === id);
-      if (i >= 0 && run.removeCard(i)) {
-        did = kind;
-        break;
+    case 'workshop': {
+      const at = cutIndex(run, p);
+      if (at >= 0) run.workshopScrap(at);
+      else run.leave();
+      return 'workshop';
+    }
+    case 'tuneup': {
+      const at = upgradeIndex(run);
+      if (at >= 0) run.tuneUp(at);
+      else if (cutIndex(run, p) >= 0) run.workshopScrap(cutIndex(run, p));
+      else run.leave();
+      return 'tuneup';
+    }
+    case 'trader': {
+      // Repairs first, then a card removal, then the best card on the stall.
+      if (run.needsRepair()) {
+        const wrecked = run.deck.findIndex((c) => c.kind === 'unit' && c.wrecked === true);
+        if (wrecked >= 0) run.buyRepairMech(wrecked);
+        if (run.aceHull <= run.ace.hull * 0.6) run.buyRepairMech('ace') || run.buyRepairAce();
+        else if (run.aceHull < run.ace.hull) run.buyRepairAce();
       }
+      const cut = cutIndex(run, p);
+      if (cut >= 0 && run.salvage >= run.removalPrice() + 8) run.buyRemoval(cut);
+      const stock = run.visit?.type === 'trader' ? run.visit.stock : [];
+      const rank = (c: { id: string; kind: string }): number => (p.cards.includes(c.id) ? p.cards.indexOf(c.id) : c.kind === 'unit' && p.recruits.includes(c.id) ? p.recruits.indexOf(c.id) : c.kind === 'unit' ? 20 : c.kind === 'ordnance' ? 30 : 15);
+      const order = stock.map((item, i) => ({ item, i })).sort((a, b) => rank(a.item.card) - rank(b.item.card));
+      for (const { item, i } of order) {
+        if (item.sold || item.card.kind === 'unit' && wingCount(run) >= p.squad + 1) continue;
+        if (rank(item.card) < 25 && run.salvage - item.price >= p.reserve) run.buyCard(i);
+      }
+      run.leave();
+      return 'trader';
+    }
+    case 'rescue': {
+      if (!v.card) {
+        run.leave();
+        return 'skip';
+      }
+      if (wingmates >= p.squad + 1) {
+        run.leave();
+        return 'skip';
+      }
+      if (run.salvage >= 14 + 6 && run.rescuePay()) return 'rescue-paid';
+      if (healthy(run) && run.rescueFight()) return 'rescue-fight';
+      run.leave();
+      return 'skip';
+    }
+    case 'event': {
+      const i = bestChoice(run);
+      if (i < 0 || run.eventChoose(i) === null) {
+        // Nothing can be taken: every choice needs something the squad lacks. The first cheap one is always open.
+        const open = (run.eventDef()?.choices ?? []).findIndex((c) => run.choiceWhyNot(c) === null);
+        if (open >= 0) run.eventChoose(open);
+      }
+      settlePending(run, p);
+      run.eventDone();
+      return 'event';
+    }
+    case 'reward': {
+      const offers = v.offers;
+      const rank = (c: (typeof offers)[number]): number => (p.cards.includes(c.id) ? p.cards.indexOf(c.id) : c.kind === 'unit' ? (wingCount(run) < p.squad ? 4 : 50) : c.kind === 'ordnance' ? 10 : 8);
+      const best = offers.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c))[0];
+      run.takeReward(best && rank(best.c) < 50 ? best.i : -1);
+      return 'reward';
     }
   }
-  run.advance();
-  return did;
 }

@@ -148,7 +148,7 @@ export function mapScreen(): Screen {
       info.replaceChildren(
         h('h3', { class: 'st', text: run.legalMoves().length ? 'Pick where to go' : 'The climb is over' }),
         h('p', { class: 'sub', text: 'The pulsing stops are linked to where the squad stands. Tap one to read about it; nothing happens until you confirm.' }),
-        quote(run, pilotName, hurt ? 'hurt' : 'start'),
+        quote(run, pilotName, hurt ? 'hurt' : 'start') ?? '',
       );
       return;
     }
@@ -167,7 +167,7 @@ export function mapScreen(): Screen {
     }
     body.push(button(why === null ? `Go to ${s.kind === 'fight' ? s.encounter.name : KIND_NAME[k]}` : 'Cannot go there', () => walkTo(selected!), { cls: 'confirm-btn small', color: 'var(--green)', disabled: why !== null }));
     if (why !== null) body.push(h('p', { class: 'why', text: why }));
-    info.replaceChildren(...body);
+    info.replaceChildren(...body.map((b) => b ?? ''));
   }
   drawInfo();
 

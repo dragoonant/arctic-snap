@@ -834,5 +834,38 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     },
   };
 
+  // The canvas redraws every frame even when nothing is on it, and the browser has to blend it over the whole scene each
+  // time. So the loop sleeps while the layer has been empty for a few seconds and wakes on any effect call.
+  const loop = scene.game.loop;
+  let lastCall = performance.now();
+  let asleep = false;
+  const wake = (): void => {
+    lastCall = performance.now();
+    if (asleep && !gone) {
+      asleep = false;
+      loop.wake();
+    }
+  };
+  for (const key of Object.keys(fx) as (keyof Fx)[]) {
+    const original = fx[key] as unknown as (...a: unknown[]) => unknown;
+    if (typeof original !== 'function' || key === 'destroy' || key === 'load') continue;
+    (fx as unknown as Record<string, unknown>)[key] = (...a: unknown[]): unknown => {
+      wake();
+      return original.apply(fx, a);
+    };
+  }
+  const napper = window.setInterval(() => {
+    if (gone) return window.clearInterval(napper);
+    if (!asleep && performance.now() - lastCall > 3000 && scene.children.length === 0 && scene.tweens.getTweens().length === 0) {
+      asleep = true;
+      loop.sleep();
+    }
+  }, 700);
+  const destroyFx = fx.destroy.bind(fx);
+  fx.destroy = () => {
+    window.clearInterval(napper);
+    destroyFx();
+  };
+
   return fx;
 }

@@ -140,7 +140,7 @@ function makePlan(rows: number, links: number[][][], sizes: number[], rand: Rng)
   for (let tries = 0; tries < 800; tries++) {
     const plan: Plan = sizes.map((n, r) => {
       if (r === 0) return Array(n).fill('fight');
-      if (r === rows - 1) return Array.from({ length: n }, () => (rand() < 0.6 ? 'holdfast' : 'trader'));
+      if (r === rows - 1) return Array.from({ length: n }, () => (rand() < 0.5 ? 'holdfast' : 'trader'));
       return Array.from({ length: n }, () => weighted(MIDDLE, rand));
     });
     // Rows should not be one repeated kind, and a band should have its elite and its story.
@@ -148,6 +148,8 @@ function makePlan(rows: number, links: number[][][], sizes: number[], rand: Rng)
     if (plan.some((row, r) => r > 0 && r < rows - 1 && row.length > 1 && new Set(row).size === 1)) continue;
     if (tries < 600 && !(flat.includes('elite') && flat.includes('event') && (flat.includes('tuneup') || flat.includes('rescue') || flat.includes('trader')))) continue;
     if (flat.filter((k) => k === 'elite').length > 2) continue;
+    // Not a wall of campfires: at most three Holdfasts in a band, and the row before the boss is not all one kind.
+    if (tries < 600 && flat.filter((k) => k === 'holdfast').length > 3) continue;
     if (planProblem(plan, links, rows) === null) return plan;
   }
   // Always valid: fights all the way up, and a Holdfast before the boss.

@@ -165,7 +165,7 @@
 
 /* phone, portrait: six bays across, the figures overlap a little, the plates are narrow */
 @media (max-aspect-ratio:1/1){
-  :root{--bw:calc((100vw - 28px)/6);--F:100rem;--P:142rem;--lamp:7rem}
+  :root{--bw:calc((100vw - 28px)/6);--F:96rem;--P:136rem;--lamp:7rem}
   .board{display:grid;grid-template-columns:repeat(2,calc(var(--bw)*3 + 4px));grid-template-rows:auto auto;grid-auto-rows:auto;justify-content:center;column-gap:8rem;row-gap:6rem;align-content:start;flex:none;margin-top:2rem;width:100%}
   .gut{display:none}
   .lane1e,.lane2e{grid-column:2}
@@ -342,3 +342,10 @@
 /* keyword chips on a narrow plate: the first two, and a count for the rest */
 .rigbreak{position:absolute;pointer-events:none}
 .rigbreak .figrig{position:absolute;left:0;top:0}
+
+/* Small print on paper reads at 4.5:1 or better over every backdrop (checked by a script, see docs) */
+.fight .card.mech .stats span,.fight .card .type,.fight .bs-cyc .lbl,.fight .pile .top-card span:not(.paint){color:#2a170d}
+.fight .hold .btn{--b:#78c883}
+.fight .hold .btn,.fight .hold .btn b,.fight .hold .btn span{color:#04100a}
+.fight .card .rules,.fight .card .desc,.fight .card p,.fight .card .txt{color:#000}
+.fight .base .lbl{color:#3a2a1c}

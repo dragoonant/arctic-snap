@@ -629,3 +629,15 @@ describe('pilot lines', () => {
 });
 
 void cardPrice;
+
+describe('event pictures', () => {
+  it('there is one prompt for every event, in the same band', async () => {
+    // @ts-ignore the art list is a plain .mjs file with no types
+    const { EVENT_ART } = await import('../tools/art/events.mjs');
+    expect(EVENT_ART.map((e: { id: string }) => e.id).sort()).toEqual(EVENTS.map((e) => e.id).sort());
+    for (const art of EVENT_ART as { id: string; band: string; prompt: string }[]) {
+      expect(EVENTS.find((e) => e.id === art.id)?.band).toBe(art.band);
+      expect(art.prompt.length).toBeGreaterThan(80);
+    }
+  });
+});

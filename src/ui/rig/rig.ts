@@ -425,7 +425,7 @@ export function createRig(recipe: Recipe): Rig {
   let action: { def: (typeof ACTIONS)[RigAction]; start: number; ms: number } | null = null;
   let slump = 0;
   let slumpNow = 0;
-  let idleFps = 24;
+  let idleFps = 15;
   let lastDraw = 0;
   const marker = document.createElement('i');
   marker.className = 'rig-anchor';

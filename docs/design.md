@@ -81,13 +81,13 @@ Tithe Collector's Plating 3, which ignores every hit under 3 damage.
 
 ## Run shape
 
-Four bands of two or three fights plus a boss, then the Cradle. Between fights:
-holdfast (recruit), salvage (mods), workshop (upgrade or remove cards), event.
+Four bands, each a small web of stops with a boss at the top, then the Cradle.
+The squad picks its own route up each web (M15, see "The climb map" below).
 
 ## Built so far
 
-A full climb with any of six pilots: four bands, then the Cradle. Each band is
-two fights and a boss, with a stop after each (25 stops in all).
+A full climb with any of six pilots: four bands, then the Cradle. Each band is a
+branching web of 4 or 5 rows and a boss (about 24 stops on any route).
 
 ### Bands as built
 
@@ -128,7 +128,7 @@ or five house cards.
 ### Run and Watch rules as built
 
 - Holdfast: recruit one of three wingmates (one shared pool for all houses).
-- Salvage: take a mod (bolted onto one mech) or a piece of ordnance.
+- Wreck (kind id `salvage`): take a mod (bolted onto one mech) or a piece of ordnance.
 - Workshop: scrap one card.
 - A wingmate destroyed in a won fight deploys at half Hull in the next one.
 - Winning saves the ace and the two strongest wingmates, mods included. They
@@ -138,7 +138,7 @@ or five house cards.
 - Each relief gives every future ace +1 Hull, up to +5.
 - The save lives in the browser's local storage.
 
-Not built yet: events; house-specific recruits; real art; sound.
+Not built yet: house-specific recruits; most real art.
 
 Difficulty is measured with a bot (`npm run sim`), which plays whole climbs
 against Watch Zero. Since 2026-12-12 that bot looks ahead (PLAN D31); the
@@ -156,6 +156,95 @@ Not in the game yet: all 44 mechs have a kit and stand on the frame shop page (`
 - **What the first version got wrong** (rejected by the owner, 2026-12-11). Parts were redrawn as loose pieces on sheets and joined at joints placed by eye. The redraw changed the design and the proportions, the guessed joints put arms in the wrong places, and full limb swings on a squat machine looked like a puppet. Cutting the approved picture fixes the first two by construction.
 - **Cutting the whole cast (D30).** Maps were asked for two at a time (eight at once was refused as too many requests). Every cut was checked as a colour overlay; eight of the 42 maps were asked for again. A part split in two by something held across it (a chest behind a rifle or an axe) keeps both halves if the smaller is at least 12% of the part: before that rule the hidden half was handed to the weapon. Layer files are never inlined into the script (`vite.config.ts`), or hundreds of small ones would ride in the game's startup bundle.
 - **Found while building.** The vision model's own mask output timed out or came back corrupt; a repainted colour map was reliable. A part must not be black in the map: the map keeps black outlines and the black part spreads along them. A square canvas makes the image model edit in place, which is what a map needs.
+
+## The climb map (M15)
+
+Owner, 2026-12-13: "a more visually vibrant overworld screen" and "more choices
+for stops in the overworld... it seems too vanilla". They chose branching
+routes and all of these new stops: elite fights, story events, traders with a
+currency, tune-up bays and rescues.
+
+**Shape.** Each band is a web generated from the run's seeded RNG when the run
+starts and stored in the run as plain JSON (`Run.stops`), so a save reopens the
+same map. A gate (row 0), then rows of 2 or 3 stops, then the band boss. Rows:
+Wastes 4, Cloud layer 5, Dead Docks 5, Orbit 5. Every stop links to 1 or 2 stops
+in the next row, links never cross, every stop can be reached, every route ends
+at the boss. The Cradle is a gate and one fight after Orbit's boss. Row 1 is
+always fights. On every route: at least 2 ordinary fights, at most 1 elite, at
+least 1 non-fight stop, a Holdfast somewhere, and a Holdfast or Trader in the row
+before the boss. At most 3 Holdfasts per band. About 3.3 to 3.8 fights per route
+per band including the boss; 24 stops visited per climb (the owner's brief also
+said "12 to 16"; it could not be met together with "about 5 rows" and "about 3
+fights a band", so the fight count was kept close to the old 25 stops).
+Stop weights (middle rows): fight 27, event 17, Wreck 10, tune-up 9, elite 9,
+trader 8, workshop 7, rescue 7, holdfast 3. A plan is rejected unless a band has
+an elite, an event, and a tune-up, rescue or trader.
+
+**Moving.** `legalMoves()` lists the stops linked to where the squad stands;
+`whyNot(id)` says why another is refused. Moving to a stop lays out what is
+there (`Run.visit`, plain JSON). A band boss's single link goes to the next
+band's gate, which `advance()` steps through.
+
+**Currency: Salvage.** A number on the run, never below 0. The salvage stop is
+renamed **Wreck** on screen (its kind id stays `salvage`) so the currency and
+the stop are not the same word; "Scrap" stays the Rustwrights' battle resource.
+Fights pay (4 + band) for an ordinary fight, (10 + 2 x band) for an elite,
+(12 + 2 x band) for a boss, (3 + band) for a rescue skirmish, nothing for the
+Cradle. Shown on the map header and in the fight result.
+
+| Stop | What it does |
+|---|---|
+| Fight | An ordinary fight from the band's three. |
+| Elite | Named squad, optional. Pays more; then pick 1 of 3 tuned-up cards (two house cards and an unowned wingmate). |
+| Boss | As before; repairs the whole squad. |
+| Holdfast | Recruit one of three wingmates (or field repair instead). |
+| Wreck | Take a mod or ordnance (or field repair instead). |
+| Workshop | Scrap a card (or field repair instead). |
+| Trader | 3 cards: common 8, uncommon 14, rare 22 Salvage. Repair one mech 12. Ace +6 Hull 8. Remove a card 10, +5 each time this climb. Can leave without buying. |
+| Tune-up bay | Free: upgrade one card, or remove one (or field repair instead). |
+| Rescue | A stranded pilot (a wingmate the squad does not have, at half Hull). Fight a one-wave skirmish, or pay 14 Salvage, or pass by. If every pilot is already aboard the stop gives a 6 Salvage cache. |
+| Event | A picture, 2 to 4 sentences, 2 or 3 choices. Each button states its cost and outcome, or "n in m" odds, rolled from the run RNG. No event repeats in a climb. |
+
+**Elite squads** (built from the band's own units, with a twist): Wastes, The
+Sergeant's Detail (Plating 1, more Hull) and The Scrap Swarm (three waves);
+Cloud layer, The Censer Procession (double Hull thurifers) and The Penitents'
+Climb (Grit 2, three waves); Dead Docks, The Boarding Party (Retaliate 1) and
+The Quartermaster's Lock (three waves); Orbit, The Patrol Wing (extra Hull and a
+hangar) and The Bulwark Detail (Plating 3, three waves).
+
+**Upgrades.** Every card has one tuned-up form (`upgraded: true`, name ends in
++): ordnance gets +1 to its main number (Stoke and Target Paint become Free);
+Rigs, Hymns and Stances get +1 or a small bonus; a mech card gains +2 Hull and
+a Tuned up tag. Card text is rewritten to show the new numbers. A card is tuned
+up once.
+
+**Events** (24, none repeats in a climb; ids are also the picture names in
+`src/assets/events/<id>.jpg`, prompts in `tools/art/events.mjs`):
+Wastes: wastes-toll-booth, wastes-dry-well, wastes-wrecked-hauler,
+wastes-deserter, wastes-sandstorm. Cloud layer: cloud-shrine-offering,
+cloud-lost-pilgrim, cloud-whispering-vent, cloud-saints-wardrobe,
+cloud-white-out. Dead Docks: docks-ration-ledger, docks-drowned-hold,
+docks-the-wager, docks-old-crew-photo, docks-cold-bay. Orbit:
+orbit-silent-console, orbit-frozen-crew, orbit-solar-flare, orbit-the-offer,
+orbit-hull-breach. Anywhere: any-field-medic, any-abandoned-cache,
+any-stray-drone, any-quiet-night. Outcomes can change Hull, Salvage, cards, mods,
+a next-fight buff (+Power, +Plating or -Cycle on the ace for one fight), lose a
+card, rebuild Wrecked mechs, or tune a card up. A choice is disabled, with a
+reason, when it needs something the squad lacks (Salvage, a Wrecked mech, two
+cards, a hurt mech).
+
+**Pilot lines** (`src/data/pilotlines.ts`, `pilotLine(pilotId, moment, rng)`):
+short, dry lines for all 21 pilots at five moments (start, skill, kill, hurt,
+wrecked). Aces have 5 lines per moment (3 wrecked); the rest 3 (2 wrecked). The
+map and the stops use them; the fight screen can call the same helper.
+
+**Screen.** The current band's web over a full-screen painted backdrop
+(`src/assets/map/<band>.jpg`, gradient until it exists), a slim Spire strip with a
+blinking Cradle light, round icon tokens, glowing links, a marker that walks to
+the stop you confirm. Tap a stop to read about it (fights show the enemy squad
+and the reward); nothing is committed until the confirm button. Motion is off
+under `.reduce`. Saves from before the map (version 3 and older) are refused with
+a plain reason and the Discard button; the Watch roster still loads.
 
 ## Attrition rules (M11, PLAN D19 to D22)
 

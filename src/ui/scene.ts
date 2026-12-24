@@ -88,15 +88,15 @@ const SIL: Record<Band, string> = {
 function layersFor(band: Band): string {
   switch (band) {
     case 'wastes':
-      return `<i class="sc-sun"></i><i class="sc-belt a" style="background-image:${TILES.haze}"></i><i class="sc-belt b" style="background-image:${TILES.haze}"></i><i class="sc-belt grit" style="background-image:${TILES.grit}"></i><i class="sc-belt grit g2" style="background-image:${TILES.grit}"></i>`;
+      return `<i class="sc-sun"></i><i class="sc-belt grit" style="background-image:${TILES.grit}"></i>`;
     case 'cloud':
-      return `<i class="sc-glare"></i><i class="sc-belt a" style="background-image:${TILES.wisp}"></i><i class="sc-belt b" style="background-image:${TILES.wisp}"></i><i class="sc-belt c" style="background-image:${TILES.wisp}"></i>`;
+      return `<i class="sc-glare"></i><i class="sc-belt a" style="background-image:${TILES.wisp}"></i><i class="sc-belt b" style="background-image:${TILES.wisp}"></i>`;
     case 'docks':
-      return `<i class="sc-cable c1"></i><i class="sc-cable c2"></i><i class="sc-cable c3"></i><i class="sc-lamp l1"></i><i class="sc-lamp l2"></i><i class="sc-rise" style="background-image:${TILES.sparks}"></i><i class="sc-rise r2" style="background-image:${TILES.sparks}"></i>`;
+      return `<i class="sc-cable c1"></i><i class="sc-cable c2"></i><i class="sc-cable c3"></i><i class="sc-lamp l1"></i><i class="sc-rise" style="background-image:${TILES.sparks}"></i>`;
     case 'orbit':
-      return `<i class="sc-stars" style="background-image:${TILES.stars}"></i><i class="sc-stars big" style="background-image:${TILES.starsBig}"></i><i class="sc-limb"></i><i class="sc-junk j1"></i><i class="sc-junk j2"></i><i class="sc-junk j3"></i><i class="sc-junk j4"></i>`;
+      return `<i class="sc-stars" style="background-image:${TILES.stars}"></i><i class="sc-stars big" style="background-image:${TILES.starsBig}"></i><i class="sc-limb"></i><i class="sc-junk j1"></i><i class="sc-junk j2"></i>`;
     case 'cradle':
-      return `<i class="sc-core"></i><i class="sc-pulse p1"></i><i class="sc-pulse p2"></i><i class="sc-pulse p3"></i><i class="sc-rise motes" style="background-image:${TILES.motes}"></i><i class="sc-rise motes r2" style="background-image:${TILES.motes}"></i>`;
+      return `<i class="sc-core"></i><i class="sc-pulse p1"></i><i class="sc-pulse p2"></i><i class="sc-rise motes" style="background-image:${TILES.motes}"></i>`;
   }
 }
 
@@ -124,7 +124,7 @@ export function createScene(band: Band, boss: boolean): Scene {
   back.className = `scene sc-${band}${boss ? ' sc-boss' : ''}`;
   back.setAttribute('aria-hidden', 'true');
   const paint = PAINTINGS[band];
-  back.innerHTML = `<div class="sc-par p1"><div class="sc-drift"><i class="sc-gradient" style="--sil:${SIL[band]}"></i>${paint ? `<img class="sc-paint" alt="" draggable="false" src="${paint}">` : ''}</div></div><div class="sc-par p2"><div class="sc-mid">${layersFor(band)}</div></div><i class="sc-dim"></i>`;
+  back.innerHTML = `<div class="sc-par p1"><div class="sc-drift"><i class="sc-gradient" style="--sil:${SIL[band]}"></i>${paint ? `<img class="sc-paint" alt="" draggable="false" src="${paint}">` : ''}</div></div><div class="sc-par p2"><div class="sc-mid">${layersFor(band)}</div></div><i class="sc-dim"></i><i class="sc-scrim t"></i><i class="sc-scrim b"></i>`;
   const img = back.querySelector<HTMLImageElement>('.sc-paint');
   if (img) {
     img.addEventListener('load', () => img.classList.add('on'));

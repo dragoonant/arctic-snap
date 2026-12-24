@@ -24,7 +24,7 @@
 .map .map-body{grid-template-columns:78rem minmax(0,1fr) 400rem;gap:18rem;padding:4rem 24rem 14rem;justify-content:stretch}
 .map .stage{grid-column:2;padding:4rem 8rem 10rem}
 .map .side{display:flex;flex-direction:column;gap:12rem;min-height:0;grid-column:3}
-.map .infopanel{flex:none;--c:14px;padding:14rem 16rem;display:flex;flex-direction:column;gap:8rem;max-height:56%;overflow:auto}
+.map .infopanel{flex:0 0 auto;--c:14px;padding:14rem 16rem;max-height:58%;overflow:auto}
 .map .infopanel .sub{color:#5b4a39;font-size:14rem}
 .map .nodeinfo{display:flex;flex-direction:column;gap:8rem}
 .map .nodeinfo h3{font-size:22rem;color:var(--shadow);letter-spacing:.05em}
@@ -35,8 +35,8 @@
 .map .nodeinfo .foechip{min-height:40px;font-size:13rem;padding:3rem 9rem 3rem 3rem}
 .map .nodeinfo .foechip .art{width:30rem;height:30rem}
 .reward-line{font-size:14rem;font-weight:700;color:var(--green-d,#2f6b3a)}
-.say{margin:2rem 0 0;padding:6rem 10rem;border-left:4px solid var(--amber);background:rgba(0,0,0,.14);font-size:14rem;line-height:1.3;font-style:italic;color:inherit}
-.say b{font-style:normal}
+.mapsay{margin:2rem 0 0;padding:6rem 10rem;border-left:4px solid var(--amber);background:rgba(0,0,0,.14);font-size:14rem;line-height:1.3;font-style:italic;color:inherit}
+.mapsay b{font-style:normal}
 .map .deckpanel{flex:1;min-height:0;background:rgba(10,12,16,.0)}
 
 /* the Spire strip */
@@ -83,24 +83,27 @@
 @keyframes pulse{50%{box-shadow:0 0 0 9rem rgba(123,227,255,.28),0 0 24rem 6rem rgba(123,227,255,.65)}}
 .marker{position:absolute;transform:translate(-50%,-50%);z-index:3;width:48rem;height:48rem;pointer-events:none;display:flex;align-items:center;justify-content:center;transition:left .65s ease-in-out,top .65s ease-in-out}
 .marker .ring{position:absolute;inset:0;border-radius:50%;border:4rem solid var(--amber);box-shadow:0 0 16rem var(--amber);animation:ringpulse 2s ease-in-out infinite}
-.marker b{position:relative;font-size:13rem;color:var(--amber);background:rgba(10,12,16,.85);padding:1rem 5rem;transform:translateY(-44rem);letter-spacing:.1em}
+.marker b{position:relative;font-size:13rem;color:var(--amber);background:rgba(10,12,16,.85);padding:1rem 5rem;transform:translateX(-50rem);letter-spacing:.1em}
 @keyframes ringpulse{50%{transform:scale(1.22);opacity:.7}}
 .marker.walk .ring{animation:none}
 
 /* panels of the stops */
 .shop{display:flex;flex-wrap:wrap;gap:22rem;justify-content:center}
+.map .stage{gap:10rem}
 .shop-item{display:flex;flex-direction:column;align-items:center;gap:6rem;max-width:150rem}
 .shop-item.sold{opacity:.5}
 .shop-item .price{color:var(--amber);font-size:18rem;letter-spacing:.05em}
 .shop-item .why,.service .why,.evchoice .why{font-size:12rem;color:#ffb8a8;font-weight:700;text-align:center}
 .purse{font-size:16rem;color:var(--chalk)}
 .purse b{color:var(--amber)}
-.services{display:flex;flex-direction:column;gap:8rem}
-.service{display:flex;align-items:center;justify-content:space-between;gap:14rem;padding:8rem 12rem;background:rgba(10,12,16,.6);border-left:4px solid var(--amber)}
+.services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10rem}
+.service{display:flex;flex-direction:column;justify-content:space-between;gap:8rem;padding:8rem 12rem;background:rgba(10,12,16,.7);border-top:4px solid var(--amber)}
 .svc-text{display:flex;flex-direction:column;gap:2rem;color:var(--chalk);font-size:14rem}
 .svc-text b{font-size:18rem;color:var(--hull)}
-.svc-buy{display:flex;flex-direction:column;align-items:flex-end;gap:2rem;max-width:210rem}
-.rescue-head{display:flex;gap:16rem;align-items:flex-start}
+.svc-buy{display:flex;flex-direction:column;align-items:stretch;gap:2rem}
+.svc-buy .btn{width:100%;padding:0 8rem;font-size:14rem}
+.svc-buy .btn-wrap{display:block}
+.rescue-head{display:flex;gap:16rem;align-items:flex-start;padding-top:12rem}
 .rescue-head .plate.card{flex:none}
 .event-panel{display:flex;flex-direction:column;gap:8rem}
 .event-panel h2{font-size:32rem}
@@ -140,8 +143,7 @@
   .salvage-chip svg{width:18px;height:18px}
   .map .bar{flex-wrap:wrap}
   .shop{gap:12px}
-  .service{flex-direction:column;align-items:stretch}
-  .svc-buy{align-items:stretch;max-width:none}
+  .services{grid-template-columns:1fr}
   .event-art{max-height:150px}
   .rescue-head{flex-direction:column}
 }
@@ -160,7 +162,7 @@
   .mnode.k-boss .tok{width:48px;height:48px;border-radius:10px}
   .mnode .nlabel{font-size:9px;padding:1px 3px}
   .marker{width:34px;height:34px}
-  .marker b{font-size:9px;transform:translateY(-30px)}
+  .marker b{font-size:9px;transform:translateX(-34px)}
   .map .drift{display:none}
   .salvage-chip{font-size:13px;padding:2px 8px}
   .salvage-chip svg{width:16px;height:16px}
@@ -174,3 +176,8 @@
 
 .reduce .map .drift,.reduce .mnode .tok,.reduce .marker .ring,.reduce .web .links line.live,.reduce .spire .cradle .dot{animation:none!important}
 .reduce .marker{transition:none!important}
+
+/* the confirm bar of a card pick stays in view while the cards scroll */
+.map .pick-foot{position:sticky;bottom:-10rem;z-index:4;display:flex;flex-direction:column;gap:8rem;padding:8rem 6rem 10rem;margin:0 -6rem;background:linear-gradient(180deg,rgba(10,12,16,0),rgba(10,12,16,.92) 22%)}
+.map .pick-foot .picked-line{margin:0}
+.rescue-head .plate.card{height:auto;min-height:140px}

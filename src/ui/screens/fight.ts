@@ -1529,7 +1529,10 @@ export function fightScreen(resumed: boolean): Screen {
     const wrecked = down.filter((c) => !c.wrecked);
     const names = (cards: UnitCard[]): string => cards.map((c) => c.unit.name).join(', ');
     const boss = run.current()?.kind === 'fight' && (run.current() as { boss?: boolean }).boss === true;
+    const here = run.current();
+    const pay = won && here?.kind === 'fight' ? run.payoutFor(here) : 0;
     const lines = [
+      pay ? `Salvage: +${pay}. You hold ${run.salvage + pay}.` : '',
       wrecked.length ? `Wrecked: ${names(wrecked)}. Half Hull ceiling until the squad is repaired.` : '',
       gone.length ? `Lost for the climb: ${names(gone)}. ${gone.map((c) => c.unit.pilot).filter(Boolean).join(', ')} ${gone.length > 1 ? 'wait' : 'waits'} on the bench for another seat.` : '',
       boss && !last ? 'The band is clear: the whole squad is repaired.' : down.length === 0 ? 'Nobody went down. Damage stays until the squad is repaired.' : '',
