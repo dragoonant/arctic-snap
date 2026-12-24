@@ -1,0 +1,89 @@
+/* The place a fight happens in (D34). Everything here takes no pointer input and moves by transform and opacity only.
+   Layers, back to front: gradient or painting, mid layers (weather, lamps, debris), the deck and figures, then flashes and a vignette. */
+.screen.fight{isolation:isolate}
+.scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#16110d;--sky:#2a1c12}
+.sc-par{position:absolute;inset:0;transform:translate3d(calc(var(--px,0)*-12px),calc(var(--py,0)*-7px),0);transition:transform .35s ease-out}
+.sc-par.p2{transform:translate3d(calc(var(--px,0)*-26px),calc(var(--py,0)*-12px),0)}
+.sc-drift{position:absolute;inset:-5%;animation:scdrift 90s ease-in-out infinite alternate;will-change:transform}
+@keyframes scdrift{from{transform:translate3d(-1.4%,.4%,0) scale(1)}to{transform:translate3d(1.4%,-.8%,0) scale(1.035)}}
+.sc-gradient{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat}
+.sc-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s;user-select:none}
+.sc-paint.on{opacity:1}
+.sc-mid{position:absolute;inset:0}
+.sc-mid>i{position:absolute;display:block;pointer-events:none}
+.sc-dim{position:absolute;inset:0;display:none}
+.scene.paused *{animation-play-state:paused!important}
+.reduce .scene *,.reduce .sc-front *{animation:none!important;transition:none!important}
+
+/* slow belts: a tile drawn twice as wide as the screen, slid half its width and looped */
+.sc-belt{left:0;width:200%;background-repeat:repeat-x;background-size:50% 100%;animation:belt 60s linear infinite;will-change:transform}
+@keyframes belt{to{transform:translate3d(-50%,0,0)}}
+.sc-rise{left:0;top:0;width:100%;height:200%;background-size:100% 50%;background-repeat:repeat-y;animation:rise 24s linear infinite;will-change:transform}
+@keyframes rise{to{transform:translate3d(0,-50%,0)}}
+
+/* The Wastes: amber dusk, dust haze and blown grit */
+.sc-wastes .sc-gradient{background-image:var(--sil),radial-gradient(ellipse 34% 28% at 72% 61%,rgba(255,214,140,.9),rgba(255,170,80,.35) 45%,transparent 72%),linear-gradient(180deg,#1b120d 0%,#4d2d1a 34%,#a35f2b 58%,#e0a35a 67%,#7a4521 69%,#2a1a10 100%)}
+.sc-wastes .sc-sun{left:40%;top:30%;width:60%;height:60%;background:radial-gradient(circle at 60% 55%,rgba(255,226,170,.55),rgba(255,180,90,.18) 40%,transparent 68%);animation:sunpulse 9s ease-in-out infinite alternate}
+@keyframes sunpulse{from{opacity:.55}to{opacity:1}}
+.sc-wastes .sc-belt.a{top:50%;height:26%;opacity:.55;animation-duration:80s}
+.sc-wastes .sc-belt.b{top:62%;height:30%;opacity:.5;animation-duration:50s}
+.sc-wastes .sc-belt.grit{top:8%;height:80%;opacity:.5;animation-duration:11s}
+.sc-wastes .sc-belt.grit.g2{top:30%;height:60%;opacity:.38;animation-duration:17s;animation-delay:-6s}
+
+/* The Cloud Layer: pale blue-white, a glare and wisps sliding past */
+.sc-cloud .sc-gradient{background-image:var(--sil),linear-gradient(180deg,#4f7fae 0%,#8db6d9 38%,#cfe3f1 66%,#e9f2f8 100%)}
+.sc-cloud .sc-glare{left:30%;top:-20%;width:90%;height:80%;background:radial-gradient(circle at 70% 40%,rgba(255,255,255,.95),rgba(255,255,255,.32) 22%,transparent 52%);animation:sunpulse 7s ease-in-out infinite alternate}
+.sc-cloud .sc-belt.a{top:14%;height:22%;opacity:.55;animation-duration:140s}
+.sc-cloud .sc-belt.b{top:40%;height:28%;opacity:.7;animation-duration:90s}
+.sc-cloud .sc-belt.c{top:64%;height:30%;opacity:.55;animation-duration:58s}
+
+/* The Dead Docks: sodium orange and teal, hanging cables, a swinging lamp, rising sparks */
+.sc-docks .sc-gradient{background-image:var(--sil),radial-gradient(ellipse 60% 26% at 50% 80%,rgba(255,150,60,.5),transparent 70%),linear-gradient(180deg,#05100f 0%,#0d2a2b 38%,#1f4d4a 66%,#5d4a2b 80%,#10201f 100%)}
+.sc-docks .sc-cable{top:-4%;width:4rem;min-width:2px;background:linear-gradient(180deg,#0a0f10,#2b3a3d);transform-origin:50% 0;animation:cable 6.5s ease-in-out infinite alternate}
+.sc-docks .sc-cable.c1{left:11%;height:58%}
+.sc-docks .sc-cable.c2{left:46%;height:38%;animation-duration:8s;animation-delay:-3s}
+.sc-docks .sc-cable.c3{left:90%;height:62%;animation-duration:7.2s;animation-delay:-1.5s}
+@keyframes cable{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
+.sc-docks .sc-lamp{top:-6%;width:32%;height:74%;transform-origin:50% 0;background:radial-gradient(ellipse 38% 46% at 50% 64%,rgba(255,170,70,.6),rgba(255,140,40,.18) 46%,transparent 72%);animation:lamp 5.2s ease-in-out infinite alternate}
+.sc-docks .sc-lamp.l1{left:-4%}
+.sc-docks .sc-lamp.l2{left:62%;animation-duration:6.4s;animation-delay:-2.4s;opacity:.85}
+@keyframes lamp{from{transform:rotate(-4deg);opacity:.8}to{transform:rotate(4deg);opacity:1}}
+.sc-docks .sc-rise{opacity:.6}.sc-docks .sc-rise.r2{opacity:.4;animation-duration:36s;background-position:40px 0}
+
+/* Orbit: cold blue, twinkling stars, a planet limb, slow debris */
+.sc-orbit .sc-gradient{background-image:var(--sil),linear-gradient(180deg,#02040c 0%,#07102a 52%,#0e2350 100%)}
+.sc-orbit .sc-stars{inset:0;background-size:cover;animation:twinkle 5.5s ease-in-out infinite alternate}
+.sc-orbit .sc-stars.big{animation-duration:3.4s;animation-delay:-1.6s}
+@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+.sc-orbit .sc-limb{left:-22%;right:-22%;bottom:-74%;height:100%;border-radius:50%;background:radial-gradient(closest-side,#050c20 88%,#2a63c4 95.5%,#9fd0ff 98.4%,rgba(159,208,255,0) 100%);box-shadow:0 -30px 90px rgba(90,150,255,.35);animation:limb 18s ease-in-out infinite alternate}
+@keyframes limb{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-1.6%,0)}}
+.sc-orbit .sc-junk{width:26px;height:12px;background:#222c52;clip-path:polygon(0 40%,30% 0,100% 20%,80% 100%,10% 80%);box-shadow:0 0 6px rgba(150,190,255,.5);animation:tumble 30s linear infinite}
+.sc-orbit .sc-junk.j1{top:20%;left:-6%}
+.sc-orbit .sc-junk.j2{top:34%;left:-6%;width:16px;height:8px;animation-duration:42s;animation-delay:-14s}
+.sc-orbit .sc-junk.j3{top:12%;left:-6%;width:34px;height:14px;animation-duration:54s;animation-delay:-30s}
+.sc-orbit .sc-junk.j4{top:46%;left:-6%;width:12px;height:6px;animation-duration:36s;animation-delay:-8s}
+@keyframes tumble{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(115vw,6vh,0) rotate(540deg)}}
+
+/* The Cradle: teal-white core, cold pulses, floating motes */
+.sc-cradle .sc-gradient{background-image:var(--sil),radial-gradient(ellipse 50% 60% at 50% 50%,rgba(220,255,248,.7),rgba(90,230,210,.3) 42%,transparent 74%),linear-gradient(180deg,#031817 0%,#0b3d3a 55%,#166a63 100%)}
+.sc-cradle .sc-core{inset:0;background:radial-gradient(ellipse 46% 56% at 50% 52%,rgba(230,255,250,.55),rgba(100,240,220,.2) 44%,transparent 74%);animation:sunpulse 6s ease-in-out infinite alternate}
+.sc-cradle .sc-pulse{left:50%;top:52%;width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;border:3px solid rgba(150,255,236,.55);box-shadow:inset 0 0 60px rgba(100,255,230,.3);opacity:0;animation:cpulse 9s ease-out infinite}
+.sc-cradle .sc-pulse.p2{animation-delay:-3s}.sc-cradle .sc-pulse.p3{animation-delay:-6s}
+@keyframes cpulse{0%{transform:scale(.06);opacity:.9}100%{transform:scale(1);opacity:0}}
+.sc-cradle .sc-rise.motes{opacity:.7;animation-duration:40s}.sc-cradle .sc-rise.motes.r2{opacity:.5;animation-duration:64s;background-position:90px 0}
+
+/* A boss: the scene darkens and a slow pulse of menace rolls over it */
+.sc-boss .sc-dim{display:block;background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(20,0,0,.15),rgba(25,0,4,.68));animation:menace 5.5s ease-in-out infinite alternate}
+@keyframes menace{from{opacity:.7}to{opacity:1}}
+
+/* Over the deck: the vignette, light thrown by shots and blasts, and the sweep of a banner */
+.sc-front{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.sc-front>i{position:absolute;display:block;pointer-events:none}
+.sc-vignette{inset:0;background:radial-gradient(ellipse 88% 84% at 50% 46%,transparent 56%,rgba(8,5,3,.5) 100%)}
+.sc-flash{inset:0;mix-blend-mode:screen;opacity:0}
+.sc-sweep{top:0;bottom:0;left:0;width:34%;background:linear-gradient(90deg,transparent,var(--c),transparent);mix-blend-mode:screen;opacity:0}
+
+/* Text over the scene: soft dark scrims behind the header and the hand */
+.fight .top,.fight .zone,.fight .hymnbar{z-index:5}
+.fight .top::before{content:"";position:absolute;left:-100vw;right:-100vw;top:-10rem;bottom:-16rem;background:linear-gradient(180deg,rgba(12,8,5,.8),rgba(12,8,5,.55) 62%,transparent);z-index:-1;pointer-events:none}
+.fight .zone::before{content:"";position:absolute;left:-100vw;right:-100vw;top:-14rem;bottom:-14rem;background:linear-gradient(0deg,rgba(12,8,5,.88),rgba(12,8,5,.76) 72%,transparent);z-index:-1;pointer-events:none}

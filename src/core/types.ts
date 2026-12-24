@@ -146,6 +146,8 @@ export interface UnitCard {
   hullNow?: number;
   /** Destroyed once already: its Hull ceiling is halved, and destroyed again it is lost for the climb. */
   wrecked?: boolean;
+  /** Tuned up at a bay: see `upgradeCard`. A card is upgraded once. */
+  upgraded?: boolean;
 }
 
 export interface OrdnanceCard {
@@ -159,6 +161,8 @@ export interface OrdnanceCard {
   free?: boolean;
   /** Removed from the fight once played. */
   exhaust?: boolean;
+  /** Tuned up at a bay: see `upgradeCard`. */
+  upgraded?: boolean;
 }
 
 /** What a Rig does while bolted onto a mech. */
@@ -181,6 +185,7 @@ export interface RigCard {
   name: string;
   text: string;
   rig: RigEffect;
+  upgraded?: boolean;
 }
 
 /** What a Hymn does while it is sung. */
@@ -209,6 +214,7 @@ export interface HymnCard {
   hymn: HymnEffect;
   /** Removed from the fight once played. */
   exhaust?: boolean;
+  upgraded?: boolean;
 }
 
 /** How a Stance changes the mech that holds it. */
@@ -235,6 +241,7 @@ export interface StanceCard {
   name: string;
   text: string;
   stance: StanceEffect;
+  upgraded?: boolean;
 }
 
 export type CardDef = UnitCard | OrdnanceCard | RigCard | HymnCard | StanceCard;

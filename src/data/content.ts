@@ -1,6 +1,6 @@
 import { CardDef, Encounter, HymnCard, Keywords, OrdnanceCard, PilotDef, RigCard, StanceCard, UnitCard, UnitDef } from '../core/types';
 import { seatPilot } from '../core/pilot';
-import type { Mod, Stop } from '../core/run';
+import type { BandSpec, Mod } from '../core/run';
 
 // ---- Pilots: each adds to their mech and has one skill, used on a cooldown ----
 
@@ -193,14 +193,8 @@ const foe = (id: string, name: string, color: number, stats: Partial<UnitDef>): 
   ...stats,
 });
 
-type Fight = Extract<Stop, { kind: 'fight' }>;
-
-/** A band is two fights and a boss, with a stop after each. */
-const band = (name: string, first: Encounter, second: Encounter, boss: Encounter): Stop[] => {
-  const fight = (encounter: Encounter, isBoss = false): Fight => ({ kind: 'fight', encounter, boss: isBoss, band: name });
-  const rest: Stop = { kind: 'choice', options: [], band: name };
-  return [fight(first), rest, fight(second), rest, fight(boss, true), rest];
-};
+/** A veteran version of a unit: the same picture and id, a new name and a tougher frame. */
+const vet = (u: UnitDef, name: string, patch: Partial<UnitDef>): UnitDef => ({ ...u, name, ...patch, ...(patch.keywords ? { keywords: { ...u.keywords, ...patch.keywords } } : {}) });
 
 const SCRAP_LINE: Encounter = {
   name: 'Scrap Line',
@@ -231,7 +225,48 @@ export const TITHE_TOLL: Encounter = {
   ],
 };
 
-export const WASTES: Stop[] = band('The Wastes', SCRAP_LINE, WEIGH_STATION, TITHE_TOLL);
+const RAIDER_SQUAD: Encounter = {
+  name: 'The Raider Camp',
+  intro: 'A Tithe camp built from a wrecked freight car. The raiders are loud and sure of themselves.',
+  waves: [
+    { units: [GUNNER, RAIDER, RAIDER], delay: 0 },
+    { units: [RAIDER, BRUISER, DRONE], delay: 6 },
+  ],
+};
+
+const SERGEANT = vet(RAIDER, 'Plated Raider', { hull: 6, keywords: { plating: 1 } });
+const TITHE_SERGEANTS: Encounter = {
+  name: "The Sergeant's Detail",
+  intro: 'Veteran raiders in welded armour: Plating 1, and more Hull than the pickets.',
+  waves: [
+    { units: [SERGEANT, SERGEANT, vet(GUNNER, 'Veteran Gunner', { hull: 5 })], delay: 0 },
+    { units: [BRUISER, SERGEANT, DRONE], delay: 6 },
+  ],
+};
+const SCRAP_SWARM: Encounter = {
+  name: 'The Scrap Swarm',
+  intro: 'Three waves of drones and raiders. It does not seem to end.',
+  waves: [
+    { units: [DRONE, DRONE, RAIDER], delay: 0 },
+    { units: [RAIDER, DRONE, DRONE, GUNNER], delay: 5 },
+    { units: [BRUISER, DRONE, DRONE], delay: 5 },
+  ],
+};
+const TITHE_SKIRMISH: Encounter = {
+  name: 'The Stranded Pilot (Wastes)',
+  intro: 'A small raiding party has pinned the pilot down behind a dead truck. Break them.',
+  waves: [{ units: [RAIDER, GUNNER, DRONE], delay: 0 }],
+};
+
+export const WASTES_BAND: BandSpec = {
+  name: 'The Wastes',
+  rows: 4,
+  fights: [SCRAP_LINE, WEIGH_STATION, RAIDER_SQUAD],
+  elites: [TITHE_SERGEANTS, SCRAP_SWARM],
+  boss: TITHE_TOLL,
+  skirmish: TITHE_SKIRMISH,
+  events: ['wastes-toll-booth', 'wastes-dry-well', 'wastes-wrecked-hauler', 'wastes-deserter', 'wastes-sandstorm'],
+};
 
 // ---- The Vigil: a cult of the cloud layer that venerates past Watch-holders ----
 
@@ -269,7 +304,48 @@ const RELIQUARY_FIGHT: Encounter = {
   ],
 };
 
-export const CLOUD_LAYER: Stop[] = band('The Cloud Layer', PILGRIM_STAIR, HALL_OF_SAINTS, RELIQUARY_FIGHT);
+const BELL_TOWER: Encounter = {
+  name: 'The Bell Tower',
+  intro: 'A cracked bell still rings from the tower. The Vigil answers it.',
+  waves: [
+    { units: [ACOLYTE, THURIFER, ZEALOT, BEARER], delay: 0 },
+    { units: [ZEALOT, THURIFER, ACOLYTE], delay: 6 },
+  ],
+};
+
+const CENSER_BEARERS = vet(THURIFER, 'Censer Bearer', { hull: 8 });
+const CENSER_PROCESSION: Encounter = {
+  name: 'The Censer Procession',
+  intro: 'Thurifers with twice the usual Hull, walking in step behind a relic.',
+  waves: [
+    { units: [CENSER_BEARERS, CENSER_BEARERS, ACOLYTE], delay: 0 },
+    { units: [BEARER, vet(ZEALOT, 'Zealot', { hull: 8 }), CENSER_BEARERS, ACOLYTE], delay: 7 },
+  ],
+};
+const PENITENTS: Encounter = {
+  name: "The Penitents' Climb",
+  intro: 'Zealots who gain Power faster than usual (Grit 2), with menders behind them. Three waves.',
+  waves: [
+    { units: [vet(ZEALOT, 'Penitent', { keywords: { grit: 2 } }), ACOLYTE, ACOLYTE], delay: 0 },
+    { units: [vet(ZEALOT, 'Penitent', { keywords: { grit: 2 } }), vet(ZEALOT, 'Penitent', { keywords: { grit: 2 } }), THURIFER], delay: 6 },
+    { units: [BEARER, ACOLYTE, ZEALOT], delay: 6 },
+  ],
+};
+const VIGIL_SKIRMISH: Encounter = {
+  name: 'The Stranded Pilot (Cloud layer)',
+  intro: 'Zealots have cornered the pilot against a shrine wall. They are not here to talk.',
+  waves: [{ units: [ZEALOT, ACOLYTE, ZEALOT], delay: 0 }],
+};
+
+export const CLOUD_BAND: BandSpec = {
+  name: 'The Cloud Layer',
+  rows: 4,
+  fights: [PILGRIM_STAIR, HALL_OF_SAINTS, BELL_TOWER],
+  elites: [CENSER_PROCESSION, PENITENTS],
+  boss: RELIQUARY_FIGHT,
+  skirmish: VIGIL_SKIRMISH,
+  events: ['cloud-shrine-offering', 'cloud-lost-pilgrim', 'cloud-whispering-vent', 'cloud-saints-wardrobe', 'cloud-white-out'],
+};
 
 // ---- The Dockborn: descendants of the Spire's crew, who have never touched ground ----
 
@@ -308,7 +384,48 @@ const CAPTAINS_TABLE: Encounter = {
   ],
 };
 
-export const DEAD_DOCKS: Stop[] = band('The Dead Docks', CARGO_RING, LONG_GANTRY, CAPTAINS_TABLE);
+const SHIP_YARD: Encounter = {
+  name: 'The Ship Yard',
+  intro: 'Half-built hulls, and a crew that has never let anyone watch them work.',
+  waves: [
+    { units: [DOCK_GUNNER, MARINE, MARINE], delay: 0 },
+    { units: [HARPOONER, SHIELDBEARER, DOCK_GUNNER, MARINE], delay: 7 },
+  ],
+};
+
+const BOARDING_MARINE = vet(MARINE, 'Boarding Marine', { hull: 10, keywords: { retaliate: 1 } });
+const BOARDING_PARTY: Encounter = {
+  name: 'The Boarding Party',
+  intro: 'Marines in breaching gear: Retaliate 1 on every one, and Hull to spare.',
+  waves: [
+    { units: [BOARDING_MARINE, BOARDING_MARINE, HARPOONER], delay: 0 },
+    { units: [BOARDING_MARINE, SHIELDBEARER, vet(HARPOONER, 'Harpooner', { hull: 6 })], delay: 7 },
+  ],
+};
+const LOCKDOWN: Encounter = {
+  name: "The Quartermaster's Lock",
+  intro: 'The stores are sealed, and so is every door behind you. Three waves of shields and guns.',
+  waves: [
+    { units: [vet(SHIELDBEARER, 'Lock Guard', { keywords: { retaliate: 1, plating: 1 } }), DOCK_GUNNER, MARINE], delay: 0 },
+    { units: [vet(SHIELDBEARER, 'Lock Guard', { keywords: { retaliate: 1, plating: 1 } }), vet(DOCK_GUNNER, 'Deck Gunner', { hull: 8 }), HARPOONER], delay: 6 },
+    { units: [MARINE, MARINE, SHIELDBEARER], delay: 6 },
+  ],
+};
+const DOCK_SKIRMISH: Encounter = {
+  name: 'The Stranded Pilot (Dead Docks)',
+  intro: 'A dock patrol has the pilot boxed in on a loading arm. Clear the arm.',
+  waves: [{ units: [MARINE, HARPOONER, SHIELDBEARER], delay: 0 }],
+};
+
+export const DOCKS_BAND: BandSpec = {
+  name: 'The Dead Docks',
+  rows: 4,
+  fights: [CARGO_RING, LONG_GANTRY, SHIP_YARD],
+  elites: [BOARDING_PARTY, LOCKDOWN],
+  boss: CAPTAINS_TABLE,
+  skirmish: DOCK_SKIRMISH,
+  events: ['docks-ration-ledger', 'docks-drowned-hold', 'docks-the-wager', 'docks-old-crew-photo', 'docks-cold-bay'],
+};
 
 // ---- The Wardens: the fleet's own machines ----
 
@@ -347,10 +464,52 @@ const FURNACE_FIGHT: Encounter = {
   ],
 };
 
-export const ORBIT: Stop[] = band('Orbit', OUTER_RING, KILL_CORRIDOR, FURNACE_FIGHT);
+const DRY_DOCK: Encounter = {
+  name: 'The Dry Dock',
+  intro: 'A repair arm swings out of the dark and keeps working on a hull no one is in.',
+  waves: [
+    { units: [LANCER, MORTAR, AEGIS], delay: 0 },
+    { units: [WARDEN_HIVE, SCOPE, LANCER, AEGIS], delay: 7 },
+  ],
+};
 
-/** The whole climb below the Cradle. */
-export const CLIMB: Stop[] = [...WASTES, ...CLOUD_LAYER, ...DEAD_DOCKS, ...ORBIT];
+const PATROL_WING: Encounter = {
+  name: 'The Patrol Wing',
+  intro: 'A fleet patrol with extra Hull on every frame and a hangar in the second wave.',
+  waves: [
+    { units: [vet(LANCER, 'Wing Lancer', { hull: 12 }), vet(SCOPE, 'Wing Scope', { hull: 8 }), AEGIS], delay: 0 },
+    { units: [vet(LANCER, 'Wing Lancer', { hull: 12 }), vet(WARDEN_HIVE, 'Wing Hive', { hull: 9 }), SCOPE, AEGIS], delay: 7 },
+  ],
+};
+const BULWARK_DETAIL: Encounter = {
+  name: 'The Bulwark Detail',
+  intro: 'Aegis frames with Plating 3, and mortars to cover them. Three waves.',
+  waves: [
+    { units: [vet(AEGIS, 'Bulwark Aegis', { keywords: { plating: 3 } }), MORTAR, LANCER], delay: 0 },
+    { units: [vet(AEGIS, 'Bulwark Aegis', { keywords: { plating: 3 } }), SCOPE, MORTAR, LANCER], delay: 7 },
+    { units: [AEGIS, LANCER, WARDEN_HIVE], delay: 6 },
+  ],
+};
+const WARDEN_SKIRMISH: Encounter = {
+  name: 'The Stranded Pilot (Orbit)',
+  intro: 'A lone Warden squad is hunting the pilot through a service tunnel.',
+  waves: [{ units: [LANCER, SCOPE, AEGIS], delay: 0 }],
+};
+
+export const ORBIT_BAND: BandSpec = {
+  name: 'Orbit',
+  rows: 5,
+  fights: [OUTER_RING, KILL_CORRIDOR, DRY_DOCK],
+  elites: [PATROL_WING, BULWARK_DETAIL],
+  boss: FURNACE_FIGHT,
+  skirmish: WARDEN_SKIRMISH,
+  events: ['orbit-silent-console', 'orbit-frozen-crew', 'orbit-solar-flare', 'orbit-the-offer', 'orbit-hull-breach'],
+};
+
+/** The four bands of the climb, lowest first. The Cradle comes after them (see `session.ts`). */
+export const BANDS: BandSpec[] = [WASTES_BAND, CLOUD_BAND, DOCKS_BAND, ORBIT_BAND];
+/** Band names in climb order, ending with the Cradle. */
+export const BAND_NAMES: string[] = [...BANDS.map((b) => b.name), 'The Cradle'];
 
 // ---- Rewards ----
 

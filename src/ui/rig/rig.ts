@@ -13,12 +13,22 @@ import { KITS, PartDef, Recipe, partSrc } from './kits';
  */
 const DEG = Math.PI / 180;
 
-export type RigAction = 'fire' | 'strike' | 'hit' | 'march';
+export type RigAction = 'fire' | 'strike' | 'hit' | 'march' | 'flinch';
+/** A point on the figure that effects leave from or arrive at. */
+export type RigAnchor = 'muzzle' | 'fist' | 'top' | 'chest';
 
 export interface Rig {
   el: HTMLElement;
-  /** Plays one move over the idle motion. */
-  play(action: RigAction): void;
+  /** Plays one move over the idle motion. `ms` overrides how long it takes. */
+  play(action: RigAction, ms?: number): void;
+  /** How badly hurt the figure looks, 0 to 1: it slumps, the arms droop, the head hangs. */
+  setSlump(amount: number): void;
+  /** Where an effect should leave from, in page coordinates (null once the figure has been broken up). */
+  anchor(name: RigAnchor): { x: number; y: number } | null;
+  /** The layer pictures, so a caller can wait for them. */
+  images(): HTMLImageElement[];
+  /** Idle motion only runs at this many frames a second (default 24); a move in progress always runs every frame. */
+  idleFps: number;
   /** Turns the head a little toward a point on the page. */
   lookAt(clientX: number, clientY: number): void;
   /** The parts fly apart and lie where they fall until `rebuild`. */
@@ -157,6 +167,19 @@ const ACTIONS: Record<RigAction, { ms: number; pose: (u: number, q: Pose, armed:
       q.back.rot += 2 * rock * DEG;
       q.weapon.rot += -3 * j * DEG;
       q.weapon.dy += 1.5 * j;
+    },
+  },
+  flinch: {
+    ms: 460,
+    pose: (u, q) => {
+      // A neighbour has just gone up: a quick shrink away and a glance toward it.
+      const j = push(u, 0, 0.12);
+      q.fig.dx += 2.5 * j;
+      q.body.rot += 1.8 * j * DEG;
+      q.head.rot += 3.2 * push(u, 0.04, 0.16) * DEG;
+      q.lead.rot += -3 * j * DEG;
+      q.rear.rot += -2 * j * DEG;
+      q.back.dy += 1 * j;
     },
   },
   march: {
@@ -384,11 +407,29 @@ export function createRig(recipe: Recipe): Rig {
   };
   solve(zero());
   draw();
+  /** With reduced motion a hurt figure is simply drawn slumped once. */
+  const solveStill = (): void => {
+    const q = zero();
+    q.body.dy = 3.2 * slumpNow;
+    q.body.rot = 2.6 * slumpNow * DEG;
+    q.head.rot = 4.5 * slumpNow * DEG;
+    q.lead.rot = 7 * slumpNow * DEG;
+    q.rear.rot = 5 * slumpNow * DEG;
+    solve(q);
+    draw();
+  };
 
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => (stage.style.transform = `scale(${el.clientWidth / S})`)) : null;
   ro?.observe(el);
 
-  let action: { def: (typeof ACTIONS)[RigAction]; start: number } | null = null;
+  let action: { def: (typeof ACTIONS)[RigAction]; start: number; ms: number } | null = null;
+  let slump = 0;
+  let slumpNow = 0;
+  let idleFps = 24;
+  let lastDraw = 0;
+  const marker = document.createElement('i');
+  marker.className = 'rig-anchor';
+  stage.append(marker);
   let look = 0;
   let lookNow = 0;
   let broken = false;
@@ -408,7 +449,10 @@ export function createRig(recipe: Recipe): Rig {
 
   // A figure that is off the screen does not move: a page can hold the whole cast.
   let seen = true;
-  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => (seen = es[es.length - 1].isIntersecting), { rootMargin: '80px' }) : null;
+  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => {
+    seen = es[es.length - 1].isIntersecting;
+    el.classList.toggle('offscreen', !seen);
+  }, { rootMargin: '80px' }) : null;
   io?.observe(el);
 
   const tick = (now: number): void => {
@@ -416,6 +460,9 @@ export function createRig(recipe: Recipe): Rig {
       last = 0;
       return;
     }
+    // Idle motion is slow and a pixel or two wide: it does not need every frame. A move in progress does.
+    if (!action && !broken && lastDraw && now - lastDraw < 1000 / idleFps - 2 && Math.abs(slump - slumpNow) < 0.001) return;
+    lastDraw = now;
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     if (broken) {
@@ -448,6 +495,7 @@ export function createRig(recipe: Recipe): Rig {
     const breath = Math.sin(t * 1.8);
     const late = Math.sin(t * 1.8 - 0.7);
     lookNow += (look - lookNow) * Math.min(1, dt * 5);
+    slumpNow += (slump - slumpNow) * Math.min(1, dt * 2.5);
     q.body.dy = -1.1 * (breath * 0.5 + 0.5);
     q.body.rot = Math.sin(t * 0.55) * 0.35 * DEG;
     q.head.dy = -0.5 * (late * 0.5 + 0.5);
@@ -459,8 +507,21 @@ export function createRig(recipe: Recipe): Rig {
     q.back.dy = 0.7 * (late * 0.5 + 0.5);
     q.weapon.dy = 0.5 * (late * 0.5 + 0.5);
     q.weapon.rot = late * 0.4 * DEG;
+    if (slumpNow > 0.002) {
+      // Badly hurt: the body sags forward onto the hips, the head hangs and the arms drop.
+      const sag = slumpNow;
+      q.body.dy += 3.2 * sag;
+      q.body.rot += 2.6 * sag * DEG;
+      q.head.rot += 4.5 * sag * DEG;
+      q.head.dy += 2 * sag;
+      q.lead.rot += 7 * sag * DEG;
+      q.rear.rot += 5 * sag * DEG;
+      q.back.rot += -1.5 * sag * DEG;
+      q.weapon.rot += 4 * sag * DEG;
+      q.weapon.dy += 2 * sag;
+    }
     if (action) {
-      const u = (now - action.start) / action.def.ms;
+      const u = (now - action.start) / action.ms;
       if (u >= 1) action = null;
       else action.def.pose(u, q, armed);
     }
@@ -484,9 +545,60 @@ export function createRig(recipe: Recipe): Rig {
   return {
     el,
     pieces: pieces.length,
-    play(name) {
+    play(name, ms) {
       if (broken || still()) return;
-      action = { def: ACTIONS[name], start: performance.now() };
+      action = { def: ACTIONS[name], start: performance.now(), ms: ms ?? ACTIONS[name].ms };
+      if (!live.has(self)) run();
+    },
+    setSlump(amount) {
+      slump = Math.max(0, Math.min(1, amount));
+      if (still()) {
+        slumpNow = slump;
+        solveStill();
+      } else if (!broken && !live.has(self)) run();
+    },
+    get idleFps() {
+      return idleFps;
+    },
+    set idleFps(v: number) {
+      idleFps = Math.max(1, v);
+    },
+    images() {
+      return pieces.map((p) => p.el.firstChild as HTMLImageElement);
+    },
+    anchor(name) {
+      if (broken) return null;
+      let k: [number, number] | null = null;
+      const arm = pieces.find((p) => p.role === 'lead');
+      const gun = pieces.find((p) => p.def.kind === 'weapon') ?? pieces.find((p) => p.def.kind === 'gear' && /gun|rifle|cannon|launch/i.test(p.name));
+      const at = (p: Piece, fx: number, fy: number): [number, number] => [p.x + p.def.w * fx, p.y + p.def.h * fy];
+      const fl = faceLeft ? 1 : 0;
+      let owner: Piece | undefined;
+      if (name === 'muzzle') {
+        if (gun) {
+          owner = gun;
+          k = gun.def.kind === 'weapon' ? at(gun, fl ? 0.03 : 0.97, 0.08) : at(gun, 0.5, 0.03);
+        } else if (arm) {
+          // The weapon arm: from a point a little way down it toward the front edge.
+          owner = arm;
+          k = at(arm, fl ? 0.25 : 0.75, 0.62);
+        }
+      } else if (name === 'fist' && arm) {
+        owner = arm;
+        const e = arm.def.end;
+        k = e ? [e[0] + (arm.x - arm.def.x), e[1] + (arm.y - arm.def.y)] : at(arm, 0.5, 0.95);
+      } else if (name === 'top') {
+        owner = body;
+        k = at(body, 0.5, 0.05);
+      } else if (name === 'chest') {
+        owner = body;
+        k = at(body, 0.5, 0.5);
+      }
+      if (!k || !owner) return null;
+      const m = owner.world;
+      marker.style.transform = `translate(${(m[0] * k[0] + m[2] * k[1] + m[4]).toFixed(1)}px,${(m[1] * k[0] + m[3] * k[1] + m[5]).toFixed(1)}px)`;
+      const r = marker.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     },
     lookAt(x) {
       const r = el.getBoundingClientRect();

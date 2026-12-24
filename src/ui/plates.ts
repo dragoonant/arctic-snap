@@ -265,7 +265,7 @@ export function hoistSvg(charge: number, max: number): SVGSVGElement {
 // ---- the machine itself, standing on the fight board ----
 
 /** Silhouettes for units that have no cut-out yet, in the same box as a figure. */
-function figureStandIn(def: UnitDef): SVGSVGElement {
+export function figureStandIn(def: UnitDef): SVGSVGElement {
   const c = hex(def.color);
   return svg(`<svg class="fig-standin" viewBox="0 0 100 100" aria-hidden="true"><g fill="#2a211b" stroke="#1b1511" stroke-width="1.5">
     <rect x="34" y="22" width="32" height="24" rx="8" fill="${c}"/><rect x="22" y="46" width="56" height="26" rx="5" fill="${c}"/>
@@ -278,6 +278,8 @@ export interface FigureOpts {
   hymn?: ActiveHymn | null;
   /** Seconds into the sway loop, so the idle motion never restarts when the board is redrawn. */
   phase?: number;
+  /** The figure itself (layered, from `makeFigure`): kept between redraws so its motion carries on. */
+  sprite?: HTMLElement;
 }
 
 /** The statuses that stay on a unit, as plain names. */
@@ -308,12 +310,11 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
   const status = statusChips(u);
   const pilotImg = def.ace ? pilotArt(def.id) : undefined;
   const side = u.side === 'player' ? 'ally' : 'foe';
-  const sprite = h('div', { class: 'sprite' }, src ? figureImg(src, def) : figureStandIn(def));
-  if (flip) sprite.classList.add('flip');
+  const sprite = opts.sprite ?? h('div', { class: `sprite${flip ? ' flip' : ''}` }, src ? figureImg(src, def) : figureStandIn(def));
   const el = h(
     'article',
     {
-      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}`,
+      class: `unit fig ${side}${def.ace ? ' is-ace' : ''}${def.boss ? ' is-boss' : ''}${u.wrecked ? ' is-injured' : ''}${u.timer <= 1 ? ' soon' : ''}${hot ? ' hot' : ''}${heatRatio > 0 ? ' warm' : ''}${low && u.hull > 0 ? (u.hull / max <= 0.25 ? ' crit hurt' : ' hurt') : ''}`,
       style: `--house:${hex(def.color)};--heat:${heatRatio.toFixed(2)};--src:${src ? `url(${src})` : 'none'};--dir:${u.side === 'player' ? 1 : -1};--phase:${(opts.phase ?? 0).toFixed(2)}s`,
       dataset: { uid: u.uid, side: u.side, hull: u.hull, timer: u.timer, name: def.name, art: def.id },
       tabindex: '0',
@@ -322,12 +323,12 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
     },
     h('div', { class: 'stat-chips' }, status.map((t) => h('em', { class: `st-chip ${t.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}`, text: t }))),
     gear.length ? h('div', { class: 'gear-chips' }, gear.map((g) => h('em', { class: `gear ${g.kind}`, text: g.name, title: undefined }))) : null,
-    h('div', { class: 'fig-box' }, h('i', { class: 'shadow' }), h('div', { class: 'fig-body' }, h('div', { class: 'sway' }, sprite, h('i', { class: 'glow' })))),
+    h('div', { class: 'fig-box' }, h('i', { class: 'shadow' }), h('i', { class: 'powerup' }), def.ace ? h('i', { class: 'beacon' }) : null, h('div', { class: 'fig-body' }, h('div', { class: 'sway' }, sprite, h('i', { class: 'glow' })))),
     h(
       'div',
       { class: 'base' },
       h('i', { class: 'bpaint' }),
-      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace && !def.boss && def.name.length + def.pilot.length <= 14 ? h('span', { class: 'who', text: def.pilot }) : null),
+      h('div', { class: 'bs-name' }, h('h3', { class: 'st', text: def.name }), def.pilot && !def.ace && !def.boss && def.name.length + def.pilot.length <= 14 ? h('span', { class: 'who', text: def.pilot }) : null, kw.length ? h('em', { class: 'bs-kwc', text: `+${kw.length}`, title: kw.join(', ') }) : null),
       h(
         'div',
         { class: 'bs-main' },
@@ -344,7 +345,7 @@ export function figureUnit(u: Unit, lanes: Lanes, opts: FigureOpts = {}): HTMLEl
           ),
         ),
       ),
-      kw.length ? h('div', { class: 'bs-kw' }, kw.map((c) => h('em', { text: c }))) : null,
+      kw.length ? h('div', { class: 'bs-kw' }, kw.map((c, i) => h('em', { class: i >= 2 ? 'extra' : '', text: c })), kw.length > 2 ? h('em', { class: 'bs-kwn', text: `+${kw.length - 2}` }) : null) : null,
       def.ace ? h('span', { class: 'pchip' }, pilotImg ? h('img', { src: pilotImg, alt: '', draggable: 'false' }) : h('b', { class: 'st', text: (def.pilot ?? '?')[0].toUpperCase() })) : null,
       def.boss ? h('span', { class: 'bs-boss', text: 'Boss' }) : null,
       def.skill ? skillButton(u) : null,

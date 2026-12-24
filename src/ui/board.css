@@ -2,20 +2,22 @@
    1rem is one design pixel (see ui.css). Variables: --bw bay width, --bh bay height, --F figure box, --P plate. */
 :root{--bw:172rem;--bh:208rem;--P:82rem;--F:120rem;--lamp:9rem}
 .board{flex:1;min-height:0;display:grid;grid-template-columns:calc(var(--bw)*3 + 12rem) 128rem calc(var(--bw)*3 + 12rem);grid-template-rows:var(--bh) var(--bh);justify-content:center;align-content:center;position:relative;margin-top:2rem;width:100%;row-gap:2rem}
-.board::before{content:"";position:absolute;left:50%;top:-2rem;bottom:-2rem;width:900rem;margin-left:-450rem;background:url(../assets/art/spire.jpg) center 30%/cover;opacity:.22;filter:sepia(.45) saturate(.7) contrast(1.05);-webkit-mask-image:radial-gradient(60% 55% at 50% 50%,#000 20%,transparent 100%);mask-image:radial-gradient(60% 55% at 50% 50%,#000 20%,transparent 100%);pointer-events:none}
 .side{position:relative;display:flex;gap:6rem;align-items:flex-start;z-index:1}
 .lane1p{grid-column:1;grid-row:1;z-index:3}.lane2p{grid-column:1;grid-row:2}
 .lane1e{grid-column:3;grid-row:1;z-index:3}.lane2e{grid-column:3;grid-row:2}
-/* deck plating under each lane: the back edge is narrower, so the floor reads as lying down */
+/* the deck: a steel gantry standing in the scene. The back edge is narrower, so the platform reads as lying down; its lit rim and
+   underside, and a soft shadow thrown on the scene below, set it apart from the backdrop. */
 .side::before{content:"";position:absolute;left:-10rem;right:-10rem;top:calc(var(--F) - 34rem);bottom:0;z-index:-1;pointer-events:none;
   clip-path:polygon(3% 0,97% 0,100% 100%,0 100%);
   background:
-    linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 80%,rgba(0,0,0,.35)),
-    repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 2rem,transparent 2rem 98rem),
-    repeating-linear-gradient(180deg,rgba(255,235,200,.05) 0 1rem,transparent 1rem 34rem),
-    var(--grain),#40372f;background-size:auto,auto,auto,240px,auto;box-shadow:inset 0 2px 0 rgba(255,235,200,.12)}
-.lane1p::before,.lane2p::before{background-color:#3d352d}
-.lane1e::before,.lane2e::before{background-color:#463128}
+    linear-gradient(180deg,rgba(255,240,210,.3) 0,rgba(255,240,210,.08) 5rem,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.5)),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.42) 0 2rem,transparent 2rem 98rem),
+    repeating-linear-gradient(180deg,rgba(255,235,200,.06) 0 1rem,transparent 1rem 34rem),
+    var(--grain),var(--deck,#4a4038);background-size:auto,auto,auto,240px,auto;box-shadow:inset 0 3px 0 rgba(255,240,210,.45),inset 0 -6px 0 rgba(0,0,0,.35)}
+.lane1p,.lane2p{--deck:#4d4339}
+.lane1e,.lane2e{--deck:#58392b}
+.lane2p,.lane2e{z-index:1}
+.lane2p::after,.lane2e::after{content:"";position:absolute;left:2%;right:2%;bottom:-12rem;height:30rem;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.6),rgba(0,0,0,0) 72%)}
 /* the centre line: hazard bars between the two sides */
 .gut{grid-column:2;grid-row:1/3;position:relative;z-index:1}
 .gut::before{content:"";position:absolute;left:50%;top:calc(var(--F) - 30rem);bottom:6rem;width:16rem;margin-left:-8rem;background:repeating-linear-gradient(135deg,#e2b53a 0 9rem,#1b1511 9rem 18rem);opacity:.72;box-shadow:0 0 0 2rem #1b1511,0 0 0 4rem rgba(243,239,227,.25);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
@@ -50,7 +52,10 @@
 .sway{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite;animation-delay:calc(var(--phase,0s)*-1)}
 @keyframes breathe{0%,100%{transform:scale(1,1) rotate(-.4deg)}50%{transform:scale(1.012,1.026) rotate(.4deg)}}
 .sprite{position:absolute;inset:0}
-.sprite img,.sprite .fig-standin{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 2rem 1rem rgba(0,0,0,.45))}
+.sprite>img,.sprite .fig-standin{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 2rem 1rem rgba(0,0,0,.45))}
+.sprite .figrig{position:absolute;left:0;top:0}
+.sprite.rigged>img.cut,.sprite.rigged>.fig-standin{display:none}
+.fig-box{filter:var(--grade,none)}
 .sprite.flip{transform:scaleX(-1)}
 .sprite .fig-standin{filter:none}
 .glow{position:absolute;inset:0;pointer-events:none;opacity:calc(var(--heat,0)*.8);mix-blend-mode:screen;-webkit-mask-image:var(--src);mask-image:var(--src);-webkit-mask-size:100% 100%;mask-size:100% 100%;background:linear-gradient(0deg,rgba(255,70,20,.95) 0%,rgba(255,110,40,.6) 55%,rgba(255,170,90,.15) 100%);transition:opacity .3s}
@@ -117,18 +122,19 @@
 .bs-heat b{font-size:12rem;line-height:1;font-weight:800;font-family:var(--read);opacity:.8}
 .fig.hot .bs-heat b{color:var(--red);opacity:1}
 .bs-kw{grid-column:1/3;grid-row:4;display:flex;gap:3rem;height:16rem;overflow:hidden}
+.bs-kwn,.bs-kwc{display:none}
 .bs-kw em{font-style:normal;font-size:12rem;font-weight:800;line-height:15rem;padding:0 5rem;background:#1b1511;color:var(--hull);border-radius:2rem;white-space:nowrap}
 .pchip{position:absolute;left:3rem;top:-27rem;width:34rem;height:34rem;border-radius:50%;overflow:hidden;background:#efe7d2;box-shadow:0 0 0 2.5px var(--hull),0 0 0 3.5px #1b1511,0 2px 4px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;color:#1b1511;z-index:3}
 .pchip img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;transform:scale(1.25);mix-blend-mode:multiply}
 .bs-boss{position:absolute;left:-6rem;top:-12rem;background:var(--red);color:#fff;font-size:12rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:1rem 6rem}
 
 /* aiming */
-.unit.legal .sprite img,.unit.legal-ins .sprite img{filter:drop-shadow(0 0 2px var(--amber)) drop-shadow(0 0 7px var(--amber)) drop-shadow(0 0 12px rgba(242,169,41,.7))}
+.unit.legal .sprite>img,.unit.legal-ins .sprite>img,.unit.legal .figrig,.unit.legal-ins .figrig{filter:drop-shadow(0 0 2px var(--amber)) drop-shadow(0 0 8px var(--amber))}
 .unit.legal .base,.unit.legal-ins .base{filter:drop-shadow(0 0 5px rgba(242,169,41,.9))}
-.unit.legal-ins .sprite img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,.6))}
-.unit.over .sprite img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--amber))}
+.unit.legal-ins .sprite>img,.unit.legal-ins .figrig{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,.6))}
+.unit.over .sprite>img,.unit.over .figrig{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--amber))}
 .unit.over .fig-body{transform:translateY(-6rem)}
-.unit.picked .sprite img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #7fd0ff)}
+.unit.picked .sprite>img,.unit.picked .figrig{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #7fd0ff)}
 .bay:has(.unit.picked) .mark{--paint:#7fd0ff}
 .fchip{position:absolute;z-index:6;top:-14rem;left:50%;transform:translateX(-50%);background:var(--shadow);color:var(--amber);font-family:var(--stencil);font-size:15rem;padding:3rem 9rem;white-space:nowrap;box-shadow:0 0 0 2px var(--amber);letter-spacing:.04em;pointer-events:none}
 .fchip.dull{color:var(--hull-d);box-shadow:0 0 0 2px var(--hull-d)}
@@ -137,13 +143,13 @@
 .unit .lens::after{content:"";position:absolute;inset:-7rem}
 
 /* playback motion (the figure body is moved by script; these are the flashes and bits) */
-.fig.flash .sprite img{animation:flash .34s ease-out}
+.fig.flash .sprite>img,.fig.flash .figrig{animation:flash .34s ease-out}
 @keyframes flash{0%{filter:brightness(4) saturate(0) drop-shadow(0 0 6px #fff)}100%{filter:drop-shadow(0 2rem 1rem rgba(0,0,0,.45))}}
-.fig.clank .sprite img{animation:clank .34s ease-out}
+.fig.clank .sprite>img,.fig.clank .figrig{animation:clank .34s ease-out}
 @keyframes clank{0%{filter:brightness(1.8) drop-shadow(0 0 6px #cfd8e0)}100%{filter:drop-shadow(0 2rem 1rem rgba(0,0,0,.45))}}
-.fig.venting .sprite img{animation:venting .6s ease-out}
+.fig.venting .sprite>img,.fig.venting .figrig{animation:venting .6s ease-out}
 @keyframes venting{0%,100%{filter:drop-shadow(0 2rem 1rem rgba(0,0,0,.45))}25%{filter:brightness(1.6) sepia(1) saturate(4) hue-rotate(-18deg) drop-shadow(0 0 12px #ff7a2a)}}
-.fig.pulse .sprite img{animation:pulsefx .34s}
+.fig.pulse .sprite>img,.fig.pulse .figrig{animation:pulsefx .34s}
 @keyframes pulsefx{50%{filter:brightness(1.4) drop-shadow(0 0 8px #8be29a)}}
 .fig.warmpop .glow{animation:glowpop .4s ease-out}
 @keyframes glowpop{0%{filter:brightness(2)}100%{filter:brightness(1)}}
@@ -152,16 +158,15 @@
 .shards{position:absolute;pointer-events:none}
 .shards.flip>.shard{}
 .floats .ghost-fade{pointer-events:none}
-.reduce .unit.legal .sprite img{filter:none;outline:2px solid var(--amber)}
+.reduce .unit.legal .sprite>img,.reduce .unit.legal .figrig{filter:none;outline:2px solid var(--amber)}
 .drag-ghost.unit.fig{inset:auto;position:fixed!important}
 .drag-ghost .sway{animation:none}
 .drag-ghost .stat-chips,.drag-ghost .lens{display:none}
 
 /* phone, portrait: six bays across, the figures overlap a little, the plates are narrow */
 @media (max-aspect-ratio:1/1){
-  :root{--bw:calc((100vw - 28px)/6);--F:100rem;--P:128rem;--lamp:7rem}
+  :root{--bw:calc((100vw - 28px)/6);--F:100rem;--P:142rem;--lamp:7rem}
   .board{display:grid;grid-template-columns:repeat(2,calc(var(--bw)*3 + 4px));grid-template-rows:auto auto;grid-auto-rows:auto;justify-content:center;column-gap:8rem;row-gap:6rem;align-content:start;flex:none;margin-top:2rem;width:100%}
-  .board::before{left:0;margin:0;width:100%}
   .gut{display:none}
   .lane1e,.lane2e{grid-column:2}
   .side{gap:2rem}
@@ -183,7 +188,10 @@
   .bs-pow .lbl{display:inline;font-size:12rem;letter-spacing:0}.bs-pow::before{display:none}.bs-pow b{font-size:17rem}
   .bs-heat .lamps{gap:2rem}
   .bs-heat b{display:none}
-  .bs-kw{display:none}
+  .bs-kw{display:flex;flex-wrap:wrap;gap:2rem;height:auto;min-height:15rem;max-height:32rem;overflow:hidden;justify-content:center}
+  .bs-kw em{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 3rem}
+  .bs-kw em.extra{display:none}
+  .bs-kw em.bs-kwn{display:inline-block;background:#6b5a46}
   .pchip{width:26rem;height:26rem;left:-2rem;top:-26rem}
   .bs-boss{left:-2rem;top:-10rem;padding:0 4rem}
   .stat-chips{top:-2rem}
@@ -297,3 +305,36 @@
 .unit:has(.st-chip.lock) .fig-box::after{content:"";position:absolute;left:50%;top:48%;width:calc(var(--F)*.82);height:calc(var(--F)*.82);margin:calc(var(--F)*-.41) 0 0 calc(var(--F)*-.41);border-radius:50%;border:2px dashed rgba(255,210,122,.55);box-shadow:0 0 8px rgba(255,210,122,.25);pointer-events:none;animation:lockspin 7s linear infinite}
 @keyframes lockspin{to{transform:rotate(360deg)}}
 .reduce .unit:has(.st-chip.lock) .fig-box::after{animation:none}
+
+/* ---- M17: lights and life on the figures ---- */
+.fight.band-wastes{--grade:sepia(.14) saturate(1.1) brightness(1.03)}
+.fight.band-cloud{--grade:saturate(.92) brightness(1.1) contrast(.97) hue-rotate(6deg)}
+.fight.band-docks{--grade:sepia(.18) saturate(1.2) hue-rotate(-8deg) contrast(1.06)}
+.fight.band-orbit{--grade:saturate(.85) brightness(.94) hue-rotate(16deg) contrast(1.08)}
+.fight.band-cradle{--grade:saturate(.85) hue-rotate(30deg) brightness(1.06)}
+/* the Cycle about to fire: a glow builds behind the figure */
+.powerup{position:absolute;left:50%;bottom:0;width:calc(var(--F)*.95);height:calc(var(--F)*.95);margin-left:calc(var(--F)*-.475);border-radius:50%;background:radial-gradient(closest-side,rgba(255,206,100,.8),rgba(255,160,40,.3) 55%,transparent 76%);opacity:0;pointer-events:none}
+.foe .powerup{background:radial-gradient(closest-side,rgba(255,100,70,.8),rgba(230,60,40,.3) 55%,transparent 76%)}
+.fig.soon .powerup{animation:charge 1s ease-in-out infinite alternate}
+@keyframes charge{from{opacity:.15;transform:scale(.72)}to{opacity:.95;transform:scale(1.16)}}
+/* the ace carries a soft marker light on the deck */
+.beacon{position:absolute;left:50%;bottom:-9rem;width:calc(var(--F)*1.05);height:calc(var(--F)*.28);margin-left:calc(var(--F)*-.525);border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(255,216,120,.85),rgba(255,190,70,.3) 55%,transparent 76%);pointer-events:none;animation:beacon 3.4s ease-in-out infinite alternate}
+@keyframes beacon{from{opacity:.5}to{opacity:1}}
+/* under a quarter Hull a figure flickers like failing power */
+.fig.crit .figrig,.fig.crit .sprite>img{animation:flick 3.3s linear infinite;animation-delay:calc(var(--phase)*-1)}
+@keyframes flick{0%,84%,100%{opacity:1}86%{opacity:.62}88%{opacity:1}92%{opacity:.7}93.5%{opacity:1}}
+.fig:not(.warm) .glow{display:none}
+.reduce .fig.crit .figrig,.reduce .fig.crit .sprite>img,.reduce .fig.soon .powerup,.reduce .beacon{animation:none}
+.reduce .fig.soon .powerup{opacity:.6}
+/* the contact shadow under a figure is a little stronger, and pools wider on a lit deck */
+.shadow{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.85),rgba(0,0,0,.5) 50%,transparent 74%)}
+/* a wreck leaves a burn mark that reads on steel: darker, with a dull ember at its heart */
+.scorch{width:calc(var(--F)*1.6);height:calc(var(--F)*1.6);margin-left:calc(var(--F)*-.8);top:calc(var(--F)*.12);opacity:1;filter:drop-shadow(0 0 6px rgba(0,0,0,.85)) brightness(.55) contrast(1.4)}
+.scorch::after{content:"";position:absolute;left:34%;top:38%;width:32%;height:24%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,120,40,.55),transparent);animation:ember 2.6s ease-in-out infinite alternate}
+@keyframes ember{from{opacity:.2}to{opacity:.8}}
+.reduce .scorch::after{animation:none;opacity:.35}
+/* a speech tag by a pilot's figure */
+.say{position:absolute;z-index:9;left:50%;bottom:calc(var(--F) + 14rem);transform:translateX(-50%);max-width:calc(var(--bw)*1.5);padding:3rem 9rem;background:#f4eedd;color:#1b1511;font-weight:700;font-size:13rem;line-height:1.15;text-align:center;box-shadow:0 0 0 2px #1b1511,0 3px 6px rgba(0,0,0,.5);pointer-events:none;white-space:normal}
+.say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5rem;border:5rem solid transparent;border-top-color:#1b1511}
+.foe .say{background:#ffe3d4}
+/* keyword chips on a narrow plate: the first two, and a count for the rest */
