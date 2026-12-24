@@ -23,6 +23,19 @@ const tally = { repairs: 0, wrecked: 0, lost: 0, withdrawn: 0, fights: 0, turns:
 
 let steps = 0;
 
+// SIM_OFF=skill-id,... also takes those skills away from every pilot of the look-ahead bot's climbs (to measure how much a skill carries).
+if (ENV.SIM_OFF && ENV.SIM_BOT !== 'simple') {
+  const off = ENV.SIM_OFF.split(',');
+  const strip = (u: Unit['def']): void => {
+    if (u.skill && off.includes(u.skill.id)) delete (u as { skill?: unknown }).skill;
+  };
+  for (const p of PILOTS) {
+    strip(p.ace);
+    for (const c of [...p.deck, ...p.pool]) if (c.kind === 'unit') strip(c.unit);
+  }
+  for (const c of RECRUITS) strip(c.unit);
+}
+
 /** Throws on a rules violation; runs after every bot step. */
 function check(b: Battle): void {
   steps++;
@@ -259,6 +272,8 @@ function playFight(b: Battle, stats: { skills: number; houseCards: number }): vo
   check(b);
 }
 
+/** Ace Hull lost in fights, by band: [Hull lost, fights, fights where the ace was destroyed or left under 3]. */
+let aceLoss = new Map<string, [number, number, number]>();
 let pilotDeaths = new Map<string, number>();
 let pilotReached = new Map<string, number>();
 
@@ -298,6 +313,7 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
     band = stop.band ?? band;
     if (stop.kind === 'fight' && run.visit?.type !== 'reward') {
       const b = run.startBattle();
+      const aceBefore = run.aceHull;
       pilotReached.set(stop.encounter.name, (pilotReached.get(stop.encounter.name) ?? 0) + 1);
       if (ENV.SIM_BOT === 'simple') playFight(b, stats);
       else {
@@ -313,6 +329,14 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
       tally.turns += b.state.turn;
       if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log(`TRACE seed ${seed} ${run.ace.name} hull ${run.aceHull}/${run.ace.hull} mods ${(run.ace.mods ?? []).join('+') || 'none'}, deck ${run.deck.map((c) => c.id).join(' ')}\n` + b.takeEvents().slice(-Number(ENV.SIM_TRACE_LAST ?? 60)).map((e) => e.text).join(' | '));
       if (b.state.result === 'ongoing') b.state.result = 'lost';
+      {
+        const aceNow = b.allUnits('player').find((u) => u.def.ace)?.hull ?? 0;
+        const row = aceLoss.get(stop.band ?? '') ?? [0, 0, 0];
+        row[0] += aceBefore - Math.max(0, aceNow);
+        row[1]++;
+        if (aceNow < 3) row[2]++;
+        aceLoss.set(stop.band ?? '', row);
+      }
       if (b.state.result === 'lost') {
         pilotDeaths.set(stop.encounter.name, (pilotDeaths.get(stop.encounter.name) ?? 0) + 1);
       }
@@ -349,6 +373,7 @@ export function simPilots(indices: number[]): void {
       const died = new Map<string, number>();
       pilotDeaths = new Map();
       pilotReached = new Map();
+      aceLoss = new Map();
       for (const key of Object.keys(tally) as (keyof typeof tally)[]) tally[key] = 0;
       const stats = { skills: 0, houseCards: 0 };
       let won = 0;
@@ -365,6 +390,7 @@ export function simPilots(indices: number[]): void {
           `ROW ${name.padEnd(12)} won ${String(won).padStart(4)} of ${RUNS} (${((100 * won) / RUNS).toFixed(1)}%) | died in: ` + bands.map((b) => `${b.replace('The ', '')} ${died.get(b) ?? 0}`).join(', '),
           `REACHED ${name}|` + [...pilotReached].map(([k, v]) => `${k}=${v}/${pilotDeaths.get(k) ?? 0}`).join('|'),
           `DEATHS ${name}: ` + [...pilotDeaths].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '),
+          `ACE HULL LOST A FIGHT ${name}: ` + bands.map((bn) => { const r = aceLoss.get(bn); return r ? `${bn.replace('The ', '')} ${(r[0] / r[1]).toFixed(1)} (${r[1]} fights, ${r[2]} under 3 Hull)` : ''; }).filter(Boolean).join(', '),
           `PER CLIMB ${name}: field repairs ${per(tally.repairs)}, wingmates wrecked ${per(tally.wrecked)}, mechs lost ${per(tally.lost)}, withdrawals ${per(tally.withdrawn)}, skills ${per(stats.skills)}, house cards ${per(stats.houseCards)}, turns a fight ${(tally.turns / Math.max(1, tally.fights)).toFixed(1)}`,
           `MAP ${name}: stops ${per(tally.stops)}, fights ${per(tally.fights)}, elites ${per(tally.elites)}, traders ${per(tally.traders)}, tune-ups ${per(tally.tuneups)}, rescues ${per(tally.rescues)}, events ${per(tally.events)}, Salvage paid ${per(tally.salvage)}, saves checked ${per(tally.saves)}`,
         ].join('\n'),

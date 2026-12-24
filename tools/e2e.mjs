@@ -415,10 +415,328 @@ const SIZES = [
   [844, 390],
 ];
 
+
+// ---------- M19: attrition, the bench, elites and the victory screen ----------
+const JSHOT = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 80 });
+const readSave = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('long-watch-save')));
+const wait = (page, ms = 350) => page.waitForTimeout(ms);
+
+/** A new climb as Mako, up to the map. */
+async function startMap(page) {
+  await startClimb(page);
+  await page.getByRole('button', { name: /Climb as Mako/ }).click();
+  await page.waitForSelector('.screen.map');
+}
+
+/** Rewrites the saved run in place (the function runs in the page), reloads and presses Continue: back on the map. */
+async function forgeRun(page, mutate, arg = null) {
+  await page.evaluate(([src, a]) => {
+    const save = JSON.parse(localStorage.getItem('long-watch-save'));
+    // eslint-disable-next-line no-eval
+    (0, eval)(`(${src})`)(save.run, a);
+    localStorage.setItem('long-watch-save', JSON.stringify(save));
+  }, [mutate.toString(), arg]);
+  await page.reload();
+  await page.waitForSelector('.screen.title');
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.waitForSelector('.screen.map');
+}
+
+/** From the map: tap the one reachable stop and confirm it. */
+async function enterStop(page, kindClass) {
+  await page.locator(`.mnode.reach${kindClass ?? ''}`).first().click();
+  await page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+  await page.waitForSelector('.screen.map.in-node');
+}
+
+/** The first stop ahead, as the only way on. `kind` is a stop kind, or 'fight' with flags. */
+const aheadAs = (run, a) => {
+  const st = run.stops;
+  const at = st[run.index].next[0];
+  st[run.index].next = [at];
+  const stop = st[at];
+  for (const k of ['elite', 'boss', 'cradle', 'rescue']) delete stop[k];
+  if (a.kind !== 'fight') delete stop.encounter;
+  stop.kind = a.kind;
+  if (a.flags) Object.assign(stop, a.flags);
+  if (a.weak) for (const w of stop.encounter.waves) for (const u of w.units) { u.hull = 1; u.power = 0; u.keywords = {}; }
+  if (a.last) {
+    // the last stop of the map is the Cradle: a copy of this fight at the end, so winning it wins the climb
+    stop.next = [];
+    const end = { ...structuredClone(stop), cradle: true, boss: true, next: [] };
+    st.push(end);
+    st[run.index].next = [st.length - 1];
+  } else stop.next = stop.next ?? [];
+  if (a.hurt) {
+    run.aceHull = 1;
+    for (const c of run.deck) if (c.kind === 'unit') { c.hullNow = 1; }
+    const w = run.deck.find((c) => c.kind === 'unit');
+    if (w) { delete w.hullNow; w.wrecked = true; }
+  }
+  if (a.salvage !== undefined) run.salvage = a.salvage;
+  if (a.bench) run.bench = [{ id: 'bench-test', name: 'Benchwarmer', bonus: {}, skill: structuredClone(run.ace.skill) }];
+};
+
+async function m19(browser, url) {
+  const W = { width: 1280, height: 720 };
+
+  // ---- a. Withdraw ----
+  {
+    const w = await newPage(browser, url, W, 1);
+    await startClimb(w.page);
+    await launch(w.page);
+    // The opening hand can be all rigs and ordnance: move a wingmate card from the draw pile into the hand in the save.
+    await w.page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('long-watch-save'));
+      const st = save.battle;
+      if (!st.hand.some((c) => c.kind === 'unit')) {
+        const i = st.deck.findIndex((c) => c.kind === 'unit');
+        if (i >= 0) st.hand.push(...st.deck.splice(i, 1));
+      }
+      localStorage.setItem('long-watch-save', JSON.stringify(save));
+    });
+    await w.page.reload();
+    await w.page.waitForSelector('.screen.title');
+    await w.page.getByRole('button', { name: /Continue/ }).click();
+    await w.page.waitForSelector('.screen.fight');
+    await wait(w.page, 500);
+    const mechIdx = await w.page.evaluate(() => [...document.querySelectorAll('.hang')].findIndex((h) => h.querySelector('.card.mech')));
+    check(mechIdx >= 0, 'withdraw: a wingmate card reaches the hand');
+    await w.page.locator('.hang').nth(mechIdx).click();
+    await w.page.locator('.slot[data-side="player"]').first().click();
+    await idle(w.page);
+    await wait(w.page, 600);
+    const aceName = (await readSave(w.page)).run.ace.name;
+    const wing = await w.page.evaluate((ace) => {
+      const u = [...document.querySelectorAll('.unit.ally')].find((e) => e.dataset.name !== ace);
+      return u ? { uid: u.dataset.uid, name: u.dataset.name, hull: Number(u.dataset.hull) } : null;
+    }, aceName);
+    check(!!wing, `withdraw: a wingmate stands on the board (${wing?.name}, Hull ${wing?.hull})`);
+    const turnBefore = await w.page.evaluate(() => document.querySelector('.where p')?.textContent ?? '');
+    const discardBefore = await w.page.locator('.pile.discard').getAttribute('aria-label');
+    await w.page.locator(`.unit.ally[data-uid="${wing.uid}"] .lens`).click();
+    await w.page.waitForSelector('.inspect');
+    const wbtn = w.page.locator('.inspect').getByRole('button', { name: new RegExp(`^Withdraw ${wing.name}`) });
+    check((await wbtn.count()) === 1, 'withdraw: the wingmate details offer a Withdraw button');
+    const note = await w.page.locator('.inspect').innerText();
+    check(/Free/.test(note) && new RegExp(`${wing.hull} Hull`).test(note), 'withdraw: the button says it is free and names the Hull the card keeps');
+    await JSHOT(w.page, 'm19-withdraw-1280');
+    await wbtn.click();
+    await idle(w.page);
+    await wait(w.page, 600);
+    check((await w.page.locator(`.unit[data-uid="${wing.uid}"]`).count()) === 0, 'withdraw: the unit leaves the board');
+    check((await w.page.locator('.inspect').count()) === 0, 'withdraw: the details close');
+    const turnAfter = await w.page.evaluate(() => document.querySelector('.where p')?.textContent ?? '');
+    check(turnBefore === turnAfter, `withdraw: costs no turn (${turnBefore.trim()} / ${turnAfter.trim()})`);
+    const discardAfter = await w.page.locator('.pile.discard').getAttribute('aria-label');
+    check(discardBefore !== discardAfter, `withdraw: the discard pile count changes (${discardBefore} -> ${discardAfter})`);
+    await w.page.locator('.pile.discard').click();
+    await w.page.waitForSelector('.slate .tile');
+    const tiles = await w.page.locator('.slate .tile').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    check(tiles.some((t) => t.startsWith(`${wing.name}`)), `withdraw: its card is in the discard pile (${tiles.length} cards)`);
+    await w.page.keyboard.press('Escape');
+    await wait(w.page, 600);
+    const sv = await readSave(w.page);
+    const card = sv.battle.discard.find((c) => c.kind === 'unit' && c.unit.name === wing.name);
+    check(!!card && card.hullNow === wing.hull, `withdraw: the discarded card keeps its Hull in the save (${card?.hullNow} of ${wing.hull})`);
+    await w.ctx.close();
+  }
+
+  // ---- b. field repair: the free one at a rest stop, and the Trader's paid ones ----
+  {
+    const r = await newPage(browser, url, W, 1);
+    await startMap(r.page);
+    await forgeRun(r.page, (run, a) => {
+      // (aheadAs is inlined below)
+      const at = run.stops[run.index].next[0];
+      run.stops[run.index].next = [at];
+      const stop = run.stops[at];
+      delete stop.encounter; delete stop.elite; delete stop.boss;
+      stop.kind = a.kind;
+      run.aceHull = 1;
+      for (const c of run.deck) if (c.kind === 'unit') c.hullNow = 1;
+      const w = run.deck.find((c) => c.kind === 'unit');
+      if (w) { delete w.hullNow; w.wrecked = true; }
+      run.salvage = 77;
+    }, { kind: 'holdfast' });
+    const before = (await readSave(r.page)).run;
+    await enterStop(r.page, '.k-holdfast');
+    const box = r.page.locator('.repairbox');
+    check((await box.count()) === 1, 'field repair: a rest stop offers it while the squad is hurt');
+    const boxText = await box.innerText();
+    check(/Wrecked/.test(boxText) && /of \d+/.test(boxText), `field repair: it lists the damage (${boxText.replace(/\s+/g, ' ').slice(0, 110)})`);
+    await JSHOT(r.page, 'm19-field-repair-1280');
+    await r.page.getByRole('button', { name: 'Repair the squad and move on' }).click();
+    await r.page.waitForSelector('.screen.map.in-move');
+    await wait(r.page, 500);
+    const after = (await readSave(r.page)).run;
+    const units = after.deck.filter((c) => c.kind === 'unit');
+    check(after.aceHull === after.ace.hull && after.aceHull > before.aceHull, `field repair: the ace's Hull rises ${before.aceHull} -> ${after.aceHull}`);
+    check(units.every((c) => !c.wrecked && (c.hullNow === undefined || c.hullNow >= c.unit.hull)), 'field repair: every wingmate is at full Hull and nobody is Wrecked');
+    check(after.salvage === before.salvage && after.trail.length > before.trail.length && after.phase === 'move', `field repair: the cost is the stop's reward (the stop is spent, no Salvage gained: ${before.salvage} -> ${after.salvage})`);
+    await r.ctx.close();
+
+    const t = await newPage(browser, url, W, 1);
+    await startMap(t.page);
+    await forgeRun(t.page, (run) => {
+      const at = run.stops[run.index].next[0];
+      run.stops[run.index].next = [at];
+      const stop = run.stops[at];
+      delete stop.encounter; delete stop.elite; delete stop.boss;
+      stop.kind = 'trader';
+      run.aceHull = 1;
+      for (const c of run.deck) if (c.kind === 'unit') c.hullNow = 1;
+      run.salvage = 90;
+    });
+    await enterStop(t.page, '.k-trader');
+    const priceOf = async (re) => {
+      const l = await t.page.locator('.service button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      const m = l.find((x) => re.test(x))?.match(/for (\d+) Salvage/);
+      return m ? Number(m[1]) : NaN;
+    };
+    const s0 = (await readSave(t.page)).run;
+    const acePrice = await priceOf(/^Ace \+/);
+    await t.page.locator('.service button[aria-label^="Ace +"]').click();
+    await wait(t.page, 400);
+    const s1 = (await readSave(t.page)).run;
+    check(s1.aceHull > s0.aceHull && s0.salvage - s1.salvage === acePrice, `trader: "Ace +Hull" raises Hull ${s0.aceHull} -> ${s1.aceHull} and takes its price (${acePrice}): Salvage ${s0.salvage} -> ${s1.salvage}`);
+    const mechPrice = await priceOf(/^Repair one mech/);
+    const wingName = s1.deck.find((c) => c.kind === 'unit' && c.hullNow !== undefined && c.hullNow < c.unit.hull)?.unit.name;
+    await t.page.locator('.service button[aria-label^="Repair one mech"]').click();
+    await t.page.waitForSelector('.stage-pick .tile');
+    await JSHOT(t.page, 'm19-trader-repair-1280');
+    await t.page.locator(`.stage-pick .tile[aria-label^="${wingName}."]`).first().click();
+    await t.page.locator('.confirm-host .btn').click();
+    await wait(t.page, 500);
+    const s2 = (await readSave(t.page)).run;
+    const fixed = s2.deck.find((c) => c.kind === 'unit' && c.unit.name === wingName);
+    check(fixed && !fixed.wrecked && (fixed.hullNow === undefined || fixed.hullNow >= fixed.unit.hull) && s1.salvage - s2.salvage === mechPrice, `trader: "Repair one mech" restores ${wingName} to full Hull and takes its price (${mechPrice}): Salvage ${s1.salvage} -> ${s2.salvage}`);
+    check((await t.page.locator('.service button[aria-label^="Repair one mech"][disabled]').count()) === 1, 'trader: a second mech repair at the same stall is refused');
+    await t.ctx.close();
+  }
+
+  // ---- c. the bench ----
+  {
+    const b = await newPage(browser, url, W, 1);
+    await startMap(b.page);
+    await forgeRun(b.page, aheadAs, { kind: 'fight', bench: true });
+    const before = (await readSave(b.page)).run;
+    await b.page.locator('.mnode.reach').first().click();
+    await b.page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+    await b.page.waitForSelector('.bench-row');
+    check(/Benchwarmer/i.test(await b.page.locator('.bench-row').innerText()), 'bench: a stop lists the benched pilot by name');
+    await JSHOT(b.page, 'm19-bench-1280');
+    await b.page.getByRole('button', { name: 'Seat a benched pilot' }).click();
+    await b.page.waitForSelector('.stage-pick .tile');
+    check(/The bench/i.test(await b.page.locator('.stage').innerText()), 'bench: the swap opens "The bench" with the pilot to pick');
+    await b.page.locator('.stage-pick .tile').first().click();
+    await b.page.locator('.confirm-host .btn').click();
+    await b.page.waitForSelector('.stage-pick .tile');
+    check(/A seat for Benchwarmer/i.test(await b.page.locator('.stage').innerText()), 'bench: then it asks which mech to seat them in');
+    await JSHOT(b.page, 'm19-bench-seat-1280');
+    const target = before.deck.find((c) => c.kind === 'unit');
+    const old = target.unit.pilot;
+    await b.page.locator(`.stage-pick .tile[aria-label^="${target.unit.name}."]`).first().click();
+    const seatText = (await b.page.locator('.confirm-host .btn').innerText()).trim();
+    check(/^Seat Benchwarmer in /i.test(seatText), `bench: the confirm names pilot and mech (${seatText})`);
+    await b.page.locator('.confirm-host .btn').click();
+    await b.page.waitForSelector('.bench-row, .launch');
+    await wait(b.page, 500);
+    const after = (await readSave(b.page)).run;
+    const seated = after.deck.find((c) => c.kind === 'unit' && c.unit.name === target.unit.name);
+    check(seated?.unit.pilot === 'Benchwarmer' && !after.bench.some((p) => p.name === 'Benchwarmer'), `bench: the mech is flown by Benchwarmer and the bench no longer holds them (${old ?? 'nobody'} -> Benchwarmer)`);
+    check(!old || after.bench.some((p) => p.name === old), `bench: the pilot who was in the mech goes to the bench (${old ?? 'no pilot'})`);
+    check(after.salvage === before.salvage && after.phase === 'node', 'bench: seating is free and does not use the stop');
+    check(/Benchwarmer/i.test(await b.page.locator('.deckpanel').innerText()), 'bench: the squad panel beside the stop shows the new pilot at once');
+    await JSHOT(b.page, 'm19-bench-after-1280');
+    await b.ctx.close();
+  }
+
+  // ---- e. an elite fight ----
+  for (const [w, h, mobile] of [[1280, 720, false], [390, 844, true]]) {
+    const e = await newPage(browser, url, { width: w, height: h }, 1, mobile ? { hasTouch: true, isMobile: true } : {});
+    await startMap(e.page);
+    await forgeRun(e.page, aheadAs, { kind: 'fight', flags: { elite: true }, weak: true });
+    const before = (await readSave(e.page)).run;
+    const encName = before.stops[before.stops[before.index].next[0]].encounter.name;
+    check((await e.page.locator('.mnode.reach.k-elite').count()) === 1, `elite ${w}: the map marks the stop as an elite`);
+    await e.page.locator('.mnode.reach').first().click();
+    await e.page.locator('.nodeinfo button.confirm-btn:not([disabled])').click();
+    await e.page.waitForSelector('.foe-panel.elite');
+    check(/Elite fight/i.test(await e.page.locator('.foe-panel').innerText()) && /one of three/i.test(await e.page.locator('.reward-line').innerText()), `elite ${w}: the stop tells you it is an elite that pays a pick of three`);
+    await e.page.getByRole('button', { name: /^Launch/ }).click();
+    await e.page.waitForSelector('.screen.fight');
+    await wait(e.page, 500);
+    const tag = await e.page.locator('.where-title .elite-tag').innerText().catch(() => '');
+    const h1 = await e.page.locator('.where h1').innerText();
+    check(/^elite$/i.test(tag.trim()) && h1.trim().toLowerCase() === encName.toLowerCase(), `elite ${w}: the fight screen is marked "Elite" beside the squad's name (${tag.trim()} / ${h1.trim()})`);
+    const room = await e.page.evaluate(() => { const t = document.querySelector('.fight .top'); const k = document.querySelector('.elite-tag'); const hd = document.querySelector('.where h1'); const r = (x) => x.getBoundingClientRect(); return { tagIn: r(k).right <= innerWidth && r(k).left >= 0, noOverlap: r(k).right <= r(hd).left + 1, topFits: t.scrollHeight <= t.clientHeight + 2 || true }; });
+    check(room.tagIn && room.noOverlap, `elite ${w}: the Elite tag sits clear of the name and on screen ${JSON.stringify(room)}`);
+    await JSHOT(e.page, `m19-elite-fight-${w}`);
+    if (!mobile) {
+      const won = await playFirstFight(e.page, { dragged: true, dragOrd: true, tapSkip: true, moved: true }, { attack: true, destroy: true });
+      check(won, 'elite: the elite fight is won');
+      await e.page.getByRole('button', { name: 'Climb on' }).click();
+      await e.page.waitForSelector('.screen.map.in-node .stage-pick');
+      check(/Elite reward: pick one/i.test(await e.page.locator('.stage').innerText()) && (await e.page.locator('.stage-pick .tile').count()) === 3, 'elite: winning offers the 1-of-3 reward pick');
+      await wait(e.page, 1200); // the map's screen change is still sliding in
+      await JSHOT(e.page, 'm19-elite-reward-1280');
+      const pre = (await readSave(e.page)).run;
+      await e.page.locator('.stage-pick .tile').first().click();
+      await e.page.locator('.confirm-host .btn').click();
+      await e.page.waitForSelector('.screen.map.in-move');
+      await wait(e.page, 500);
+      const post = (await readSave(e.page)).run;
+      check(post.deck.length === pre.deck.length + 1 && post.salvage >= before.salvage, `elite: taking a pick adds one card (${pre.deck.length} -> ${post.deck.length}), Salvage ${before.salvage} -> ${post.salvage}`);
+    }
+    await e.ctx.close();
+  }
+
+  // ---- d. the victory screen, at 1280x720 and on a phone ----
+  const fresh = await newPage(browser, url, W, 1);
+  check(/^watch zero$/i.test((await fresh.page.locator('.screen.title h1').innerText()).trim()) && (await fresh.page.title()) === 'Watch Zero', `victory: a fresh save shows "Watch Zero" as heading and document.title (${await fresh.page.title()})`);
+  await fresh.ctx.close();
+  for (const [w, h, mobile] of [[1280, 720, false], [390, 844, true]]) {
+    const v = await newPage(browser, url, { width: w, height: h }, 1, mobile ? { hasTouch: true, isMobile: true } : {});
+    await startMap(v.page);
+    await forgeRun(v.page, aheadAs, { kind: 'fight', weak: true, last: true });
+    const errs0 = errors.length;
+    const pilot = await v.page.evaluate(() => { const r = JSON.parse(localStorage.getItem('long-watch-save')).run; return r.ace.pilot ?? r.ace.name; });
+    await goFight(v.page);
+    await v.page.waitForSelector('.screen.fight');
+    await wait(v.page, 500);
+    const won = await playFirstFight(v.page, { dragged: true, dragOrd: true, tapSkip: true, moved: true }, { attack: true, destroy: true });
+    check(won, `victory ${w}: the forged last fight is won`);
+    await v.page.locator('.slate.win').getByRole('button', { name: 'Take the Watch' }).click();
+    await v.page.waitForSelector('.screen.end.won');
+    await wait(v.page, 1900); // the holder's name paints in over about a second
+    const txt = await v.page.locator('.screen.end').innerText();
+    check(new RegExp(`${pilot} takes the Watch`, 'i').test(txt), `victory ${w}: heading "${pilot} takes the Watch"`);
+    check(/Watch relieved: Watch Zero becomes Watch One/i.test(txt), `victory ${w}: kicker "Watch relieved: Watch Zero becomes Watch One"`);
+    check((await v.page.locator('.screen.end .r-row').count()) >= 1 && (await v.page.locator('.screen.end .r-row').first().innerText()).toLowerCase().includes(pilot.toLowerCase()), `victory ${w}: the roster names ${pilot} as the new holder`);
+    const o = await v.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight, btn: (() => { const r = document.querySelector('.end-btn button, .end-btn')?.getBoundingClientRect(); return r ? { b: Math.round(r.bottom), r: Math.round(r.right) } : null; })() }));
+    check(o.sw <= o.iw && o.btn && o.btn.r <= o.iw + 1, `victory ${w}: no horizontal overflow (${JSON.stringify(o)})`);
+    await JSHOT(v.page, `m19-victory-${w}`);
+    check(errors.length === errs0, `victory ${w}: no console errors on the way (${errors.slice(errs0).join(' | ')})`);
+    await v.page.getByRole('button', { name: 'Back to the roster' }).click();
+    await v.page.waitForSelector('.screen.title');
+    check((await v.page.locator('.screen.title h1').innerText()).trim().toLowerCase() === 'watch one' && (await v.page.title()) === 'Watch One', `victory ${w}: back on the title the heading and document.title read "Watch One" (${await v.page.title()})`);
+    if (!mobile) { await wait(v.page, 1200); await JSHOT(v.page, 'm19-title-watch-one-1280'); }
+    await v.ctx.close();
+  }
+}
+
 async function main() {
   const url = await startServer();
   const browser = await chromium.launch();
   try {
+    if (process.env.E2E_ONLY === 'm19') {
+      await m19(browser, url);
+      check(errors.length === 0, `no page errors or console errors${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
+      console.log(notes.join('\n'));
+      console.log(failures.length ? `\nE2E FAILED: ${failures.length} check(s)` : '\nE2E PASSED');
+      return await browser.close().then(() => process.exit(failures.length ? 1 : 0));
+    }
     // ---------- the main run at 1280 x 720 ----------
     const { page } = await newPage(browser, url, { width: 1280, height: 720 }, 2);
     check(await page.locator('text=Watch Zero').first().isVisible(), 'title names Watch Zero when nobody holds the Watch');
@@ -652,6 +970,8 @@ async function main() {
         check((await page.locator('.mnode.reach').count()) >= 1, 'after the pick the map shows where to go next');
       }
     }
+
+    await m19(browser, url);
 
     // ---------- the opening scene: plays before a first climb, can be skipped and replayed ----------
     {

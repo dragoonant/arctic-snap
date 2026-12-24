@@ -285,6 +285,8 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
 .fight{align-items:center;padding:8rem 0 10rem}
 .fight .top{width:min(1196rem,98vw);height:52rem;display:flex;align-items:center;justify-content:space-between;flex:none;gap:12rem}
 .where h1{font-size:27rem;line-height:1;color:var(--hull);letter-spacing:.07em;text-shadow:0 2rem 0 rgba(0,0,0,.65)}
+.where-title{display:flex;align-items:center;gap:10rem}
+.elite-tag{flex:none;font-size:13rem;line-height:1;letter-spacing:.2em;text-transform:uppercase;padding:4rem 8rem;border:2rem solid #ff9a6a;border-radius:3rem;background:linear-gradient(180deg,#8a3a2a,#3a120c);color:#ffe0a0}
 .where p{margin-top:4rem;font-size:14rem;color:var(--hull-d)}
 .where p b{color:var(--chalk);font-weight:700}
 .climb{display:flex;align-items:center;gap:16rem}
@@ -477,6 +479,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .screen.end{display:flex;flex-direction:column;padding:12px;overflow-y:auto;gap:14px;justify-content:flex-start}
   .end .mural{display:none}
   .end h1.title{font-size:34px}
+  .end-col .kicker{display:block;font-size:11px;letter-spacing:.18em}
   .slate.panel{padding:16px}
   .slate.panel .slate-title{font-size:22px}
   .slate-body{font-size:15px}
@@ -489,6 +492,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .fight{padding:6px 0 8px;justify-content:flex-start}
   .fight .top{width:100%;height:auto;padding:0 10px;gap:8px;align-items:flex-start}
   .where h1{font-size:20px}.where p{font-size:13px;margin-top:3px}
+  .elite-tag{font-size:11px;padding:3px 6px;border-width:1px}.where-title{gap:6px}
   .where p .m{display:block;color:var(--amber);font-weight:800}
   .climb{display:none}
   .reinf{width:auto;height:46px;padding:0 10px;gap:8px;min-width:150px}
@@ -607,6 +611,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .screen.end{grid-template-columns:200px 1fr;column-gap:14px;padding:6px 12px}
   .end .mural{height:calc(100vh - 14px)}
   .end h1.title{font-size:30px}
+  .end-col .kicker{display:block;font-size:11px;letter-spacing:.18em}
   .slate.panel{padding:14px 18px;gap:8px}
   .slate.panel .slate-title{font-size:20px}
   .slate.panel.win .slate-title,.slate.panel.loss .slate-title{font-size:26px}
@@ -617,6 +622,7 @@ h3.sub{font-size:16rem;letter-spacing:.08em;margin-top:4rem}
   .fight{padding:4px 0 4px;--ph:104px}
   .fight .top{width:calc(100% - 16px);height:34px;gap:10px}
   .where h1{font-size:19px}.where p{font-size:12px;margin-top:2px}
+  .elite-tag{font-size:10px;padding:2px 5px;border-width:1px}
   .climb{display:none}
   .reinf{height:34px;width:auto;min-width:170px;padding:0 10px;gap:8px;transform:none}
   .reinf .n{font-size:22px}.reinf span{font-size:12px;line-height:1.05}.reinf span b{font-size:12px}
@@ -694,7 +700,11 @@ em.skill-chip{background:#5a3a08;color:#ffe08a}
 .choice.repair b{font-size:22rem}
 .choice.repair p{font-size:14rem}
 .choice.repair .cta{grid-column:2;grid-row:1/4;margin:0;align-self:center}
-.bench-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.7rem}
+.plate.repairbox{--p-bg:linear-gradient(180deg,#eee6d2,#dccfb0);--c:12px;color:var(--shadow);padding:12rem 18rem 14rem;display:flex;flex-direction:column;align-items:flex-start;gap:6rem;margin-bottom:6rem}
+.plate.repairbox>:not(.paint){position:relative;z-index:1}
+.repairbox b{font-size:20rem;letter-spacing:.06em}
+.repairbox p{font-size:14rem;line-height:1.35}
+.bench-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.7rem;padding:.45rem .7rem;background:rgba(20,15,11,.78);border-radius:4px;width:fit-content;max-width:100%}
 .inspect-act{display:block;width:100%;margin-top:.5rem;padding:.55rem .8rem;border:0;border-radius:4px;background:var(--amber);color:#1b1511;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
 .inspect-act-note{margin:.3rem 0 0;font-size:.85em;opacity:.85}
 .bench-row .lbl{color:var(--hull)}

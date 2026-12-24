@@ -271,10 +271,10 @@ export const WASTES_BAND: BandSpec = {
 // ---- The Vigil: a cult of the cloud layer that venerates past Watch-holders ----
 
 const ACOLYTE = foe('vigil-acolyte', 'Acolyte', 0xd8d2c0, { hull: 5, power: 1, keywords: { mender: 1 } });
-const ZEALOT = foe('vigil-zealot', 'Zealot', 0xb04a4a, { hull: 6, keywords: { grit: 1 } });
-const THURIFER = foe('vigil-thurifer', 'Thurifer', 0x9a7ab0, { cycle: 4, keywords: { barrage: true } });
-const BEARER = foe('vigil-bearer', 'Relic Bearer', 0xc8b060, { hull: 8, cycle: 4, keywords: { plating: 2 } });
-const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 26, power: 3, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
+const ZEALOT = foe('vigil-zealot', 'Zealot', 0xb04a4a, { hull: 7, power: 3, keywords: { grit: 1 } });
+const THURIFER = foe('vigil-thurifer', 'Thurifer', 0x9a7ab0, { hull: 6, power: 3, cycle: 4, keywords: { barrage: true } });
+const BEARER = foe('vigil-bearer', 'Relic Bearer', 0xc8b060, { hull: 9, power: 3, cycle: 4, keywords: { plating: 2 } });
+const RELIQUARY = foe('vigil-reliquary', 'The Reliquary', 0xe8d890, { hull: 30, power: 4, cycle: 4, heatCap: 6, keywords: { ward: 2 }, boss: true });
 
 const PILGRIM_STAIR: Encounter = {
   name: 'The Pilgrim Stair',
@@ -349,12 +349,12 @@ export const CLOUD_BAND: BandSpec = {
 
 // ---- The Dockborn: descendants of the Spire's crew, who have never touched ground ----
 
-const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 9 });
-const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { power: 3, cycle: 4, keywords: { snipe: true } });
-const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 11, power: 1, cycle: 4, keywords: { retaliate: 1 } });
-const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 6, cycle: 4, keywords: { barrage: true } });
-const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 21, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
-const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 21, power: 2, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
+const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 10, power: 3 });
+const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { hull: 6, power: 3, cycle: 4, keywords: { snipe: true } });
+const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 12, power: 2, cycle: 4, keywords: { retaliate: 1 } });
+const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 7, power: 3, cycle: 4, keywords: { barrage: true } });
+const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 25, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
+const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 25, power: 3, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
 
 const CARGO_RING: Encounter = {
   name: 'The Cargo Ring',
@@ -429,11 +429,11 @@ export const DOCKS_BAND: BandSpec = {
 
 // ---- The Wardens: the fleet's own machines ----
 
-const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 9, power: 3 });
-const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 11, cycle: 4, keywords: { plating: 2 } });
+const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 10, power: 3 });
+const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 12, power: 3, cycle: 4, keywords: { plating: 2 } });
 const WARDEN_HIVE = foe('warden-hive', 'Warden Hive', 0x8898c8, { hull: 7, power: 1, keywords: { hangar: true } });
 const MORTAR = foe('warden-mortar', 'Warden Mortar', 0x98887a, { hull: 7, power: 3, cycle: 5, keywords: { barrage: true } });
-const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { power: 3, keywords: { snipe: true } });
+const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { hull: 6, power: 3, keywords: { snipe: true } });
 const FURNACE = foe('warden-furnace', 'Warden Furnace', 0xd06030, { hull: 36, power: 2, cycle: 4, heatCap: 6, keywords: { furnace: true, purge: true }, boss: true });
 
 const OUTER_RING: Encounter = {
@@ -584,7 +584,7 @@ const RIVET = seated(frame('rivet', 'Rivet', 'Tam', 0xa86a4a, { hull: 4, cycle: 
 
 // ---- The Choir: drone swarms and units that sing together ----
 
-export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 6, power: 1, cycle: 4, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
+export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 7, power: 1, cycle: 4, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
 export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 7, power: 2, cycle: 6, keywords: { multi: 2 }, ace: true }), 'twins');
 
 const DESCANT = seated(frame('descant', 'Descant', 'Ravi', 0x5ac8b0, { hull: 3, power: 1, keywords: { harmony: 1 } }), 'ravi');

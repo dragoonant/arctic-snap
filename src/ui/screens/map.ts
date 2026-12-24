@@ -44,6 +44,7 @@ export function mapScreen(): Screen {
   const drawSalvage = (): void => salvageChip.replaceChildren(nodeIcon('salvage'), h('span', { text: `Salvage ${run.salvage}` }));
   drawSalvage();
 
+  let deckEl: HTMLElement | null = null;
   const ctx: Ctx = {
     run,
     stage,
@@ -56,6 +57,15 @@ export function mapScreen(): Screen {
     changed: () => {
       autosave(run, null);
       drawSalvage();
+      // A repair, a purchase or a new pilot in a mech: the squad panel shows the new Hull and pilots.
+      if (deckEl) {
+        const top = deckEl.querySelector('.scroller')?.scrollTop ?? 0;
+        const fresh = deckPanel();
+        deckEl.replaceWith(fresh);
+        deckEl = fresh;
+        const sc = fresh.querySelector('.scroller');
+        if (sc) sc.scrollTop = top;
+      }
     },
     launch: () => {
       const battle = run.startBattle();
@@ -204,7 +214,7 @@ export function mapScreen(): Screen {
     h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'drift d1' }), h('i', { class: 'drift d2' }), h('i', { class: 'drift d3' })),
     h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st st-big', text: band }), h('p', {}, h('b', { text: rowText }), ` · ${pilotName} in ${run.ace.name}`)), salvageChip, h('div', { class: 'autosave', text: 'Saved automatically' })),
     problemLine(),
-    h('div', { class: 'map-body' }, strip, nodePhase ? stage : web, h('div', { class: 'side' }, nodePhase ? null : plate('panel infopanel', {}, info), deckPanel())),
+    h('div', { class: 'map-body' }, strip, nodePhase ? stage : web, h('div', { class: 'side' }, nodePhase ? null : plate('panel infopanel', {}, info), (deckEl = deckPanel()))),
   );
   return { el };
 }

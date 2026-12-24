@@ -129,7 +129,7 @@ export function fightScreen(resumed: boolean): Screen {
     'div',
     { class: `screen fight band-${band}${isBoss ? ' boss' : ''}` },
     scene.back,
-    h('header', { class: 'top' }, h('div', { class: 'where' }, h('h1', { class: 'st st-big', text: encounter.name }), turnEl), h('div', { class: 'climb' }, bandTrack(run), h('div', { class: 'cap' }, 'Climb', h('b', { class: 'st', text: `Stop ${where.stop} of ${where.stops}` }))), waveEl),
+    h('header', { class: 'top' }, h('div', { class: 'where' }, h('div', { class: 'where-title' }, stop.elite ? h('span', { class: 'elite-tag st', text: 'Elite' }) : null, h('h1', { class: 'st st-big', text: encounter.name })), turnEl), h('div', { class: 'climb' }, bandTrack(run), h('div', { class: 'cap' }, 'Climb', h('b', { class: 'st', text: `Stop ${where.stop} of ${where.stops}` }))), waveEl),
     problemLine(),
     hymnBar,
     board,
