@@ -558,10 +558,10 @@ describe('stops that already worked', () => {
     expect(run.phase).toBe('move');
   });
 
-  it('the wreck offers two mods and a card, and a mod goes onto the mech you pick', () => {
+  it('the wreck offers three mods and a card, and a mod goes onto the mech you pick', () => {
     const run = runAt('salvage');
     const offers = run.offers();
-    expect(offers.filter((o) => o.type === 'mod')).toHaveLength(2);
+    expect(offers.filter((o) => o.type === 'mod')).toHaveLength(3);
     const mod = offers.find((o) => o.type === 'mod');
     if (mod?.type !== 'mod') throw new Error('no mod');
     expect(run.takeMod(mod.mod, 'ace')).toBe(true);

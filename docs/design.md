@@ -267,6 +267,95 @@ a plain reason and the Discard button; the Watch roster still loads.
 Open soft spot in the rules: with one weak enemy left, a player can stall and
 heal with a Mender, the Hymn of Mending or Scrap before finishing the fight.
 
+## Balance (as of M18)
+
+Target (PLAN D36): the look-ahead bot wins 40% to 60% of climbs with every ace.
+Climbs won of 100 per pilot, `npm run sim`, seeds 1 to 100 (the run is
+deterministic, so the same content gives the same table). The look-ahead bot
+before M18 had won Pip and Pop 100, Mako 98, Old Bram 95, Kestrel 91, Falk 86,
+Ione 26.
+
+| Pilot | Won | Died in Wastes | Cloud | Docks | Orbit | Cradle |
+|---|---|---|---|---|---|---|
+| Mako | 55 | 0 | 8 | 11 | 24 | 2 |
+| Kestrel | 51 | 0 | 12 | 12 | 25 | 0 |
+| Falk | 51 | 0 | 12 | 19 | 18 | 0 |
+| Old Bram | 48 | 0 | 10 | 21 | 21 | 0 |
+| Pip and Pop | 52 | 0 | 20 | 12 | 15 | 1 |
+| Ione | 48 | 0 | 2 | 1 | 49 | 0 |
+
+All six sit between 48 and 55. The sample is 100 climbs a pilot, so one result
+is good to about plus or minus 5 points; the pilots are not told apart finer
+than that. Things this table does not hide:
+- **The Wastes kill nobody** (0 deaths in 600 climbs; the care a bot takes
+  there passes the first boss every time). The ace still loses about 1.5 Hull
+  a fight there. A person will die there more often than the bot.
+- **Ione's losses are the Furnace** (45 of her 52 losses). Her ace has 6 Hull
+  and the Furnace vent is 6, so she survives it only with a Reinforced Frame,
+  and whether one is offered on the way up is luck. The Wreck changes below
+  put that at about 1 climb in 2. Her other 7 losses are spread out; without
+  the Furnace her win rate would be about 93%.
+- **Deaths are not evenly spread by band**: Cloud 2 to 20, Docks 1 to 21,
+  Orbit 15 to 49 (Ione's Furnace), Cradle 0 to 2.
+
+What changed (old, then new):
+- **Stop mix.** Wreck weight 10 to 22 (the plain middle-row table in
+  `src/core/map.ts`; Wreck had become rare, and a Reinforced Frame is Ione's
+  only way past the Furnace). A Wreck offers three mods instead of two (`makeOffers`
+  in `src/core/run.ts`); the card slot is unchanged.
+- **Wastes.** Tithe Raider Hull 4 to 5; Tithe Gunner Power 2 to 3; Tithe Bruiser
+  Power 3 to 4; Tithe Collector Hull 24 to 32, Power 4 to 5. The Toll Road's last
+  wave and the Raider Camp's second wave each gain a Tithe Gunner.
+- **Cloud layer.** Zealot Hull 6 to 7, Power 2 to 3; Relic Bearer Hull 8 to 9,
+  Power 2 to 3; Thurifer Hull 5 to 6, Power 2 to 3; the Reliquary Hull 26 to 30,
+  Power 3 to 4.
+- **Dead Docks.** Dock Marine Hull 9 to 10, Power 2 to 3; Shieldbearer Hull 11
+  to 12, Power 1 to 2; Harpooner Hull 5 to 6, Power 3 to 4; Deck Gunner Hull 6
+  to 7, Power 2 to 4; Captain Arden Hull 21 to 25; Captain Voss Hull 21 to 25,
+  Power 2 to 3.
+- **Orbit.** Warden Lancer Hull 9 to 10; Warden Aegis Hull 11 to 12, Power 2 to
+  3; Warden Scope Hull 5 to 6, Power 3 to 4; Warden Mortar Power 3 to 4. The
+  second wave of the Outer Ring gains a Scope, that of the Kill Corridor and the
+  Dry Dock a Mortar. The Furnace is unchanged (Hull 36, vents at 6).
+- **Why Power on the reach units.** Snipe and Barrage units were raised most:
+  a squad that keeps its ace at the back and lets wingmates, Drones and
+  Wrecks soak every hit (the Choir above all) lost almost no ace Hull until
+  something reached past the wall. Raising Power on ordinary units did not
+  move Ione or Pip and Pop at all (a Drone takes a 4 as readily as a 1).
+- **Aces.** Pip and Pop: Duet Hull 7 to 6, Cycle 6 to 7. Switch Seats cooldown 6
+  to 8. Jury-Rig cooldown 6 to 8. Ione, Old Bram and the Emberlance aces are
+  unchanged; Dig In stays at 5.
+- **Repairs.** Weld 4 to 3 and Patch Kit 4 to 3 (their tuned-up forms 5 to 4,
+  text updated in `src/core/upgrade.ts` and the cards). Field repair, the
+  Trader's prices and the Salvage payouts are unchanged.
+
+How much a skill carries (look-ahead bot, 100 climbs, the same content, the six
+aces' skills taken out together with `SIM_OFF=jury-rig,dig-in,crescendo,switch-seats,called-shot,vent-forward`):
+
+| Pilot | Skill | With | Without |
+|---|---|---|---|
+| Mako | Jury-Rig | 55 | 24 |
+| Old Bram | Dig In | 48 | 38 |
+| Falk | Vent Forward | 51 | 43 |
+| Pip and Pop | Switch Seats | 52 | 47 |
+| Ione | Crescendo | 48 | 45 |
+| Kestrel | Called Shot | 51 | 52 |
+
+Stare Down (Sable, an Emberlance wingmate) taken out alone: Kestrel 51 to 45,
+Falk 51 to 48. Switch Seats and Stare Down do not carry the climb; Jury-Rig
+does. The reason is not Scrap alone: taking Jury-Rig down to "repair 1" (no
+Scrap) puts Mako at 38, "repair 2" at 50, and the shipped "repair 1 and 1 Scrap"
+at 52 to 55. With an ace of 7 Hull, 1 or 2 Hull a fight is the margin. Its
+cooldown hardly matters (8 and 10 gave 55 and 52): a fight lasts 15 turns
+and the skill is ready at the start of every fight, so it fires once whatever the
+cooldown. Left as it is; to cut the dependence, make Jury-Rig weaker and give
+Mako's frame the Hull back.
+
+Knobs the sim gained: `SIM_OFF=skill-id,...` now also takes skills away from the
+look-ahead bot's climbs; `SIM_TRACE_ALL='Encounter name'` prints seed 1's fight
+there; the report has an `ACE HULL LOST A FIGHT` line per pilot by band (a
+Rustwright can show a negative number: Ballast and Absorb give Hull in the fight).
+
 ## Balance as the look-ahead bot sees it (2026-12-12, PLAN D31)
 
 No content changed; only the bot did. Climbs won of 100 per pilot

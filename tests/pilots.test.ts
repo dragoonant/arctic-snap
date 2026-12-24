@@ -43,10 +43,10 @@ describe('pilots: bonus and frame', () => {
 
   it('the six aces have the bonuses and skills they were given', () => {
     const want: [UnitDef, string, object, string, number, string][] = [
-      [MAKO, 'Mako', { hull: 1 }, 'Jury-Rig', 6, 'none'],
+      [MAKO, 'Mako', { hull: 1 }, 'Jury-Rig', 8, 'none'],
       [BRAM, 'Old Bram', { power: 1 }, 'Dig In', 5, 'none'],
       [IONE, 'Ione', { power: 1 }, 'Crescendo', 3, 'none'],
-      [TWINS, 'Pip and Pop', { hull: 1 }, 'Switch Seats', 6, 'slot'],
+      [TWINS, 'Pip and Pop', { hull: 1 }, 'Switch Seats', 8, 'slot'],
       [KESTREL, 'Kestrel', { power: 1, heatCap: 1 }, 'Called Shot', 4, 'none'],
       [FALK, 'Falk', { hull: 1 }, 'Vent Forward', 4, 'none'],
     ];
@@ -57,7 +57,7 @@ describe('pilots: bonus and frame', () => {
     }
   });
 
-  it('every piloted mech has a bonus and a distinct skill with a cooldown of 3 to 6', () => {
+  it('every piloted mech has a bonus and a distinct skill with a cooldown of 3 to 8', () => {
     const piloted = [...PILOTS.flatMap((p) => p.deck.flatMap((c) => (c.kind === 'unit' ? [c.unit] : []))), ...RECRUITS.map((r) => r.unit), ...PILOTS.map((p) => p.ace)];
     const unique = new Map(piloted.map((u) => [u.id, u]));
     expect(unique.size).toBe(21);
@@ -67,7 +67,7 @@ describe('pilots: bonus and frame', () => {
       expect(Object.keys(u.bonus ?? {}).length, u.name).toBeGreaterThan(0);
       expect(u.skill, u.name).toBeDefined();
       expect(u.skill!.cooldown).toBeGreaterThanOrEqual(3);
-      expect(u.skill!.cooldown).toBeLessThanOrEqual(6);
+      expect(u.skill!.cooldown).toBeLessThanOrEqual(8);
       expect(ids.has(u.skill!.id)).toBe(false);
       ids.add(u.skill!.id);
       // the bonus is already in the numbers: frame plus bonus is what is printed
@@ -91,12 +91,12 @@ describe('pilot skills: the rules every skill shares', () => {
     const turn = b.state.turn;
     expect(b.apply(skillAction(ace.uid))).toBe(true);
     expect(b.state.turn).toBe(turn);
-    expect(ace.cd).toBe(6);
+    expect(ace.cd).toBe(8);
     expect(b.takeEvents().some((e) => e.kind === 'skill')).toBe(true);
-    expect(b.whyNot(skillAction(ace.uid))).toBe('Jury-Rig is ready again in 6 turns.');
+    expect(b.whyNot(skillAction(ace.uid))).toBe('Jury-Rig is ready again in 8 turns.');
     b.pass();
-    expect(ace.cd).toBe(5);
-    for (let i = 0; i < 4; i++) b.pass();
+    expect(ace.cd).toBe(7);
+    for (let i = 0; i < 6; i++) b.pass();
     expect(b.whyNot(skillAction(ace.uid))).toBe('Jury-Rig is ready again in 1 turn.');
     b.pass();
     expect(ace.cd).toBe(0);
@@ -170,7 +170,7 @@ describe('pilot skills: the rules every skill shares', () => {
     ace.hull = 3;
     b.apply(skillAction(ace.uid));
     const r = Battle.fromState(json(b.state));
-    expect(r.allUnits('player')[0].cd).toBe(6);
+    expect(r.allUnits('player')[0].cd).toBe(8);
     expect(r.state).toStrictEqual(b.state);
   });
 
@@ -188,7 +188,7 @@ describe('the six aces', () => {
     b.apply(skillAction(ace.uid));
     expect(ace.hull).toBe(5);
     expect(b.state.hand.map((c) => c.id)).toEqual(['scrap']);
-    expect(pd('mako').skill.cooldown).toBe(6);
+    expect(pd('mako').skill.cooldown).toBe(8);
   });
 
   it('Old Bram: Dig In gives Plating 2 until his next action', () => {
@@ -407,7 +407,7 @@ describe('the other pilot skills', () => {
     b.allUnits('enemy')[0].hull = 10;
     b.pass();
     expect(b.allUnits('enemy')[0].hull).toBe(11);
-    expect(b.allUnits('enemy')[0].cd).toBe(6 - 1);
+    expect(b.allUnits('enemy')[0].cd).toBe(8 - 1);
     expect(b.state.hand).toHaveLength(0);
   });
 });

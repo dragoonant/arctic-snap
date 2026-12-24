@@ -327,7 +327,7 @@ function climb(pilot: (typeof PILOTS)[number], seed: number, stats: { skills: nu
       }
       tally.fights++;
       tally.turns += b.state.turn;
-      if (ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') console.log(`TRACE seed ${seed} ${run.ace.name} hull ${run.aceHull}/${run.ace.hull} mods ${(run.ace.mods ?? []).join('+') || 'none'}, deck ${run.deck.map((c) => c.id).join(' ')}\n` + b.takeEvents().slice(-Number(ENV.SIM_TRACE_LAST ?? 60)).map((e) => e.text).join(' | '));
+      if ((ENV.SIM_TRACE === stop.encounter.name && b.state.result !== 'won') || (ENV.SIM_TRACE_ALL === stop.encounter.name && seed === 1)) console.log(`TRACE seed ${seed} ${run.ace.name} hull ${run.aceHull}/${run.ace.hull} mods ${(run.ace.mods ?? []).join('+') || 'none'}, deck ${run.deck.map((c) => c.id).join(' ')}\n` + b.takeEvents().slice(-Number(ENV.SIM_TRACE_LAST ?? 60)).map((e) => e.text).join(' | '));
       if (b.state.result === 'ongoing') b.state.result = 'lost';
       {
         const aceNow = b.allUnits('player').find((u) => u.def.ace)?.hull ?? 0;

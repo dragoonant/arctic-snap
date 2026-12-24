@@ -8,10 +8,10 @@ const pilot = (id: string, name: string, bonus: PilotDef['bonus'], skill: PilotD
 const skill = (id: string, name: string, text: string, cooldown: number, target: PilotDef['skill']['target'], effect: PilotDef['skill']['effect']): PilotDef['skill'] => ({ id, name, text, cooldown, target, effect });
 
 export const PILOT_DEFS: PilotDef[] = [
-  pilot('mako', 'Mako', { hull: 1 }, skill('jury-rig', 'Jury-Rig', 'Repair 1 Hull on this mech and add 1 Scrap to your hand.', 6, 'none', { repair: 1, gainScrap: 1 })),
+  pilot('mako', 'Mako', { hull: 1 }, skill('jury-rig', 'Jury-Rig', 'Repair 1 Hull on this mech and add 1 Scrap to your hand.', 8, 'none', { repair: 1, gainScrap: 1 })),
   pilot('bram', 'Old Bram', { power: 1 }, skill('dig-in', 'Dig In', 'This mech has Plating 2 until its next action.', 5, 'none', { guard: 2 })),
   pilot('ione', 'Ione', { power: 1 }, skill('crescendo', 'Crescendo', 'Every Drone on your side attacks now.', 3, 'none', { droneStrike: true })),
-  pilot('twins', 'Pip and Pop', { hull: 1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 6, 'slot', { reseat: 1 })),
+  pilot('twins', 'Pip and Pop', { hull: 1 }, skill('switch-seats', 'Switch Seats', 'Move this mech to any open slot, or swap with an ally. Its Cycle timer drops by 1 (not below 1).', 8, 'slot', { reseat: 1 })),
   pilot('kestrel', 'Kestrel', { power: 1, heatCap: 1 }, skill('called-shot', 'Called Shot', 'This mech\'s next attack ignores Plating, Ward, Riposte and Retaliate.', 4, 'none', { aim: true })),
   pilot('falk', 'Falk', { hull: 1 }, skill('vent-forward', 'Vent Forward', 'Lose all Heat and deal that much damage to the front enemy in this lane. Needs 1 Heat.', 4, 'none', { vent: true })),
   pilot('tomo', 'Tomo', { power: 1, heatCap: 2 }, skill('flare-up', 'Flare Up', 'Gain 1 Heat and drop this mech\'s Cycle timer by 2 (not below 1).', 4, 'none', { heat: 1, overclock: 2 })),
@@ -125,7 +125,7 @@ const ACID: OrdnanceCard = {
 const RAIDER: UnitDef = {
   id: 'tithe-raider',
   name: 'Tithe Raider',
-  hull: 4,
+  hull: 5,
   power: 2,
   cycle: 3,
   heatCap: 3,
@@ -148,7 +148,7 @@ const GUNNER: UnitDef = {
   id: 'tithe-gunner',
   name: 'Tithe Gunner',
   hull: 3,
-  power: 2,
+  power: 3,
   cycle: 4,
   heatCap: 3,
   heatPerAttack: 0,
@@ -159,8 +159,8 @@ const GUNNER: UnitDef = {
 const COLLECTOR: UnitDef = {
   id: 'tithe-collector',
   name: 'Tithe Collector',
-  hull: 24,
-  power: 4,
+  hull: 32,
+  power: 5,
   cycle: 4,
   heatCap: 6,
   heatPerAttack: 0,
@@ -173,7 +173,7 @@ const BRUISER: UnitDef = {
   id: 'tithe-bruiser',
   name: 'Tithe Bruiser',
   hull: 8,
-  power: 3,
+  power: 4,
   cycle: 4,
   heatCap: 4,
   heatPerAttack: 0,
@@ -221,7 +221,7 @@ export const TITHE_TOLL: Encounter = {
   waves: [
     { units: [RAIDER, RAIDER, DRONE, DRONE], delay: 0 },
     { units: [RAIDER, GUNNER, DRONE], delay: 6 },
-    { units: [COLLECTOR, RAIDER], delay: 7 },
+    { units: [COLLECTOR, RAIDER, GUNNER], delay: 7 },
   ],
 };
 
@@ -230,7 +230,7 @@ const RAIDER_SQUAD: Encounter = {
   intro: 'A Tithe camp built from a wrecked freight car. The raiders are loud and sure of themselves.',
   waves: [
     { units: [GUNNER, RAIDER, RAIDER], delay: 0 },
-    { units: [RAIDER, BRUISER, DRONE], delay: 6 },
+    { units: [RAIDER, BRUISER, DRONE, GUNNER], delay: 6 },
   ],
 };
 
@@ -350,9 +350,9 @@ export const CLOUD_BAND: BandSpec = {
 // ---- The Dockborn: descendants of the Spire's crew, who have never touched ground ----
 
 const MARINE = foe('dock-marine', 'Dock Marine', 0x4a7ab0, { hull: 10, power: 3 });
-const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { hull: 6, power: 3, cycle: 4, keywords: { snipe: true } });
+const HARPOONER = foe('dock-harpooner', 'Harpooner', 0x3a9a9a, { hull: 6, power: 4, cycle: 4, keywords: { snipe: true } });
 const SHIELDBEARER = foe('dock-shield', 'Shieldbearer', 0x5a6a8a, { hull: 12, power: 2, cycle: 4, keywords: { retaliate: 1 } });
-const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 7, power: 3, cycle: 4, keywords: { barrage: true } });
+const DOCK_GUNNER = foe('dock-gunner', 'Deck Gunner', 0x6a5ab0, { hull: 7, power: 4, cycle: 4, keywords: { barrage: true } });
 const ARDEN = foe('captain-arden', 'Captain Arden', 0x2a5ad0, { hull: 25, power: 3, cycle: 3, heatCap: 5, keywords: { tether: 'captains' }, boss: true });
 const VOSS = foe('captain-voss', 'Captain Voss', 0xd05a2a, { hull: 25, power: 3, cycle: 4, heatCap: 5, keywords: { tether: 'captains', sweep: true }, boss: true });
 
@@ -432,8 +432,8 @@ export const DOCKS_BAND: BandSpec = {
 const LANCER = foe('warden-lancer', 'Warden Lancer', 0xa0a8b0, { hull: 10, power: 3 });
 const AEGIS = foe('warden-aegis', 'Warden Aegis', 0x7a8898, { hull: 12, power: 3, cycle: 4, keywords: { plating: 2 } });
 const WARDEN_HIVE = foe('warden-hive', 'Warden Hive', 0x8898c8, { hull: 7, power: 1, keywords: { hangar: true } });
-const MORTAR = foe('warden-mortar', 'Warden Mortar', 0x98887a, { hull: 7, power: 3, cycle: 5, keywords: { barrage: true } });
-const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { hull: 6, power: 3, keywords: { snipe: true } });
+const MORTAR = foe('warden-mortar', 'Warden Mortar', 0x98887a, { hull: 7, power: 4, cycle: 5, keywords: { barrage: true } });
+const SCOPE = foe('warden-scope', 'Warden Scope', 0xb0a0c0, { hull: 6, power: 4, keywords: { snipe: true } });
 const FURNACE = foe('warden-furnace', 'Warden Furnace', 0xd06030, { hull: 36, power: 2, cycle: 4, heatCap: 6, keywords: { furnace: true, purge: true }, boss: true });
 
 const OUTER_RING: Encounter = {
@@ -441,7 +441,7 @@ const OUTER_RING: Encounter = {
   intro: 'No pilots up here. Only the fleet, doing what it was told long ago.',
   waves: [
     { units: [LANCER, SCOPE, LANCER, AEGIS], delay: 0 },
-    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER], delay: 7 },
+    { units: [AEGIS, WARDEN_HIVE, MORTAR, LANCER, SCOPE], delay: 7 },
   ],
 };
 
@@ -450,7 +450,7 @@ const KILL_CORRIDOR: Encounter = {
   intro: 'Every gun on the ring can see this corridor.',
   waves: [
     { units: [AEGIS, SCOPE, MORTAR, LANCER], delay: 0 },
-    { units: [LANCER, WARDEN_HIVE, AEGIS, SCOPE], delay: 7 },
+    { units: [LANCER, WARDEN_HIVE, AEGIS, SCOPE, MORTAR], delay: 7 },
   ],
 };
 
@@ -469,7 +469,7 @@ const DRY_DOCK: Encounter = {
   intro: 'A repair arm swings out of the dark and keeps working on a hull no one is in.',
   waves: [
     { units: [LANCER, MORTAR, AEGIS], delay: 0 },
-    { units: [WARDEN_HIVE, SCOPE, LANCER, AEGIS], delay: 7 },
+    { units: [WARDEN_HIVE, SCOPE, LANCER, AEGIS, MORTAR], delay: 7 },
   ],
 };
 
@@ -545,7 +545,7 @@ const ord = (id: string, name: string, text: string, target: OrdnanceCard['targe
   effect,
 });
 
-const PATCH_KIT = ord('patch-kit', 'Patch Kit', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 });
+const PATCH_KIT = ord('patch-kit', 'Patch Kit', 'Repair 3 Hull on an ally.', 'ally', { repair: 3 });
 
 /** Ordnance any house may be offered. */
 export const ORDNANCE_POOL: OrdnanceCard[] = [
@@ -584,8 +584,8 @@ const RIVET = seated(frame('rivet', 'Rivet', 'Tam', 0xa86a4a, { hull: 4, cycle: 
 
 // ---- The Choir: drone swarms and units that sing together ----
 
-export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 7, power: 1, cycle: 4, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
-export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 7, power: 2, cycle: 6, keywords: { multi: 2 }, ace: true }), 'twins');
+export const IONE: UnitDef = seated(frame('cantor', 'Cantor', 'Ione', 0x6a8fd9, { hull: 6, power: 1, cycle: 4, heatCap: 2, keywords: { hangar: true, harmony: 1 }, ace: true }), 'ione');
+export const TWINS: UnitDef = seated(frame('duet', 'Duet', 'Pip and Pop', 0xc86ad9, { hull: 6, power: 2, cycle: 7, keywords: { multi: 2 }, ace: true }), 'twins');
 
 const DESCANT = seated(frame('descant', 'Descant', 'Ravi', 0x5ac8b0, { hull: 3, power: 1, keywords: { harmony: 1 } }), 'ravi');
 const BELL = seated(frame('bell', 'Bell', 'Osha', 0xd9c86a, { hull: 5, power: 1, cycle: 4, keywords: { mender: 1 } }), 'osha');
@@ -636,7 +636,7 @@ const stanceCard = (id: string): StanceCard => byId(STANCES, id);
 
 const SCRAP_CANNON = ord('scrap-cannon', 'Scrap Cannon', 'Use up to 3 Scrap from your hand: deal 3 damage to an enemy for each.', 'enemy', { scrapDamage: 3, scrapMax: 3 });
 const HAUL = ord('haul', 'Haul', 'Add 3 Scrap to your hand.', 'ally', { gainScrap: 3 });
-const WELD = ord('weld', 'Weld', 'Repair 4 Hull on an ally.', 'ally', { repair: 4 });
+const WELD = ord('weld', 'Weld', 'Repair 3 Hull on an ally.', 'ally', { repair: 3 });
 const TEMPO = ord('tempo', 'Tempo', 'Reduce every ally Cycle timer by 1.', 'ally', { overclockAllies: 1 });
 const THERMITE = ord('thermite', 'Thermite', 'Deal 2 damage and add 2 Heat to an enemy.', 'enemy', { damage: 2, heat: 2 });
 

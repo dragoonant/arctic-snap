@@ -166,12 +166,26 @@ const idle = (page) => page.waitForFunction(() => !document.querySelector('.figh
 
 
 /** Holds turns until a card of this house kind is in hand (or gives up); returns its hand index or -1. */
-async function waitForHouseCard(page, kind, turns = 10) {
+async function waitForHouseCard(page, kind, turns = 24) {
   for (let i = 0; i < turns; i++) {
     await idle(page);
     const idx = await page.evaluate((k) => [...document.querySelectorAll('.hang')].findIndex((h) => h.querySelector(`.card.house.${k}`)), kind);
     if (idx >= 0) return idx;
     if ((await page.locator('.screen.fight').count()) === 0) return -1;
+    const slate = page.locator('#layers .slate-wrap');
+    if (await slate.count()) { console.log(`  (waiting for a ${kind} card stopped at a dialog: ${(await slate.first().innerText()).replace(/\s+/g, ' ').slice(0, 160)})`); return -1; }
+    // Play the turn instead of idling: an ace that only holds does not live long enough to draw the card.
+    const hand = page.locator('.hang');
+    const mechAt = await page.evaluate(() => [...document.querySelectorAll('.hang')].findIndex((h) => h.querySelector('.card.mech')));
+    const open = page.locator('.slot[data-side="player"]');
+    if (mechAt >= 0 && (await open.count()) > 0) {
+      await hand.nth(mechAt).click();
+      await open.first().click();
+      await page.waitForTimeout(200);
+      continue;
+    }
+    const free = page.locator('.hoist.charged');
+    if (await free.count()) { await free.first().click(); await page.waitForTimeout(200); continue; }
     await page.getByRole('button', { name: /Hold/ }).click();
     await page.waitForTimeout(200);
   }

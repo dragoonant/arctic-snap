@@ -63,7 +63,7 @@ describe('run save envelope', () => {
     const back = Battle.fromState(got.save.battle!);
     expect(back.state).toStrictEqual(battle.state);
     const u = back.allUnits('player')[0];
-    expect([u.rigs.length, u.stance?.id, back.state.hymn?.card.id, u.cd]).toEqual([2, STANCES[0].id, HYMNS[0].id, 6]);
+    expect([u.rigs.length, u.stance?.id, back.state.hymn?.card.id, u.cd]).toEqual([2, STANCES[0].id, HYMNS[0].id, 8]);
     for (const b of [back, battle]) b.pass();
     expect(back.state).toStrictEqual(battle.state);
   });

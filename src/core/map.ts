@@ -84,7 +84,7 @@ export function linkRows(n: number, m: number, rand: Rng): number[][] {
 const MIDDLE: [RestKind | 'fight' | 'elite', number][] = [
   ['fight', 27],
   ['event', 17],
-  ['salvage', 10],
+  ['salvage', 22],
   ['tuneup', 9],
   ['elite', 9],
   ['trader', 8],

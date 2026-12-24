@@ -486,7 +486,7 @@ export class Run {
       return pick(this.content.recruits.filter((c) => !owned.has(c.unit.id))).map((card) => ({ type: 'card', card }));
     }
     if (kind === 'salvage') {
-      const mods: Offer[] = pick(this.content.mods).slice(0, 2).map((mod) => ({ type: 'mod', mod }));
+      const mods: Offer[] = pick(this.content.mods).slice(0, 3).map((mod) => ({ type: 'mod', mod }));
       const cards: Offer[] = pick([...this.content.ordnance, ...this.content.housePool]).slice(0, 1).map((card) => ({ type: 'card', card }));
       return [...mods, ...cards];
     }
