@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { Run, RunContent, cardHull, cardMaxHull } from '../src/core/run';
+import { toFight } from './helpers';
 import { UnitCard } from '../src/core/types';
-import { EMBERLANCE_DECK, KESTREL, MODS, ORDNANCE_POOL, PILOT_DEFS, RECRUITS, WASTES } from '../src/data/content';
+import { EMBERLANCE_DECK, KESTREL, MODS, ORDNANCE_POOL, PILOT_DEFS, RECRUITS, WASTES_BAND } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
 
-const content: RunContent = { ace: KESTREL, deck: EMBERLANCE_DECK, stops: WASTES, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: [], mods: MODS, pilots: PILOT_DEFS };
+const content: RunContent = { ace: KESTREL, deck: EMBERLANCE_DECK, bands: [WASTES_BAND], events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: [], mods: MODS, pilots: PILOT_DEFS };
 
 describe('run', () => {
-  it('gives each choice stop two different node kinds', () => {
+  it('starts at the first gate, with the whole map laid out and the first row to choose from', () => {
     const run = new Run(content, 3);
-    for (const stop of run.stops) {
-      if (stop.kind === 'choice') expect(new Set(stop.options).size).toBe(2);
+    expect(run.here().kind).toBe('gate');
+    expect(run.phase).toBe('move');
+    expect(run.current()).toBeUndefined();
+    expect(run.legalMoves().length).toBeGreaterThanOrEqual(2);
+    for (const i of run.legalMoves()) {
+      const s = run.stops[i];
+      expect(s.kind).toBe('fight');
     }
   });
 
@@ -25,6 +32,7 @@ describe('run', () => {
   });
 
   const winWith = (run: Run, lost: string[] = [], setup?: (b: ReturnType<Run['startBattle']>) => void) => {
+    if (run.current()?.kind !== 'fight') toFight(run);
     const battle = run.startBattle();
     setup?.(battle);
     battle.lostWingmates.push(...lost);
@@ -45,7 +53,7 @@ describe('run', () => {
     });
     expect(run.aceHull).toBe(4);
     expect(cardHull(flintOf(run)!)).toBe(2);
-    run.advance();
+    toFight(run);
     const next = run.startBattle();
     expect(next.allUnits('player')[0].hull).toBe(4);
   });
@@ -71,7 +79,6 @@ describe('run', () => {
     expect(flint.wrecked).toBe(true);
     expect(cardMaxHull(flint)).toBe(Math.ceil(flint.unit.hull / 2));
     expect(run.lastReport.wrecked).toEqual(['Flint']);
-    run.advance();
     winWith(run, ['flint']);
     expect(flintOf(run)).toBeUndefined();
     expect(run.bench.map((p) => p.name)).toEqual(['Tomo']);
@@ -81,7 +88,6 @@ describe('run', () => {
   it('a benched pilot can be seated in another mech; the pilot who was there goes to the bench', () => {
     const run = new Run(content, 1);
     winWith(run, ['flint']);
-    run.advance();
     winWith(run, ['flint']);
     const at = run.deck.findIndex((c) => c.kind === 'unit' && c.unit.id === 'ashguard');
     const before = { ...(run.deck[at] as UnitCard).unit };
@@ -107,9 +113,8 @@ describe('run', () => {
     expect(run.aceHull).toBe(run.ace.hull);
     expect(flintOf(run)!.wrecked).toBeUndefined();
 
-    run.advance();
     winWith(run, ['flint'], (b) => (b.allUnits('player')[0].hull = 3));
-    run.advance();
+    toFight(run, 'boss');
     expect(run.current()?.kind === 'fight' && run.current()).toMatchObject({ boss: true });
     winWith(run, [], (b) => (b.allUnits('player')[0].hull = 2));
     expect(run.aceHull).toBe(run.ace.hull);
@@ -138,13 +143,17 @@ describe('run', () => {
 
   it('losing a fight ends the run and clearing the last stop wins it', () => {
     const lost = new Run(content, 1);
+    toFight(lost);
     const b = lost.startBattle();
     b.state.result = 'lost';
     lost.finishBattle(b);
     expect(lost.status).toBe('lost');
 
     const won = new Run(content, 1);
-    while (won.status === 'active') won.advance();
+    for (let guard = 0; guard < 80 && won.status === 'active'; guard++) {
+      if (won.phase === 'node') won.advance();
+      else won.moveTo(won.legalMoves()[0]);
+    }
     expect(won.status).toBe('won');
   });
 });

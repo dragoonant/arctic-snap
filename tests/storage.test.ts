@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Run } from '../src/core/run';
 import { emptySave } from '../src/core/watch';
-import { CLIMB, HYMNS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, STANCES } from '../src/data/content';
+import { BANDS, HYMNS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, STANCES } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
 import { RUN_KEY, WATCH_KEY, clearRun, loadRun, loadSave, storageProblem, storeRun, storeSave } from '../src/storage';
 import { Battle } from '../src/core/battle';
 
@@ -15,7 +16,7 @@ class FakeStore {
 
 const pilot = PILOTS[0];
 const ids = PILOTS.map((p) => p.ace.id);
-const run = () => new Run({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, 3);
+const run = () => new Run({ ace: pilot.ace, deck: pilot.deck, bands: BANDS, events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, 3);
 const parts = (battle: Battle | null = null) => ({ pilotId: pilot.ace.id, house: pilot.house, run: run().toJSON(), battle: battle ? battle.state : null });
 const put = (s: FakeStore, v: unknown) => s.data.set(RUN_KEY, typeof v === 'string' ? v : JSON.stringify(v));
 
@@ -23,15 +24,16 @@ describe('run save envelope', () => {
   it('round trips a run with and without a fight', () => {
     const s = new FakeStore();
     const r = run();
+    r.moveTo(r.legalMoves()[0]);
     const battle = r.startBattle();
     expect(storeRun({ ...parts(battle), run: r.toJSON() }, s, new Date('2026-12-07T10:00:00Z'))).toBe(true);
     const got = loadRun(ids, s);
     expect(got.ok).toBe(true);
     if (!got.ok) return;
-    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 3, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
+    expect(got.save).toMatchObject({ game: 'the-long-watch', version: 4, savedAt: '2026-12-07T10:00:00.000Z', pilotId: pilot.ace.id });
     expect(got.save.battle).toStrictEqual(battle.state);
     expect(Battle.fromState(got.save.battle!).state).toStrictEqual(battle.state);
-    expect(Run.fromJSON({ ace: pilot.ace, deck: [], stops: [], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, got.save.run).toJSON()).toStrictEqual(r.toJSON());
+    expect(Run.fromJSON({ ace: pilot.ace, deck: [], bands: [], events: [], recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, got.save.run).toJSON()).toStrictEqual(r.toJSON());
 
     storeRun(parts(), s);
     const again = loadRun(ids, s);
@@ -41,6 +43,7 @@ describe('run save envelope', () => {
   it('a mid-fight save keeps Rigs, a Stance, the Hymn and a cooling skill', () => {
     const s = new FakeStore();
     const r = run();
+    r.moveTo(r.legalMoves()[0]);
     const battle = r.startBattle();
     const ace = battle.allUnits('player')[0];
     for (const foe of battle.allUnits('enemy')) foe.timer = 9; // enemies act first now: keep them off the lone ace while the cards go down
@@ -91,9 +94,9 @@ describe('run save envelope', () => {
     expect(reason(s)).toMatch(/different game/);
     put(s, null);
     expect(reason(s)).toMatch(/different game/);
-    put(s, { ...env, version: 4 });
+    put(s, { ...env, version: 5 });
     expect(reason(s)).toMatch(/newer version/);
-    put(s, { ...env, version: 2 });
+    put(s, { ...env, version: 3 });
     expect(reason(s)).toBe('This climb was saved by an older version of the game and cannot be reopened.');
     put(s, { ...env, version: 0 });
     expect(reason(s)).toMatch(/unknown old version/);

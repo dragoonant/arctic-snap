@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/core/battle';
 import { Run, RunContent } from '../src/core/run';
 import { Action, CardDef, Encounter, OrdnanceCard, UnitDef } from '../src/core/types';
-import { CLIMB, MODS, ORDNANCE_POOL, PILOTS, RECRUITS } from '../src/data/content';
+import { BANDS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
+import { toFight } from './helpers';
 
 const unit = (over: Partial<UnitDef> = {}): UnitDef => ({
   id: 'u', name: 'Unit', hull: 10, power: 3, cycle: 3, heatCap: 4, heatPerAttack: 0, color: 0, ...over,
@@ -129,11 +131,12 @@ describe('plain-JSON fight state', () => {
   });
 });
 
-const content = (pilot = PILOTS[0]): RunContent => ({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS });
+const content = (pilot = PILOTS[0]): RunContent => ({ ace: pilot.ace, deck: pilot.deck, bands: BANDS, events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS });
 
 describe('plain-JSON run', () => {
   it('a restored run gives the same offers and the same next fight', () => {
     const a = new Run(content(), 77);
+    toFight(a);
     a.makeOffers('holdfast');
     a.applyMod(MODS[0], 'ace');
     const b = Run.fromJSON(content(), json(a.toJSON()));
@@ -146,10 +149,13 @@ describe('plain-JSON run', () => {
 
   it('keeps stops, progress and mods across the round trip', () => {
     const a = new Run(content(), 5);
+    a.moveTo(a.legalMoves()[0]);
     a.advance();
     a.applyMod(MODS[0], 'ace');
     const b = Run.fromJSON(content(), json(a.toJSON()));
-    expect(b.index).toBe(1);
+    expect(b.index).toBe(a.index);
+    expect(b.phase).toBe('move');
+    expect(b.trail).toEqual(a.trail);
     expect(b.ace.mods).toEqual([MODS[0].name]);
     expect(b.stops).toEqual(a.stops);
   });
@@ -164,6 +170,7 @@ describe('legalActions, apply and whyNot', () => {
     let steps = 0;
     for (const pilot of PILOTS) {
       const run = new Run(content(pilot), 9);
+      toFight(run);
       for (let fight = 0; fight < 3 && steps < 600; fight++) {
         const b = run.startBattle();
         for (let i = 0; i < 70 && b.state.result === 'ongoing'; i++, steps++) {

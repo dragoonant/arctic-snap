@@ -1,6 +1,6 @@
 import { Screen, nav, state } from '../app';
 import { button, h, plate } from '../dom';
-import { WATCH_ZERO, PILOTS } from '../../data/content';
+import { BAND_NAMES, WATCH_ZERO, PILOTS } from '../../data/content';
 import { holderName } from '../../core/watch';
 import { describeSave, openSave, readSave } from '../../session';
 import { RUN_KEY, WATCH_KEY, clearRun, loadSave } from '../../storage';
@@ -10,9 +10,8 @@ import { artEl } from '../plates';
 import { mechArt, pilotArt } from '../art';
 import { openSlate } from '../layers';
 import { spireMural } from '../mural';
-import { bandNames } from '../bands';
-import { CLIMB } from '../../data/content';
 import { problemLine } from './common';
+import { applyTitle, gameTitle } from '../gametitle';
 import { INTRO_KEY, introSeen } from './intro';
 
 const STRIPES = ['#e2b21f', '#2fa79a', '#c8402c', '#9c4b2b', '#15110e'];
@@ -48,12 +47,12 @@ export function rosterPlate(o: { newHolder?: string; relieved?: string[]; climbN
 }
 
 export function titleScreen(): Screen {
+  applyTitle();
   state.run = null;
   state.battle = null;
   const save = loadSave();
   const saved = readSave();
-  const bands = bandNames([...CLIMB]);
-  const names = [...bands, 'The Cradle'];
+  const names = BAND_NAMES;
   let here = -1;
   if (saved.ok) {
     const stops = saved.save.run.stops;
@@ -119,7 +118,7 @@ export function titleScreen(): Screen {
         'header',
         { class: 'head' },
         h('div', { class: 'kicker', text: 'Holdfast duty roster' }),
-        h('h1', { class: 'title st st-big', text: 'The Long Watch' }),
+        h('h1', { class: 'title st st-big', text: gameTitle() }),
         h('div', { class: 'stripes' }, STRIPES.map((c) => h('i', { style: `--c:${c}` }))),
         h('p', { class: 'tag', text: 'Climb the ruined Spire. Whoever reaches the Cradle holds the Watch, until someone relieves them.' }),
       ),

@@ -199,9 +199,9 @@
   .fchip{font-size:12rem;padding:2rem 5rem}
 }
 @media (min-aspect-ratio:1/1) and (max-height:540px){
-  :root{--bw:106rem;--F:70rem;--P:52rem;--lamp:7rem}
+  :root{--bw:106rem;--F:58rem;--P:48rem;--lamp:7rem}
   .board{grid-template-columns:calc(var(--bw)*3 + 6rem) 52rem calc(var(--bw)*3 + 6rem);grid-template-rows:auto auto;row-gap:0;margin-top:0}
-  .bay{--bh:calc(var(--F) + var(--P) + 8rem);height:var(--bh)}
+  .bay{--bh:calc(var(--F) + var(--P) + 4rem);height:var(--bh)}
   .side{gap:3rem}
   .side::before{top:calc(var(--F) - 14rem)}
   .gut::before{top:calc(var(--F) - 12rem);width:10rem;margin-left:-5rem}
@@ -213,8 +213,10 @@
   .bs-main{display:flex;gap:4rem;flex:1}.bs-vit{display:flex;flex-direction:column;flex:1;min-width:0;justify-content:space-between}
   .bs-name{height:14rem;margin-top:0}.bs-name h3{font-size:12rem;line-height:14rem;letter-spacing:0}.bs-name .who{display:none}
   .bs-cyc{width:32rem;flex:none;padding:0;justify-content:center}.bs-cyc .lbl{display:none}.bs-cyc b{font-size:30rem;margin:0}
-  .bs-hull{height:15rem;gap:3rem}.bs-hull .bar{height:6rem}.bs-hull b{font-size:13rem}.bs-hull b small{display:none}
-  .bs-line{height:15rem}
+  .bs-hull{height:13rem;gap:3rem}.bs-hull .bar{height:6rem}.bs-hull b{font-size:13rem}.bs-hull b small{display:none}
+  .bs-line{height:13rem}
+  .bs-name{justify-content:space-between}
+  .bs-kwc{display:inline-block;font-style:normal;font-size:12rem;font-weight:800;line-height:13rem;padding:0 4rem;border-radius:2rem;background:#1b1511;color:#ffe08a;box-shadow:0 0 0 1px #e2b21f;flex:none}
   .bs-pow .lbl{display:none}.bs-pow b{font-size:16rem}
   .bs-pow::before{content:"";width:8rem;height:13rem;background:currentColor;opacity:.8;clip-path:polygon(62% 0,8% 56%,44% 56%,30% 100%,92% 40%,56% 40%);align-self:center}
   .bs-heat .lamps{gap:1rem}
@@ -334,7 +336,9 @@
 @keyframes ember{from{opacity:.2}to{opacity:.8}}
 .reduce .scorch::after{animation:none;opacity:.35}
 /* a speech tag by a pilot's figure */
-.say{position:absolute;z-index:9;left:50%;bottom:calc(var(--F) + 14rem);transform:translateX(-50%);max-width:calc(var(--bw)*1.5);padding:3rem 9rem;background:#f4eedd;color:#1b1511;font-weight:700;font-size:13rem;line-height:1.15;text-align:center;box-shadow:0 0 0 2px #1b1511,0 3px 6px rgba(0,0,0,.5);pointer-events:none;white-space:normal}
+.say{position:absolute;z-index:9;transform:translate(-50%,-100%);max-width:170rem;padding:3rem 9rem;background:#f4eedd;color:#1b1511;font-weight:700;font-size:13rem;line-height:1.15;text-align:center;box-shadow:0 0 0 2px #1b1511,0 3px 6px rgba(0,0,0,.5);pointer-events:none;white-space:normal}
 .say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5rem;border:5rem solid transparent;border-top-color:#1b1511}
 .foe .say{background:#ffe3d4}
 /* keyword chips on a narrow plate: the first two, and a count for the rest */
+.rigbreak{position:absolute;pointer-events:none}
+.rigbreak .figrig{position:absolute;left:0;top:0}

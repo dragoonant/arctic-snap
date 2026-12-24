@@ -2,14 +2,17 @@ import { Screen, nav, state } from '../app';
 import { button, h, Kid, sleep, svg } from '../dom';
 import { Battle, unitMaxHull, unitPower } from '../../core/battle';
 import { Forecast, forecast, forecastHouse, forecastSkill } from '../../core/forecast';
-import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit, UnitCard } from '../../core/types';
+import { Action, ActiveHymn, BattleEvent, CardDef, Lanes, LANES, SLOTS, Unit, UnitCard, UnitDef } from '../../core/types';
 import { recordVictory } from '../../core/watch';
 import { WATCH_ZERO } from '../../data/content';
 import { autosave } from '../../session';
 import { clearRun, loadSave, storeSave } from '../../storage';
-import { cardFace, groupCards, hoistSvg, figureUnit, artEl } from '../plates';
+import { cardFace, groupCards, hoistSvg, figureUnit, figureStandIn, artEl } from '../plates';
 import { arrive, breakApart, clank, cutIn, flashWhite, kick, lunge, primeBounds, recoil, shake, slide, steam, walkIn, wobble } from '../figfx';
-import { figureArt, pilotArt } from '../art';
+import { BoardFigure, makeFigure } from '../rig/figures';
+import { LightKind, bandKey, createScene } from '../scene';
+import { Moment, createSpeaker, lineFor } from '../pilotsay';
+import { figureArt, figureFlip, pilotArt } from '../art';
 import scorchUrl from '../../assets/fx/scorch-0.webp';
 import { Weapon, weaponFor } from '../weapons';
 import { InspectAction, inspectCard, inspectDef, inspectHymn, inspectUnit } from '../inspect';
@@ -55,6 +58,28 @@ export function fightScreen(resumed: boolean): Screen {
   let fx: Fx | null = null;
   let destroyed = false;
   const log: { turn: number; text: string }[] = [];
+  /** The watch log is kept across a reload under its own small key (the save itself is not touched): the last 60 lines of this fight. */
+  const LOG_KEY = 'long-watch-fightlog';
+  const logId = `${run.ace.id}|${run.index}|${encounter.name}`;
+  let logTimer = 0;
+  const storeLog = (): void => {
+    window.clearTimeout(logTimer);
+    logTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(LOG_KEY, JSON.stringify({ id: logId, lines: log.slice(-60).map((l) => ({ turn: l.turn, text: l.text.slice(0, 140) })) }));
+      } catch {
+        // A log that cannot be kept is only a log.
+      }
+    }, 250);
+  };
+  const readLog = (): { turn: number; text: string }[] => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOG_KEY) ?? 'null') as { id?: string; lines?: { turn: number; text: string }[] } | null;
+      return saved?.id === logId && Array.isArray(saved.lines) ? saved.lines.filter((l) => typeof l.text === 'string' && typeof l.turn === 'number') : [];
+    } catch {
+      return [];
+    }
+  };
   let plates = new Map<number, HTMLElement>();
   let lastRects = new Map<number, DOMRect>();
   let lastFig = new Map<number, { rect: DOMRect; src?: string; flip: boolean }>();
@@ -65,6 +90,8 @@ export function fightScreen(resumed: boolean): Screen {
   /** The attack being shown, so the hits that follow it know the weapon. */
   let shot: { weapon: Weapon; targets: number[] } | null = null;
   let woundTimer: number | undefined;
+  /** The layered figure of every unit on the board, kept across redraws so its motion carries on. */
+  const figs = new Map<number, BoardFigure>();
 
   const lanesNow = (): Lanes => viewLanes ?? battle.state.lanes;
   const hymnNow = (): ActiveHymn | null => (viewHymn !== undefined ? viewHymn : battle.state.hymn);
@@ -88,19 +115,25 @@ export function fightScreen(resumed: boolean): Screen {
   const logBtn = h('button', { class: 'logbtn plate', type: 'button', 'aria-label': 'Open the watch log', onclick: () => openLog() });
   const fxHost = h('div', { class: 'fxhost', 'aria-hidden': 'true' });
   const floats = h('div', { class: 'floats', 'aria-hidden': 'true' });
+  const speaker = createSpeaker(floats);
   const hymnBar = h('button', { class: 'hymnbar plate', type: 'button' });
   hymnBar.style.display = 'none';
   const forecastEl = h('div', { class: 'forecast slate', role: 'status' });
   forecastEl.style.display = 'none';
 
   const where = place(run);
+  const band = bandKey(stop);
+  const isBoss = stop.boss === true || stop.cradle === true;
+  const scene = createScene(band, isBoss);
   const el = h(
     'div',
-    { class: 'screen fight' },
+    { class: `screen fight band-${band}${isBoss ? ' boss' : ''}` },
+    scene.back,
     h('header', { class: 'top' }, h('div', { class: 'where' }, h('h1', { class: 'st st-big', text: encounter.name }), turnEl), h('div', { class: 'climb' }, bandTrack(run), h('div', { class: 'cap' }, 'Climb', h('b', { class: 'st', text: `Stop ${where.stop} of ${where.stops}` }))), waveEl),
     problemLine(),
     hymnBar,
     board,
+    scene.front,
     h('footer', { class: 'zone' }, h('div', { class: 'rail d' }), hoistBtn, drawBtn, handEl, discardBtn, holdBtn, logBtn),
     hint,
     fxHost,
@@ -128,6 +161,17 @@ export function fightScreen(resumed: boolean): Screen {
 
   const phaseOf = (uid: number): number => (performance.now() / 1000 + uid * 0.9) % 3.6;
 
+  /** The unit's figure: made once, then the same one is put back in each redrawn plate. */
+  function figureFor(u: Unit): BoardFigure {
+    let f = figs.get(u.uid);
+    if (!f) {
+      f = makeFigure({ id: u.def.id, boss: u.def.boss, elite: /\belite\b/i.test(u.def.name) || (u.def as { elite?: boolean }).elite === true }, u.uid, figureFlip(u.def.id, u.side), () => figureStandIn(u.def));
+      figs.set(u.uid, f);
+    }
+    return f;
+  }
+  const rigOf = (uid: number | undefined) => (uid === undefined ? null : (figs.get(uid)?.rig ?? null));
+
   function renderBoard(): void {
     const lanes = lanesNow();
     // Remember where each figure stood, so a destroyed one can still break apart there and a moved one can slide.
@@ -153,7 +197,10 @@ export function fightScreen(resumed: boolean): Screen {
       if (scorches.has(key)) kids.push(scorchEl(scorches.get(key)!));
       if (u) {
         primeBounds(figureArt(u.def.id));
-        const p = figureUnit(u, lanes, { phase: phaseOf(u.uid), hymn: hymnNow() });
+        const fig = figureFor(u);
+        const p = figureUnit(u, lanes, { phase: phaseOf(u.uid), hymn: hymnNow(), sprite: fig.sprite });
+        // Badly hurt (a quarter Hull or less): the figure slumps.
+        fig.rig?.setSlump(u.hull > 0 && u.hull / unitMaxHull(u, hymnNow()) <= 0.25 ? 1 : 0);
         p.append(h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${u.def.name}`, text: '?', onpointerdown: (ev: Event) => ev.stopPropagation(), onclick: (ev: Event) => { ev.stopPropagation(); inspectUnit(p, u, battle.state.lanes, battle.state.hymn, withdrawAct(u)); } }));
         plates.set(u.uid, p);
         kids.push(p);
@@ -168,6 +215,12 @@ export function fightScreen(resumed: boolean): Screen {
       rows.push(h('section', { class: `side lane${lane + 1}e`, 'aria-label': `Enemy lane ${lane + 1}` }, theirs));
     }
     board.replaceChildren(h('div', { class: 'gut', 'aria-hidden': 'true' }), ...rows);
+    // A unit that has left the board takes its figure with it.
+    for (const [uid, f] of figs) {
+      if (plates.has(uid)) continue;
+      f.destroy();
+      figs.delete(uid);
+    }
     turnEl.replaceChildren(h('b', { text: where.band }), ` · Turn ${battle.state.turn}`, h('span', { class: 'm', text: `Stop ${where.stop} of ${where.stops}` }));
     // Machines that changed bay slide along the floor to the new one.
     if (!settings().reduceMotion && lastRects.size) {
@@ -263,6 +316,7 @@ export function fightScreen(resumed: boolean): Screen {
 
   function say(text: string, turn = battle.state.turn): void {
     log.push({ turn, text });
+    storeLog();
     if (drawer) drawer.list.append(logLine(log[log.length - 1]));
     if (drawer) drawer.list.scrollTop = drawer.list.scrollHeight;
   }
@@ -964,6 +1018,7 @@ export function fightScreen(resumed: boolean): Screen {
     void banner.offsetWidth;
     banner.classList.add('show');
     banner.style.setProperty('--ms', `${stepMs(ms)}ms`);
+    scene.sweep(/^Turn/.test(title) ? 'blade' : 'drone');
     const t = stepMs(ms);
     if (block) await sleep(skip ? 0 : t);
     else setTimeout(() => banner.classList.remove('show'), t);
@@ -1121,6 +1176,82 @@ export function fightScreen(resumed: boolean): Screen {
     }
   }
 
+  /** Page coordinates to screen coordinates. */
+  const toHost = (p: { x: number; y: number }): Pt => {
+    const r = hostBox();
+    return { x: p.x - r.left, y: p.y - r.top };
+  };
+
+  /** Throws coloured light over the scene from a point, and a rim of it on the figures nearest to it. */
+  function light(at: Pt, kind: LightKind, strength = 0.55, ms = 260, reach = 1.5): void {
+    if (settings().reduceMotion) return;
+    scene.flash(at, kind, strength, ms);
+    const colour = { fist: '#ffe6b0', blade: '#cfe8ff', autocannon: '#ffcf6a', cannon: '#ff9a3a', missile: '#ff7a3a', rail: '#a8d8ff', lance: '#ff9a3a', flame: '#ff6a2a', sonic: '#7fe8d8', drone: '#ffe08a', blast: '#ffb060', vent: '#ff5a2a', hymn: '#7fe0d2', shield: '#9fdcff', heal: '#9fe8b0', stance: '#ff7a5a', jam: '#ff907b' }[kind];
+    const near: { d: number; node: HTMLElement }[] = [];
+    for (const [uid, node] of plates) {
+      const info = hostPoint(node, uid);
+      if (!info) continue;
+      const d = Math.hypot(info.pt.x - at.x, info.pt.y - at.y);
+      if (d < info.rect.height * reach) near.push({ d, node });
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (const { node } of near.slice(0, 4)) {
+      const t = node.querySelector<HTMLElement>('.sprite.rigged .figrig') ?? node.querySelector<HTMLElement>('.sprite>img');
+      t?.animate([{ filter: 'brightness(1)' }, { filter: `brightness(1.65) drop-shadow(0 0 6px ${colour})`, offset: 0.18 }, { filter: 'brightness(1)' }], { duration: stepMs(ms * 0.9), easing: 'ease-out' });
+    }
+  }
+
+  /** How long `step` holds after an event (the same numbers as there), so a rocket can land as its damage is shown. */
+  function holdOf(ev: BattleEvent): number {
+    switch (ev.kind) {
+      case 'damage': {
+        const amount = Math.abs(parseInt((ev.float ?? '').replace(/[^0-9-]/g, ''), 10) || 0);
+        const unit = unitIn(ev.snapshot, ev.uids[0]);
+        const max = unit ? unitMaxHull(unit, ev.hymn) : 10;
+        return 330 + (amount >= 4 || amount >= max * 0.3 ? 60 : 0);
+      }
+      case 'overheat':
+        return 520;
+      case 'blocked':
+      case 'heat':
+      case 'status':
+        return 260;
+      default:
+        return ev.text ? 160 : 80;
+    }
+  }
+
+  /** The pilot of a unit says a line, in a small tag by its figure. Never while skipping. */
+  function speak(uid: number | undefined, def: UnitDef | undefined, moment: Moment, live: boolean): void {
+    if (!live || uid === undefined || !def?.pilot) return;
+    const node = plates.get(uid);
+    const text = lineFor(def, moment);
+    const info = node ? hostPoint(node, uid) : null;
+    if (text && info) speaker.say(text, { x: info.pt.x, y: info.rect.top + info.rect.height * 0.12 }, node?.dataset.side === 'enemy');
+  }
+
+  /** The figure comes apart where it stands: its layers are lifted out of the plate and fly, then fade. Returns false if it has no layers. */
+  function breakRig(uid: number, rect: DOMRect, flip: boolean, ms: number): boolean {
+    const f = figs.get(uid);
+    const rig = f?.rig;
+    if (!f || !rig || !f.rigged) return false;
+    figs.delete(uid);
+    const wrap = h('div', { class: 'rigbreak' });
+    wrap.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px${flip ? ';transform:scaleX(-1)' : ''}`;
+    wrap.append(rig.el);
+    floats.append(wrap);
+    rig.el.classList.remove('hidden');
+    rig.breakApart();
+    const u = rect.height;
+    // Smoke trails off the flying parts for the first part of the fall.
+    for (let k = 1; k <= 6; k++) setTimeout(() => !destroyed && fx?.smoke({ x: rect.left + rect.width * (0.2 + Math.random() * 0.6), y: rect.top + rect.height * (0.2 + Math.random() * 0.6) }, u), stepMs(k * 90));
+    setTimeout(() => {
+      if (wrap.animate && !settings().reduceMotion) wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: stepMs(ms * 0.3), fill: 'forwards' }).onfinish = () => (rig.destroy(), wrap.remove());
+      else (rig.destroy(), wrap.remove());
+    }, stepMs(ms * 0.7));
+    return true;
+  }
+
   /** Shows one event and returns how long to hold before the next. */
   async function step(events: BattleEvent[], i: number, live: boolean): Promise<number> {
     const ev = events[i];
@@ -1130,13 +1261,18 @@ export function fightScreen(resumed: boolean): Screen {
     const side = node?.dataset.side as 'player' | 'enemy' | undefined;
     switch (ev.kind) {
       case 'wave':
-        if (live) playSfx('wave');
+        if (live) {
+          playSfx('wave');
+          scene.sweep('drone');
+        }
         await showBanner('Reinforcements', ev.text, 900);
         return 0;
       case 'deploy': {
         if (live) playSfx(node?.dataset.art === 'drone' ? 'drone' : 'deploy');
         if (live) arrive(node, floats, hostBox(), stepMs(side === 'enemy' ? 520 : 380));
         else node?.classList.add('pulse');
+        // An enemy stamps in on its legs; a drop-in lands with the squash `arrive` gives it.
+        if (live && side === 'enemy') rigOf(uid)?.play('march', stepMs(900));
         if (live && side !== 'enemy' && info) {
           // The landing: a dust ring on the deck and a small shake.
           const at = { x: info.pt.x, y: info.rect.bottom - 4 };
@@ -1159,12 +1295,31 @@ export function fightScreen(resumed: boolean): Screen {
         if (live && info && tos.length) {
           const dir = atk?.side === 'enemy' ? -1 : 1;
           const u = info.rect.height;
-          const from = { x: info.pt.x, y: info.rect.top + info.rect.height * 0.33 };
+          const rig = rigOf(uid);
+          // Shots leave from the weapon arm of the layered figure; a cut-out has only a fixed spot.
+          const muzzle = weapon === 'fist' || weapon === 'blade' ? null : rig?.anchor('muzzle');
+          const from = muzzle ? toHost(muzzle) : { x: info.pt.x, y: info.rect.top + info.rect.height * 0.33 };
           // Aim a little above the middle of the target; a blocked shot stops short of it.
           const aims = tos.map((t) => {
             const a = { x: t.at.pt.x, y: t.at.rect.top + t.at.rect.height * 0.45 };
             return t.blocked ? { x: from.x + (a.x - from.x) * 0.88, y: from.y + (a.y - from.y) * 0.88 } : a;
           });
+          const melee = weapon === 'fist' || weapon === 'blade' || weapon === 'drone';
+          if (rig) rig.play(melee ? 'strike' : 'fire', stepMs(melee ? 700 : 520));
+          light(from, weapon, weapon === 'fist' || weapon === 'blade' ? 0.3 : 0.5, 220);
+          // A salvo of rockets lands one at a time, each as its own damage is shown.
+          let landAt: number[] | undefined;
+          if (weapon === 'missile') {
+            landAt = [];
+            let t = 160;
+            for (let j = i + 1; j < events.length; j++) {
+              const e = events[j];
+              if (e.kind === 'attack' || e.kind === 'skill' || e.kind === 'wave' || e.kind === 'deploy') break;
+              if ((e.kind === 'damage' || e.kind === 'blocked') && hits.some((h2, k) => h2.uid === e.uids[0] && landAt![k] === undefined)) landAt[hits.findIndex((h2, k) => h2.uid === e.uids[0] && landAt![k] === undefined)] = t;
+              t += holdOf(e);
+            }
+            for (let k = 0; k < aims.length; k++) landAt[k] ??= 160 + k * 340;
+          }
           if (!fx) {
             lunge(node, info.pt, aims[0], stepMs(380));
             const sfx = WEAPON_SFX[weapon];
@@ -1174,7 +1329,8 @@ export function fightScreen(resumed: boolean): Screen {
             if (weapon === 'fist' || weapon === 'blade') lunge(node, info.pt, aims[0], stepMs(480));
             else if (weapon === 'drone') lunge(node, info.pt, aims[0], stepMs(380), true);
             else kick(node, dir, weapon === 'cannon' ? 12 : weapon === 'autocannon' ? 4 : 3, stepMs(weapon === 'cannon' ? 320 : 220));
-            await untilSkip(fx.shoot({ weapon, from, feet: { x: info.pt.x, y: info.rect.bottom - 4 }, targets: aims, dir, u, enemy: atk?.side === 'enemy', sweep: atk?.def.keywords?.sweep === true }));
+            await untilSkip(fx.shoot({ weapon, from, exact: !!muzzle, feet: { x: info.pt.x, y: info.rect.bottom - 4 }, targets: aims, dir, u, enemy: atk?.side === 'enemy', sweep: atk?.def.keywords?.sweep === true, landAt }));
+            if (!destroyed && !skip && weapon !== 'missile') light(aims[0], weapon, 0.45, 240);
           }
         } else if (info) node?.classList.add('pulse');
         return stepMs(100);
@@ -1199,7 +1355,11 @@ export function fightScreen(resumed: boolean): Screen {
           const box = sideBox('player');
           if (live) {
             playSfx('aura');
-            if (box) fx?.hymn(box);
+            if (box) {
+              fx?.hymn(box);
+              light({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 'hymn', 0.65, 800, 4);
+              scene.sweep('hymn');
+            }
           }
           return stepMs(200);
         }
@@ -1216,6 +1376,12 @@ export function fightScreen(resumed: boolean): Screen {
             const heavy = amount >= 4 || amount >= max * 0.3;
             const hitDir = side === 'enemy' ? 1 : -1;
             recoil(node, side ?? 'player', stepMs(330));
+            rigOf(uid)?.play('hit', stepMs(620));
+            if (unit && unit.hull > 0 && unit.hull / max <= 0.25) {
+              // Crossing into the bottom quarter of the Hull: the pilot says so.
+              const before = i > 0 ? unitIn(events[i - 1].snapshot, uid) : undefined;
+              if (!before || before.hull / max > 0.25) speak(uid, unit.def, 'hurt', live);
+            }
             // Retaliate, Ward and Riposte come back as damage to the attacker: the defender flashes first.
             const a = attackBefore(events, i);
             let delay = 0;
@@ -1242,6 +1408,7 @@ export function fightScreen(resumed: boolean): Screen {
           } else if (ev.kind === 'overheat') {
             node?.classList.add('venting');
             const top = { x: info.pt.x, y: info.rect.top + info.rect.height * 0.25 };
+            light(info.pt, 'vent', 0.7, 420, 1.8);
             steam(floats, top, stepMs(700));
             fx?.vent(top);
             fx?.heatFlash(info.rect);
@@ -1255,10 +1422,10 @@ export function fightScreen(resumed: boolean): Screen {
           else {
             node?.classList.add('pulse');
             if (/Cycle\s*-/i.test(ev.float ?? '')) node?.querySelector('.stat-chips')?.append(h('em', { class: 'st-chip overclock', text: 'Overclock' }));
-            if (/is repaired/i.test(ev.text)) fx?.weld(info.rect);
-            else if (/is bolted onto/i.test(ev.text)) fx?.rivets(info.rect);
-            else if (/stance\.$/i.test(ev.text)) fx?.aura(info.rect, 0xe0583f);
-            else if (/^JAM/i.test(ev.float ?? '')) fx?.crackle(info.rect);
+            if (/is repaired/i.test(ev.text)) (fx?.weld(info.rect), light(info.pt, 'heal', 0.45, 320));
+            else if (/is bolted onto/i.test(ev.text)) (fx?.rivets(info.rect), light(info.pt, 'drone', 0.4, 260));
+            else if (/stance\.$/i.test(ev.text)) (fx?.aura(info.rect, 0xe0583f), light(info.pt, 'stance', 0.6, 420));
+            else if (/^JAM/i.test(ev.float ?? '')) (fx?.crackle(info.rect), light(info.pt, 'jam', 0.5, 300));
             else if (/LOCK/i.test(ev.float ?? '')) fx?.reticle(info.rect);
           }
         } else if (ev.kind === 'damage') node?.classList.add('flash');
@@ -1274,6 +1441,8 @@ export function fightScreen(resumed: boolean): Screen {
         const cut = { pic: def?.ace ? pilotArt(def.id) : undefined, pilot: def?.pilot ?? def?.name ?? '', skill: ev.float ?? sk?.name ?? 'Skill', enemy: side === 'enemy' };
         if (live) {
           playSfx('cut-in');
+          scene.sweep(side === 'enemy' ? 'jam' : 'drone');
+          speak(uid, def, 'skill', live);
           cutIn(el, { ...cut, ms: stepMs(450) });
           setTimeout(() => playSfx('skill'), stepMs(330));
           return stepMs(700);
@@ -1305,7 +1474,23 @@ export function fightScreen(resumed: boolean): Screen {
           playSfx('explosion');
           const centre = { x: r.left + r.width / 2, y: r.top + r.height * 0.55 };
           fx?.explode(centre, { u, size: boss ? 'big' : 'small' });
-          breakApart(floats, gone.rect, gone.src, gone.flip, stepMs(boss ? 1100 : 950), { trail: (p) => fx?.smoke(p, u) });
+          // The layered figure comes apart into its own pieces; a cut-out is cut into shards instead.
+          if (!breakRig(uid, gone.rect, gone.flip, boss ? 1100 : 950)) breakApart(floats, gone.rect, gone.src, gone.flip, stepMs(boss ? 1100 : 950), { trail: (p) => fx?.smoke(p, u) });
+          light(centre, 'blast', boss ? 0.95 : 0.65, boss ? 620 : 380, boss ? 3 : 2);
+          // The neighbours flinch.
+          for (const [other, onode] of plates) {
+            if (other === uid || onode.dataset.side !== node?.dataset.side) continue;
+            const oi = hostPoint(onode, other);
+            if (oi && Math.hypot(oi.pt.x - centre.x, oi.pt.y - centre.y) < u * 2.1) rigOf(other)?.play('flinch', stepMs(460));
+          }
+          // The pilot of the machine that fell, or of the one that felled it, has a word.
+          const deadUnit = unitIn(ev.snapshot, uid);
+          if (deadUnit?.side === 'player' && deadUnit.def.pilot) speak(uid, deadUnit.def, 'wrecked', live);
+          else {
+            const a = attackBefore(events, i);
+            const killer = a >= 0 ? unitIn(events[a].snapshot, events[a].uids[0]) : undefined;
+            if (killer && killer.def.pilot) speak(killer.uid, killer.def, 'kill', live);
+          }
           shake(board, boss ? 10 : 5, stepMs(boss ? 420 : 260));
           node?.classList.add('wreck');
           // A burn mark stays on that bay for the rest of the fight.
@@ -1362,6 +1547,12 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   function finish(): void {
+    window.clearTimeout(logTimer);
+    try {
+      localStorage.removeItem(LOG_KEY);
+    } catch {
+      // Nothing to remove.
+    }
     run.finishBattle(battle);
     if (run.status === 'won') {
       const { save, relieved } = recordVictory(loadSave(), run, WATCH_ZERO);
@@ -1376,7 +1567,9 @@ export function fightScreen(resumed: boolean): Screen {
   }
 
   // ---- start ----
-  say(resumed ? `Reopened on turn ${battle.state.turn}. Earlier log lines are not kept when the game is closed.` : (encounter.intro ?? encounter.name), battle.state.turn);
+  const kept = resumed ? readLog() : [];
+  log.push(...kept);
+  say(resumed ? (kept.length ? `Reopened on turn ${battle.state.turn}.` : `Reopened on turn ${battle.state.turn}. The earlier log lines were not kept.`) : (encounter.intro ?? encounter.name), battle.state.turn);
   renderAll();
   if (!resumed && !settings().reduceMotion) {
     // The first wave walks in from each edge. Input is never blocked: it is only a movement of the pictures.
@@ -1393,9 +1586,16 @@ export function fightScreen(resumed: boolean): Screen {
       }
     }).catch(() => undefined);
   }
+  const onVisible = (): void => scene.pause(document.hidden);
+  document.addEventListener('visibilitychange', onVisible);
   if (!resumed) {
     playSfx('fight-start');
     void showBanner(encounter.name, encounter.intro ?? '', 2600, false);
+    // The ace has a word as the fight starts.
+    if (!settings().reduceMotion) setTimeout(() => {
+      const ace = battle.allUnits('player').find((u) => u.def.ace);
+      if (!destroyed && !busy && ace) speak(ace.uid, ace.def, 'start', true);
+    }, stepMs(1100));
   }
   queueMicrotask(checkResult);
 
@@ -1405,6 +1605,12 @@ export function fightScreen(resumed: boolean): Screen {
       destroyed = true;
       removeListeners();
       window.clearInterval(woundTimer);
+      window.clearTimeout(logTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+      speaker.clear();
+      for (const f of figs.values()) f.destroy();
+      figs.clear();
+      scene.destroy();
       scorches.clear();
       el.querySelectorAll('.scorch,.cutin,.shards').forEach((n) => n.remove());
       fx?.destroy();

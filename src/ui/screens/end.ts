@@ -1,3 +1,4 @@
+import { applyTitle, titleFor } from '../gametitle';
 import { Screen, nav, state } from '../app';
 import { button, h, plate } from '../dom';
 import { loadSave } from '../../storage';
@@ -11,12 +12,13 @@ export function endScreen(): Screen {
   const pilot = run.ace.pilot ?? run.ace.name;
   let body: HTMLElement;
   if (won) {
+    applyTitle();
     const save = loadSave();
     const relieved = state.relieved ?? 'The last holder';
     body = h(
       'div',
       { class: 'end-col' },
-      h('div', { class: 'kicker', text: 'Watch relieved' }),
+      h('div', { class: 'kicker', text: `Watch relieved: ${titleFor(Math.max(0, save.reliefs.length - 1))} becomes ${titleFor(save.reliefs.length)}` }),
       h('h1', { class: 'title st st-big', text: `${pilot} takes the Watch` }),
       rosterPlate({ newHolder: pilot, relieved: [...save.reliefs].reverse(), climbNo: save.reliefs.length, note: `${run.ace.name}, with the squad that climbed with them. ${relieved} is relieved and goes home.` }),
       h('p', { class: 'end-text', text: `${relieved} is relieved and goes home. ${pilot} sits in the Cradle. Next climb, ${pilot} and the two strongest wingmates of this squad are waiting at the top.` }),

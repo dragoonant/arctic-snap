@@ -1,359 +1,186 @@
 import { Screen, nav, state } from '../app';
 import { button, h, plate } from '../dom';
-import { Mod, NodeKind, Offer, Stop, cardHull } from '../../core/run';
-import { describeBonus } from '../../core/pilot';
-import { CardDef, PilotDef, UnitDef } from '../../core/types';
-import { holderName } from '../../core/watch';
-import { WATCH_ZERO } from '../../data/content';
+import { Stop } from '../../core/run';
 import { autosave } from '../../session';
-import { clearRun, loadSave } from '../../storage';
-import { artEl, cardFace, groupCards, modFace, unitFace } from '../plates';
-import { inspectCard, inspectDef, inspectRaw } from '../inspect';
-import { spireMural } from '../mural';
-import { bandNames, place } from '../bands';
-import { bandTrack, problemLine } from './common';
+import { clearRun } from '../../storage';
+import { BAND_NAMES } from '../../data/content';
+import { cardFace, groupCards, unitFace } from '../plates';
+import { inspectCard, inspectDef } from '../inspect';
+import { settings } from '../settings';
+import { bandSlug, mapBackdrop } from '../mapart';
+import { nodeIcon } from '../mapicons';
+import { problemLine } from './common';
+import { KIND_NAME, kindKey, quote, showStop, waveRows, Ctx } from './stops';
 
-const NODE_INFO: Record<NodeKind, { name: string; text: string; cta: string }> = {
-  holdfast: { name: 'Holdfast', text: 'A patched-up settlement. Recruit one of three wingmates.', cta: 'Stop at the Holdfast' },
-  salvage: { name: 'Salvage', text: 'A wreck worth picking over. Take a mod or a piece of ordnance.', cta: 'Pick over the wreck' },
-  workshop: { name: 'Workshop', text: 'A quiet bay and a cutting torch. Scrap one card from your deck.', cta: 'Enter the Workshop' },
+const BLURB: Record<string, string> = {
+  gate: 'The way into the band.',
+  fight: 'An ordinary fight. It pays Salvage.',
+  elite: 'An optional, harder squad. It pays more Salvage, then you pick one of three tuned-up cards.',
+  boss: 'The band boss. Win and the whole squad is repaired.',
+  holdfast: 'A patched-up settlement. Recruit one of three wingmates, or spend the stop on a field repair.',
+  salvage: 'A wreck worth picking over. Take a mod or a piece of ordnance, or repair instead.',
+  workshop: 'A quiet bay and a cutting torch. Scrap one card from your deck, or repair instead.',
+  trader: 'A stall on the road. Spend Salvage on cards, repairs and thinning your deck. You can leave without buying.',
+  tuneup: 'A bay with tools. Tune up one card for free, or remove one.',
+  rescue: 'A distress call. Fight a short skirmish to free the stranded pilot, pay Salvage, or pass by.',
+  event: 'Something is happening ahead. You will be given a choice, and told what each one costs.',
 };
 
-interface PickItem {
-  id: string;
-  face: HTMLElement;
-  name: string;
-  text: string;
-  confirm: string;
-  inspect: (source: HTMLElement) => void;
-}
-
-/** Card grid with select, then a named confirm (rule 33). */
-function pickPanel(o: { title: string; sub: string; items: PickItem[]; onConfirm: (item: PickItem) => void; extra?: { label: string; onClick: () => void; color?: string }[]; empty?: string }): HTMLElement {
-  let picked: PickItem | null = null;
-  const tiles = new Map<string, HTMLElement>();
-  const line = h('p', { class: 'picked-line', 'aria-live': 'polite', text: 'Pick one to read it, then confirm.' });
-  const confirmHost = h('div', { class: 'confirm-host' });
-  const draw = (): void => {
-    confirmHost.replaceChildren(picked ? button(picked.confirm, () => o.onConfirm(picked!), { cls: 'confirm-btn', color: 'var(--green)', aria: picked.confirm }) : button('Pick one first', () => {}, { disabled: true, cls: 'confirm-btn' }));
-    line.replaceChildren(picked ? h('b', { text: `${picked.name}: ` }) : '', picked ? picked.text : 'Pick one to read it, then confirm.');
-  };
-  const grid = h(
-    'div',
-    { class: 'grid pick' },
-    o.items.map((item) => {
-      const lens = h('button', { class: 'lens', type: 'button', 'aria-label': `Inspect ${item.name}`, text: '?', onclick: (ev: Event) => { ev.stopPropagation(); item.inspect(item.face); } });
-      const tile = h(
-        'div',
-        {
-          class: 'tile',
-          role: 'button',
-          tabindex: '0',
-          'aria-pressed': 'false',
-          'aria-label': `${item.name}. ${item.text}`,
-          onclick: () => {
-            if (picked === item) return item.inspect(item.face);
-            picked = item;
-            for (const [id, t] of tiles) {
-              t.classList.toggle('picked', id === item.id);
-              t.setAttribute('aria-pressed', String(id === item.id));
-            }
-            draw();
-          },
-          onkeydown: (ev: KeyboardEvent) => {
-            if (ev.key === 'Enter' || ev.key === ' ') {
-              ev.preventDefault();
-              (ev.currentTarget as HTMLElement).click();
-            }
-          },
-        },
-        item.face,
-        lens,
-      );
-      tiles.set(item.id, tile);
-      return tile;
-    }),
-  );
-  draw();
-  return h(
-    'div',
-    { class: 'stage-pick' },
-    h('h2', { class: 'st', text: o.title }),
-    h('p', { class: 'sub', text: o.sub }),
-    o.items.length ? grid : h('p', { class: 'empty', text: o.empty ?? 'Nothing here.' }),
-    line,
-    h('div', { class: 'pick-actions' }, o.items.length ? confirmHost : null, (o.extra ?? []).map((e) => button(e.label, e.onClick, { cls: 'small pale', color: e.color }))),
-  );
-}
+const SHORT: Record<string, string> = { gate: 'Gate', fight: 'Fight', elite: 'Elite', boss: 'Boss', holdfast: 'Holdfast', salvage: 'Wreck', workshop: 'Workshop', trader: 'Trader', tuneup: 'Tune-up', rescue: 'Rescue', event: 'Event?' };
 
 export function mapScreen(): Screen {
   const run = state.run!;
-  const at = place(run);
-  const names = [...bandNames(run.stops)];
-  const stop = run.current();
+  const here = run.here();
+  const band = here.band;
+  const bandIx = BAND_NAMES.indexOf(band);
+  const slug = bandSlug(band);
+  const art = mapBackdrop(band);
   const stage = h('section', { class: 'stage' });
-  const where = `${at.band}`;
-  const pilotLine = state.pilot ? `${state.pilot.ace.pilot} in ${state.pilot.ace.name}` : `${run.ace.pilot} in ${run.ace.name}`;
+  const info = h('section', { class: 'nodeinfo', 'aria-live': 'polite' });
+  const salvageChip = h('span', { class: 'salvage-chip', title: '' });
+  const pilotName = (state.pilot ? state.pilot.ace.pilot : run.ace.pilot) ?? run.ace.name;
+  const nodePhase = run.phase === 'node' && run.status === 'active';
 
-  function finishNode(): void {
-    run.advance();
-    if (run.status === 'active') autosave(run, null);
-    else clearRun();
-    state.battle = null;
-    nav.map();
-  }
+  const drawSalvage = (): void => salvageChip.replaceChildren(nodeIcon('salvage'), h('span', { text: `Salvage ${run.salvage}` }));
+  drawSalvage();
 
-  function showStop(s: Stop): void {
-    if (s.kind === 'fight') return showFight(s);
-    stage.replaceChildren(
-      h('h2', { class: 'st', text: 'Choose where to stop' }),
-      h('p', { class: 'sub', text: run.needsRepair() ? 'Rest at one of two places, or spend the stop on repairs. Nothing else repairs the squad until the band boss falls.' : 'The squad can rest at one of two places before the next fight.' }),
-      h(
-        'div',
-        { class: 'choices' },
-        s.options.map((kind) =>
-          h(
-            'button',
-            { class: 'plate choice', type: 'button', onclick: () => enter(kind), 'data-autofocus': kind === s.options[0] ? '' : undefined },
-            h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
-            h('span', { class: 'lbl st', text: 'Stop' }),
-            h('b', { class: 'st', text: NODE_INFO[kind].name }),
-            h('p', { text: NODE_INFO[kind].text }),
-            h('span', { class: 'cta st', text: NODE_INFO[kind].cta }),
-          ),
-        ),
-        run.needsRepair()
-          ? h(
-              'button',
-              { class: 'plate choice repair', type: 'button', onclick: () => { if (run.fieldRepair()) finishNode(); } },
-              h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
-              h('span', { class: 'lbl st', text: 'Instead of a stop' }),
-              h('b', { class: 'st', text: 'Field repair' }),
-              h('p', { text: `Every mech back to full Hull; Wrecked mechs rebuilt. No reward from this stop. ${damageLine()}` }),
-              h('span', { class: 'cta st', text: 'Repair the squad' }),
-            )
-          : null,
-      ),
-      benchRow(() => showStop(s)),
-    );
-  }
+  const ctx: Ctx = {
+    run,
+    stage,
+    done: () => {
+      if (run.status === 'active') autosave(run, null);
+      else clearRun();
+      state.battle = null;
+      nav.map();
+    },
+    changed: () => {
+      autosave(run, null);
+      drawSalvage();
+    },
+    launch: () => {
+      const battle = run.startBattle();
+      state.battle = battle;
+      autosave(run, battle);
+      nav.fight(false);
+    },
+  };
 
-  /** "Potluck 4 of 7, Tinker Wrecked" for the repair choice. */
-  function damageLine(): string {
-    const parts: string[] = [];
-    if (run.aceHull < run.ace.hull) parts.push(`${run.ace.name} ${run.aceHull} of ${run.ace.hull}`);
-    for (const c of run.deck) {
-      if (c.kind !== 'unit') continue;
-      if (c.wrecked) parts.push(`${c.unit.name} Wrecked`);
-      else if (cardHull(c) < c.unit.hull) parts.push(`${c.unit.name} ${cardHull(c)} of ${c.unit.hull}`);
+  // ---- the web of the current band ----
+  const inBand = run.stops.map((s, i) => ({ s, i })).filter(({ s }) => s.band === band);
+  const topRow = Math.max(...inBand.map(({ s }) => s.row), 1);
+  const pos = (s: Stop): { x: number; y: number } => ({ x: 14 + ((s.col + 0.5) / s.cols) * 72, y: 7 + (1 - s.row / topRow) * 80 });
+  const reach = new Set(run.legalMoves());
+  const walked = new Set(run.trail);
+  let selected: number | null = null;
+
+  const web = h('div', { class: 'web', role: 'group', 'aria-label': `The route through ${band}. Pick a lit stop to read about it.` });
+  const links: string[] = [];
+  for (const { s, i } of inBand) {
+    for (const n of s.next) {
+      const t = run.stops[n];
+      if (t.band !== band) continue;
+      const a = pos(s);
+      const b = pos(t);
+      const live = i === run.index && run.phase === 'move' && reach.has(n);
+      const done = walked.has(i) && walked.has(n);
+      links.push(`<line class="${live ? 'live' : done ? 'done' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`);
     }
-    return parts.length ? `Now: ${parts.join(', ')}.` : '';
+  }
+  const linkSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  linkSvg.setAttribute('class', 'links');
+  linkSvg.setAttribute('viewBox', '0 0 100 100');
+  linkSvg.setAttribute('preserveAspectRatio', 'none');
+  linkSvg.setAttribute('aria-hidden', 'true');
+  linkSvg.innerHTML = links.join('');
+  web.append(linkSvg);
+
+  const marker = h('div', { class: 'marker', 'aria-label': `Your squad, at ${KIND_NAME[kindKey(here)]}`, role: 'img' }, h('i', { class: 'ring' }), h('b', { class: 'st', text: 'YOU' }));
+  const place = (el: HTMLElement, s: Stop): void => {
+    const p = pos(s);
+    el.style.left = `${p.x}%`;
+    el.style.top = `${p.y}%`;
+  };
+  place(marker, here);
+
+  const nodes = new Map<number, HTMLElement>();
+  for (const { s, i } of inBand) {
+    const k = kindKey(s);
+    const isHere = i === run.index;
+    const can = reach.has(i);
+    const seen = walked.has(i) && !isHere;
+    const label = k === 'gate' ? 'Gate' : s.kind === 'event' && !seen && !isHere ? 'Event?' : SHORT[k];
+    const nodeEl = h(
+      'button',
+      {
+        class: `mnode k-${k}${can ? ' reach' : ''}${seen ? ' seen' : ''}${isHere ? ' here' : ''}`,
+        type: 'button',
+        'aria-label': `${KIND_NAME[k] ?? k}, row ${s.row}${can ? ', you can go here' : seen ? ', already visited' : isHere ? ', where you are' : ', not linked to where you stand'}`,
+        onclick: () => select(i),
+      },
+      h('span', { class: 'tok' }, nodeIcon(k)),
+      h('span', { class: 'nlabel st', text: label }),
+    );
+    place(nodeEl, s);
+    nodes.set(i, nodeEl);
+    web.append(nodeEl);
+  }
+  web.append(marker);
+
+  function select(i: number): void {
+    selected = i;
+    for (const [id, el] of nodes) el.classList.toggle('picked', id === i);
+    drawInfo();
   }
 
-  const pilotFace = (p: PilotDef): HTMLElement =>
-    h(
-      'div',
-      { class: 'plate card ord pilot-card', style: '--house:var(--green)' },
-      h('div', { class: 'paint' }, h('i', { class: 'stripe' })),
-      h('h4', { class: 'st', text: p.name }),
-      h('div', { class: 'type', text: `Pilot${describeBonus(p.bonus) ? ` · ${describeBonus(p.bonus)}` : ''}` }),
-      h('p', {}, h('b', { text: `${p.skill.name}: ` }), p.skill.text),
-    );
-
-  /** Pilots without a mech, and the way to seat one. Free at any stop. */
-  function benchRow(back: () => void): HTMLElement | string {
-    if (run.bench.length === 0) return '';
-    const canSeat = run.deck.some((c) => c.kind === 'unit');
-    return h(
-      'div',
-      { class: 'bench-row' },
-      h('span', { class: 'lbl st', text: `On the bench: ${run.bench.map((p) => p.name).join(', ')}` }),
-      canSeat ? button('Seat a benched pilot', () => showBench(back), { cls: 'small pale' }) : h('span', { class: 'sub', text: 'No wingmate mech is left to seat them in.' }),
-    );
+  function walkTo(i: number): void {
+    const target = run.stops[i];
+    if (!run.moveTo(i)) return;
+    autosave(run, null);
+    info.replaceChildren(h('p', { class: 'sub walking', text: 'On the move...' }));
+    place(marker, target);
+    marker.classList.add('walk');
+    window.setTimeout(() => nav.map(), settings().reduceMotion ? 0 : 700);
   }
 
-  function showBench(back: () => void): void {
-    const items: PickItem[] = run.bench.map((p, i) => ({
-      id: `b${i}`,
-      face: pilotFace(p),
-      name: p.name,
-      text: `${describeBonus(p.bonus) ? `${describeBonus(p.bonus)}. ` : ''}${p.skill.name}: ${p.skill.text}`,
-      confirm: `Find ${p.name} a seat`,
-      inspect: (src) => inspectRaw(src, pilotFace(p), [{ name: `Skill: ${p.skill.name} (cooldown ${p.skill.cooldown})`, text: p.skill.text }, { name: 'Bench', text: 'This pilot\'s mech was lost. Seat them in a wingmate\'s mech and the pilot who was in it comes to the bench instead.' }], 230),
-    }));
-    stage.replaceChildren(
-      pickPanel({
-        title: 'The bench',
-        sub: 'These pilots lost their mechs. Pick one, then the mech they will fly. It costs nothing and does not use the stop.',
-        items,
-        onConfirm: (item) => showSeat(items.indexOf(item), back),
-        extra: [{ label: 'Back', onClick: back }],
-      }),
-    );
-  }
-
-  function showSeat(benchIndex: number, back: () => void): void {
-    const pilot = run.bench[benchIndex];
-    const seats = run.deck.map((c, i) => ({ c, i })).filter((x): x is { c: Extract<CardDef, { kind: 'unit' }>; i: number } => x.c.kind === 'unit');
-    const items: PickItem[] = seats.map(({ c, i }) => ({
-      id: `u${i}`,
-      face: cardFace(c),
-      name: c.unit.name,
-      text: `Flown by ${c.unit.pilot ?? 'nobody'} now${c.unit.skill ? ` (${c.unit.skill.name})` : ''}. They go to the bench.`,
-      confirm: `Seat ${pilot.name} in ${c.unit.name}`,
-      inspect: (src) => inspectCard(src, c),
-    }));
-    stage.replaceChildren(
-      pickPanel({
-        title: `A seat for ${pilot.name}`,
-        sub: `The mech keeps its frame, mods and damage, and takes ${pilot.name}'s bonus${describeBonus(pilot.bonus) ? ` (${describeBonus(pilot.bonus)})` : ''} and skill (${pilot.skill.name}).`,
-        items,
-        onConfirm: (item) => {
-          if (run.reseat(benchIndex, seats[items.indexOf(item)].i)) {
-            autosave(run, null);
-            nav.map();
-          }
-        },
-        extra: [{ label: 'Back', onClick: () => showBench(back) }],
-      }),
-    );
-  }
-
-  function showFight(s: Extract<Stop, { kind: 'fight' }>): void {
-    const e = s.encounter;
-    const tag = s.cradle ? `Held by ${holderName(loadSave(), WATCH_ZERO)}` : s.boss ? 'Boss fight' : 'Fight';
-    const waves = e.waves.map((w, i) => {
-      const counts = new Map<string, { def: UnitDef; n: number }>();
-      for (const u of w.units) counts.set(u.id, { def: u, n: (counts.get(u.id)?.n ?? 0) + 1 });
-      return h(
-        'div',
-        { class: 'wave-row' },
-        h('span', { class: 'lbl st', text: i === 0 ? 'Wave 1, on arrival' : `Wave ${i + 1}, about ${w.delay} turns later` }),
-        h(
-          'div',
-          { class: 'foes' },
-          [...counts.values()].map(({ def, n }) => {
-            const chip = h('button', { class: 'foechip', type: 'button', 'aria-label': `${def.name}${n > 1 ? ` times ${n}` : ''}. Inspect.`, onclick: () => inspectDef(chip, def) }, artEl(def, false), h('span', { text: `${def.name}${n > 1 ? ` ×${n}` : ''}` }));
-            return chip;
-          }),
-        ),
+  function drawInfo(): void {
+    if (selected === null) {
+      const hurt = run.aceHull * 2 <= run.ace.hull;
+      info.replaceChildren(
+        h('h3', { class: 'st', text: run.legalMoves().length ? 'Pick where to go' : 'The climb is over' }),
+        h('p', { class: 'sub', text: 'The pulsing stops are linked to where the squad stands. Tap one to read about it; nothing happens until you confirm.' }),
+        quote(run, pilotName, hurt ? 'hurt' : 'start'),
       );
-    });
-    stage.replaceChildren(
-      plate(
-        `panel foe-panel${s.boss ? ' boss' : ''}`,
-        {},
-        h('span', { class: 'lbl st', text: tag }),
-        h('h2', { class: 'st st-big', text: e.name }),
-        h('p', { class: 'intro', text: e.intro ?? '' }),
-        h('div', { class: 'waves' }, waves),
-      ),
-      button(`Launch: ${e.name}`, () => launch(), { cls: 'confirm-btn', color: 'var(--amber)', aria: `Launch: ${e.name}`, wrapCls: 'launch' }),
-      benchRow(() => showFight(s)),
-    );
-    (stage.querySelector('.launch button') as HTMLElement)?.setAttribute('data-autofocus', '');
+      return;
+    }
+    const s = run.stops[selected];
+    const k = kindKey(s);
+    const why = run.whyNot(selected);
+    const body: (HTMLElement | string | null)[] = [h('span', { class: 'lbl st', text: `${KIND_NAME[k] ?? k} · row ${s.row}` })];
+    if (s.kind === 'fight') {
+      const reward = s.elite ? `Pays ${run.payoutFor(s)} Salvage, then a pick of one of three tuned-up cards.` : s.boss ? `Pays ${run.payoutFor(s)} Salvage. The whole squad is repaired.` : `Pays ${run.payoutFor(s)} Salvage.`;
+      body.push(h('h3', { class: 'st', text: s.encounter.name }), h('p', { class: 'sub', text: s.encounter.intro ?? BLURB[k] }), waveRows(s.encounter.waves), h('p', { class: 'reward-line', text: s.cradle ? 'Relieve the holder and take the Watch.' : reward }));
+    } else if (s.kind === 'event' && !walked.has(selected)) {
+      body.push(h('h3', { class: 'st', text: 'Something ahead' }), h('p', { class: 'sub', text: BLURB.event }));
+    } else {
+      body.push(h('h3', { class: 'st', text: KIND_NAME[k] ?? k }), h('p', { class: 'sub', text: BLURB[k] ?? '' }));
+      if (s.kind === 'rescue') body.push(h('p', { class: 'sub', text: `If you fight, a short single-wave skirmish: ${s.encounter.name}.` }));
+    }
+    body.push(button(why === null ? `Go to ${s.kind === 'fight' ? s.encounter.name : KIND_NAME[k]}` : 'Cannot go there', () => walkTo(selected!), { cls: 'confirm-btn small', color: 'var(--green)', disabled: why !== null }));
+    if (why !== null) body.push(h('p', { class: 'why', text: why }));
+    info.replaceChildren(...body);
   }
+  drawInfo();
 
-  function launch(): void {
-    const battle = run.startBattle();
-    state.battle = battle;
-    autosave(run, battle);
-    nav.fight(false);
-  }
-
-  function enter(kind: NodeKind): void {
-    if (kind === 'workshop') return showScrap();
-    const offers = run.makeOffers(kind);
-    showOffers(kind, offers);
-  }
-
-  function showOffers(kind: NodeKind, offers: Offer[]): void {
-    const items: PickItem[] = offers.map((o, i) => {
-      if (o.type === 'mod') {
-        const face = modFace(o.mod);
-        return { id: `m${i}`, face, name: o.mod.name, text: `${o.mod.text} Bolt it onto one mech.`, confirm: `Take ${o.mod.name}`, inspect: (src) => inspectRaw(src, modFace(o.mod), [{ name: 'Mod', text: `${o.mod.text} After you take it, you choose which mech gets it.` }], 230) };
-      }
-      const card = o.card;
-      return {
-        id: `c${i}`,
-        face: cardFace(card),
-        name: card.name,
-        text: card.text,
-        confirm: card.kind === 'unit' ? `Recruit ${card.unit.pilot ?? card.name}` : `Take ${card.name}`,
-        inspect: (src) => inspectCard(src, card),
-      };
-    });
-    const sub = kind === 'holdfast' ? 'Recruit one wingmate. They join your deck as a mech card.' : 'Take a mod for one of your mechs, or a piece of ordnance for your deck.';
-    stage.replaceChildren(
-      pickPanel({
-        title: `${NODE_INFO[kind].name}: pick one`,
-        sub,
-        items,
-        empty: kind === 'holdfast' ? 'Everyone here is already in your squad.' : 'The wreck is stripped bare.',
-        onConfirm: (item) => {
-          const offer = offers[items.indexOf(item)];
-          if (offer.type === 'card') {
-            run.addCard(offer.card);
-            finishNode();
-          } else showModTarget(kind, offers, offer.mod);
-        },
-        extra: [{ label: 'Skip', onClick: finishNode }],
-      }),
-    );
-  }
-
-  function showModTarget(kind: NodeKind, offers: Offer[], mod: Mod): void {
-    const targets: { target: 'ace' | number; def: UnitDef; card?: CardDef }[] = [{ target: 'ace', def: run.ace }];
-    run.deck.forEach((c, i) => {
-      if (c.kind === 'unit') targets.push({ target: i, def: c.unit, card: c });
-    });
-    const items: PickItem[] = targets.map((t, i) => {
-      const now = t.card?.kind === 'unit' ? { wrecked: t.card.wrecked, hull: cardHull(t.card) } : { hull: run.aceHull };
-      return {
-        id: `t${i}`,
-        face: unitFace(t.def, { ace: t.target === 'ace', ...now }),
-        name: t.def.name,
-        text: `Hull ${t.def.hull}, Power ${t.def.power}, Cycle ${t.def.cycle}.`,
-        confirm: `Fit ${mod.name} to ${t.def.name}`,
-        inspect: (src) => inspectDef(src, t.def, { ace: t.target === 'ace', ...now }),
-      };
-    });
-    stage.replaceChildren(
-      pickPanel({
-        title: `Fit ${mod.name}`,
-        sub: `${mod.text} Choose the mech that gets it.`,
-        items,
-        onConfirm: (item) => {
-          const t = targets[items.indexOf(item)];
-          if (run.applyMod(mod, t.target)) finishNode();
-        },
-        extra: [{ label: 'Back', onClick: () => showOffers(kind, offers) }],
-      }),
-    );
-  }
-
-  function showScrap(): void {
-    const groups = run.deck.map((c, i) => ({ c, i }));
-    const items: PickItem[] = groups.map(({ c, i }) => ({
-      id: `s${i}`,
-      face: cardFace(c),
-      name: c.name,
-      text: c.text,
-      confirm: `Scrap ${c.name}`,
-      inspect: (src) => inspectCard(src, c),
-    }));
-    stage.replaceChildren(
-      pickPanel({
-        title: 'Workshop: scrap a card',
-        sub: 'Cut one card out of your deck for good. A thinner deck draws its best cards more often. Your ace stays. Scrapping a mech card sends its pilot away with it.',
-        items,
-        onConfirm: (item) => {
-          if (run.removeCard(groups[items.indexOf(item)].i)) finishNode();
-        },
-        extra: [{ label: 'Leave it', onClick: finishNode }],
-      }),
-    );
-  }
+  // ---- the Spire strip ----
+  const strip = h(
+    'ol',
+    { class: 'spire', 'aria-label': `The Spire: band ${bandIx + 1} of ${BAND_NAMES.length}, ${band}` },
+    [...BAND_NAMES].reverse().map((name, r) => {
+      const ix = BAND_NAMES.length - 1 - r;
+      const cls = ix < bandIx ? 'done' : ix === bandIx ? 'here' : 'next';
+      return h('li', { class: `${cls}${ix === BAND_NAMES.length - 1 ? ' cradle' : ''}` }, h('i', { class: 'dot' }), h('span', { text: name.replace(/^The /, '') }));
+    }),
+  );
 
   // ---- deck panel: every card, inspectable ----
   const deckPanel = (): HTMLElement => {
@@ -368,15 +195,16 @@ export function mapScreen(): Screen {
     return plate('panel deckpanel', {}, h('h3', { class: 'st', text: `Squad and deck (${run.deck.length + 1} cards)` }), h('div', { class: 'grid scroller' }, tiles));
   };
 
-  if (stop) showStop(stop);
-  const mural = spireMural(names.map((n) => ({ label: n })), at.bandIndex, { left: 'The Spire', right: `Band ${at.bandIndex + 1} of ${at.bands}` }, true, true);
+  if (nodePhase) showStop(ctx);
 
+  const rowText = here.kind === 'gate' ? 'At the gate' : `Row ${here.row} of ${topRow}`;
   const el = h(
     'div',
-    { class: 'screen map' },
-    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st st-big', text: where }), h('p', {}, h('b', { text: `Stop ${at.stop} of ${at.stops}` }), ` · ${pilotLine}`)), bandTrack(run), h('div', { class: 'autosave', text: 'Saved automatically' })),
+    { class: `screen map band-${slug} ${nodePhase ? 'in-node' : 'in-move'}`, style: art ? `--bd:url("${art}")` : undefined },
+    h('div', { class: 'sky', 'aria-hidden': 'true' }, h('i', { class: 'drift d1' }), h('i', { class: 'drift d2' }), h('i', { class: 'drift d3' })),
+    h('header', { class: 'bar' }, h('div', {}, h('h1', { class: 'st st-big', text: band }), h('p', {}, h('b', { text: rowText }), ` · ${pilotName} in ${run.ace.name}`)), salvageChip, h('div', { class: 'autosave', text: 'Saved automatically' })),
     problemLine(),
-    h('div', { class: 'map-body' }, mural, stage, deckPanel()),
+    h('div', { class: 'map-body' }, strip, nodePhase ? stage : web, h('div', { class: 'side' }, nodePhase ? null : plate('panel infopanel', {}, info), deckPanel())),
   );
   return { el };
 }

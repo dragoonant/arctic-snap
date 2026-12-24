@@ -3,7 +3,8 @@ import { Battle, DRONE, SCRAP, unitMaxHull, unitPower } from '../src/core/battle
 import { forecastHouse } from '../src/core/forecast';
 import { Run } from '../src/core/run';
 import { Action, CardDef, HymnCard, RigCard, StanceCard, Unit, UnitDef } from '../src/core/types';
-import { CLIMB, HOUSE_POOLS, HYMNS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, RIGS, STANCES } from '../src/data/content';
+import { BANDS, HOUSE_POOLS, HYMNS, MODS, ORDNANCE_POOL, PILOTS, RECRUITS, RIGS, STANCES } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
 
 const base = (over: Partial<UnitDef> = {}): UnitDef => ({ id: 'u', name: 'U', hull: 10, power: 3, cycle: 3, heatCap: 9, heatPerAttack: 0, color: 0, ...over });
 const rig = (id: string): RigCard => RIGS.find((r) => r.id === id)!;
@@ -382,7 +383,7 @@ describe('houses and decks', () => {
     for (const pilot of PILOTS) {
       const own = new Set([...ORDNANCE_POOL, ...pilot.pool].map((c) => c.id));
       const foreign = new Set(PILOTS.filter((p) => p.house !== pilot.house).flatMap((p) => p.pool).map((c) => c.id));
-      const run = new Run({ ace: pilot.ace, deck: pilot.deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, 11);
+      const run = new Run({ ace: pilot.ace, deck: pilot.deck, bands: BANDS, events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: pilot.pool, mods: MODS }, 11);
       let sawHouse = false;
       for (let i = 0; i < 80; i++) {
         for (const o of run.makeOffers('salvage')) {

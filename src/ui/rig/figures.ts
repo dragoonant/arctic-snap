@@ -148,3 +148,12 @@ export function preloadKits(ids: string[], cap = 1500): Promise<void> {
     }
   });
 }
+
+/** Every mech id a fight is likely to show: your ace and deck, and everything in the stop's waves. */
+export function fightUnitIds(run: { ace: { id: string }; deck: { kind: string; unit?: { id: string } }[] }, stop: unknown): string[] {
+  const ids = new Set<string>([run.ace.id]);
+  for (const c of run.deck) if (c.kind === 'unit' && c.unit) ids.add(c.unit.id);
+  const waves = (stop as { encounter?: { waves?: { units?: { id: string }[] }[] } } | null)?.encounter?.waves ?? [];
+  for (const w of waves) for (const u of w.units ?? []) ids.add(u.id);
+  return [...ids];
+}

@@ -81,7 +81,9 @@ export function describeFx(fx: Fx, ace: string): string {
   }
 }
 
-const list = (fx: Fx[], ace: string): string => fx.map((f) => describeFx(f, ace)).join('; ');
+/** A list of effects in one line. */
+export const describeList = (fx: Fx[], ace: string): string => fx.map((f) => describeFx(f, ace)).join('; ');
+const list = describeList;
 
 const needText = (n: Need): string => (n.t === 'salvage' ? `Needs ${n.n} Salvage` : n.t === 'wrecked' ? 'No mech is Wrecked' : n.t === 'cards' ? `Needs ${n.n} cards in the deck` : n.t === 'hurt' ? 'Nobody is hurt' : 'Every card is already tuned up');
 

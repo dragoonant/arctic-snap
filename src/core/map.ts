@@ -82,7 +82,7 @@ export function linkRows(n: number, m: number, rand: Rng): number[][] {
 }
 
 const MIDDLE: [RestKind | 'fight' | 'elite', number][] = [
-  ['fight', 30],
+  ['fight', 27],
   ['event', 17],
   ['salvage', 10],
   ['tuneup', 9],
@@ -120,7 +120,7 @@ function routes(links: number[][][], sizes: number[]): [number, number][][] {
 /** What the rules ask of every route through a band; returns what is wrong, or null. */
 export function planProblem(plan: Plan, links: number[][][], rows: number): string | null {
   const sizes = plan.map((r) => r.length);
-  const maxFights = rows >= 5 ? 4 : 3;
+  const maxFights = 3;
   for (const path of routes(links, sizes)) {
     const kinds = path.map(([r, c]) => plan[r][c]);
     const ordinary = kinds.filter((k) => k === 'fight').length;
@@ -140,7 +140,7 @@ function makePlan(rows: number, links: number[][][], sizes: number[], rand: Rng)
   for (let tries = 0; tries < 800; tries++) {
     const plan: Plan = sizes.map((n, r) => {
       if (r === 0) return Array(n).fill('fight');
-      if (r === rows - 1) return Array.from({ length: n }, () => (rand() < 0.65 ? 'holdfast' : 'trader'));
+      if (r === rows - 1) return Array.from({ length: n }, () => (rand() < 0.6 ? 'holdfast' : 'trader'));
       return Array.from({ length: n }, () => weighted(MIDDLE, rand));
     });
     // Rows should not be one repeated kind, and a band should have its elite and its story.

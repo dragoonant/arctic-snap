@@ -2,6 +2,7 @@ import { Screen, nav } from '../app';
 import { button, h } from '../dom';
 import { playVoice } from '../audio';
 import { settings } from '../settings';
+import { gameTitle } from '../gametitle';
 import '../intro.css';
 
 const panels = import.meta.glob<string>('../../assets/intro/*.jpg', { eager: true, import: 'default' });
@@ -51,7 +52,7 @@ export function introScreen(then: 'pilots' | 'title'): Screen {
     'div',
     { class: 'i-card', hidden: '' },
     h('div', { class: 'i-kicker', text: then === 'pilots' ? 'Relief is overdue' : 'The story so far' }),
-    h('h1', { class: 'st st-big', text: 'The Long Watch' }),
+    h('h1', { class: 'st st-big', text: gameTitle() }),
     button(then === 'pilots' ? 'Choose your pilot' : 'Back to the roster', leave, { aria: then === 'pilots' ? 'Choose your pilot' : 'Back to the roster' }),
   );
   const el = h('div', { class: 'screen intro' }, stage, h('div', { class: 'i-shade' }), caption, pips, hint, skip, card);

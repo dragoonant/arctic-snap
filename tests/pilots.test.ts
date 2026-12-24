@@ -6,8 +6,9 @@ import { Run } from '../src/core/run';
 import { CradleParts, buildCradle, emptySave, recordVictory } from '../src/core/watch';
 import { Action, CardDef, OrdnanceCard, PilotDef, Unit, UnitDef } from '../src/core/types';
 import {
-  BRAM, CLIMB, FALK, IONE, KESTREL, MAKO, MODS, ORDNANCE_POOL, PILOTS, PILOT_DEFS, RECRUITS, SENTINEL, TWINS, WATCH_ZERO,
+  BRAM, BANDS, FALK, IONE, KESTREL, MAKO, MODS, ORDNANCE_POOL, PILOTS, PILOT_DEFS, RECRUITS, SENTINEL, TWINS, WATCH_ZERO,
 } from '../src/data/content';
+import { EVENTS } from '../src/data/events';
 
 const base = (over: Partial<UnitDef> = {}): UnitDef => ({ id: 'u', name: 'U', hull: 10, power: 3, cycle: 3, heatCap: 9, heatPerAttack: 0, color: 0, ...over });
 const pd = (id: string): PilotDef => PILOT_DEFS.find((p) => p.id === id)!;
@@ -413,7 +414,7 @@ describe('the other pilot skills', () => {
 
 describe('the Watch and pilots', () => {
   const parts: CradleParts = { zero: WATCH_ZERO, sentinel: SENTINEL, forms: Object.fromEntries(PILOTS.map((p) => [p.ace.id, p.form])) };
-  const run = () => new Run({ ace: KESTREL, deck: PILOTS[4].deck, stops: CLIMB, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: PILOTS[4].pool, mods: MODS }, 1);
+  const run = () => new Run({ ace: KESTREL, deck: PILOTS[4].deck, bands: BANDS, events: EVENTS, recruits: RECRUITS, ordnance: ORDNANCE_POOL, housePool: PILOTS[4].pool, mods: MODS }, 1);
 
   it('the saved boss and escorts keep their pilot bonus and skill, through JSON', () => {
     const { save } = recordVictory(emptySave(), run(), WATCH_ZERO);

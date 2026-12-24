@@ -1,6 +1,6 @@
-# The Long Watch - agent orientation
+# Watch Zero (working name: The Long Watch) - agent orientation
 
-An original roguelike deck-builder by **evilgouki** (never the owner's real name, email or home path). Mecha pilots climb a ruined orbital elevator; the pilot who wins holds the Watch and is the next climb's final boss. TypeScript, Phaser 3, Vite, Vitest.
+The game's shown title counts the climbs won: "Watch Zero", then "Watch One", "Watch Two" (`src/ui/gametitle.ts`; owner, 2026-12-24). Files, save keys and the KB entry keep the working name. An original roguelike deck-builder by **evilgouki** (never the owner's real name, email or home path). Mecha pilots climb a ruined orbital elevator; the pilot who wins holds the Watch and is the next climb's final boss. TypeScript, Phaser 3, Vite, Vitest.
 
 Knowledge bases: `docs/knowledge-base/` is the **tabletop-kb** submodule (`git submodule update --init`); read its `rules.md` first, then `card-games.md` and `gotchas.md` for the area you touch. The sibling **3d-game-generation** KB (private repo `dragoonant/3d-game-generation`) supplies the original-game recipe, the engine contract and the templates these files were made from.
 

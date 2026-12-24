@@ -23,6 +23,10 @@ export interface Shot {
   enemy: boolean;
   /** A Sweep also swings a wide arc across both lanes. */
   sweep?: boolean;
+  /** `from` is already the muzzle itself (from the weapon arm of a layered figure), not the middle of the machine. */
+  exact?: boolean;
+  /** Missiles: when each rocket should land, in ms after the call (base speed), one per target, so each lands with its own damage. */
+  landAt?: number[];
 }
 
 export interface HitOpts {
@@ -334,7 +338,11 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     });
   };
 
-  const sparksAt = (at: Pt, u: number, n = 8, color: number | number[] = 0xffd27a): void => burst(at, 'dot', color, n, 220 * (u / 120), 320, 0.7 * (u / 120));
+  const sparksAt = (at: Pt, u: number, n = 8, color: number | number[] = 0xffd27a): void => {
+    burst(at, 'dot', color, n, 280 * (u / 120), 420, 1.05 * (u / 120));
+    // A few long streaks make a spark read at a glance, not only as dots.
+    if (n >= 6) burst(at, 'streak', color, Math.ceil(n / 3), 330 * (u / 120), 260, 0.45 * (u / 120), { rotate: true, gravity: 200 });
+  };
 
   const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => ({ x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
   const quadTan = (a: Pt, c: Pt, b: Pt, t: number): number => Math.atan2(2 * (1 - t) * (c.y - a.y) + 2 * t * (b.y - c.y), 2 * (1 - t) * (c.x - a.x) + 2 * t * (b.x - c.x));
@@ -354,7 +362,7 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     const { weapon, from, targets, dir, u, feet } = s;
     const main = targets[0];
     const k = u / 120;
-    const mz = { x: from.x + dir * u * 0.28, y: from.y };
+    const mz = s.exact ? from : { x: from.x + dir * u * 0.28, y: from.y };
     const ang = Math.atan2(main.y - mz.y, main.x - mz.x);
     const tint = s.enemy ? 0xff9a7a : 0xffe08a;
     const dist = Math.hypot(main.x - mz.x, main.y - mz.y);
@@ -446,18 +454,23 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
       }
       case 'missile': {
         playSfx('shot-missile');
-        const n = Math.max(3, targets.length);
+        const aimsN = targets.length;
+        const n = Math.max(3, aimsN);
+        const timed = !!s.landAt;
         let lastEnd = 0;
         for (let i = 0; i < n; i++) {
-          const delay = i * 45;
-          const to = targets[i % targets.length];
+          const to = targets[i % aimsN];
+          // Timed: rocket i lands exactly when its damage is shown; extras land a little before the first.
+          const land = timed ? (i < aimsN ? s.landAt![i] : rnd(90, Math.max(140, s.landAt![0] + 120))) : i * 45 + 200;
+          const flight = timed ? Math.max(90, Math.min(210, land)) : 200;
+          const delay = timed ? Math.max(0, land - flight) : i * 45;
           const end = { x: to.x + rnd(-0.12, 0.12) * u, y: to.y + rnd(-0.1, 0.1) * u };
           const ctl = { x: (mz.x + end.x) / 2 + rnd(-0.3, 0.3) * u, y: Math.min(mz.y, end.y) - u * rnd(0.9, 1.5) };
-          const flight = 200;
           lastEnd = Math.max(lastEnd, delay + flight);
           wait(delay, () => {
             if (!room(4)) return;
             puff(mz, u * 0.28, { rise: u * 0.15, life: 420, alpha: 0.55 });
+            flare(mz, u * 0.5, 0xffb060, 120, 'glow');
             const body = scene.add.image(mz.x, mz.y, 'streak').setOrigin(0.8, 0.5).setTint(0xf3efe3).setScale(u * 0.0045, 1.2);
             const fire = scene.add.image(mz.x, mz.y, 'glow').setTint(0xff9a3a).setBlendMode(ADD).setScale(u * 0.0045).setAlpha(0.9);
             const proxy = { t: 0 };
@@ -479,14 +492,15 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
               onComplete: () => {
                 body.destroy();
                 fire.destroy();
-                pop(variant('boom'), end, u * 0.55, { grow: 90, fade: 220 });
-                sparksAt(end, u, 4);
+                pop(variant('boom'), end, u * 0.6, { grow: 90, fade: 240 });
+                flare(end, u * 0.9, 0xffc070, 200, 'glow');
+                sparksAt(end, u, 5);
                 if (i === 0 || i === n - 1) playSfx('explosion-small', 0.6);
               },
             });
           });
         }
-        return landing(lastEnd);
+        return landing(timed ? 60 : lastEnd);
       }
       case 'rail': {
         playSfx('shot-rail');
@@ -697,25 +711,33 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
       const c = { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.55 };
       if (!room(3)) return;
       const g = scene.add.image(c.x, c.y, 'glow').setTint(color).setBlendMode(ADD).setAlpha(0);
-      const full = (rect.height * 1.3) / 64;
+      const full = (rect.height * 1.9) / 64;
       g.setScale(full * 2.6);
-      scene.tweens.add({ targets: g, scale: full, alpha: 0.95, duration: S(120), ease: 'Back.easeOut' });
-      fadeOut(g, { alpha: 0, scale: full * 1.15 }, 380, 'Quad.easeIn', 160);
-      ring(c, rect.height * 1.3, color, 360, { from: 1.6, alpha: 0.9 });
-      burst({ x: c.x, y: rect.top + rect.height * 0.9 }, 'dot', color, 8, 110 * (rect.height / 120), 520, 0.7 * (rect.height / 120), { angle: [240, 300], gravity: -60 });
+      scene.tweens.add({ targets: g, scale: full, alpha: 1, duration: S(140), ease: 'Back.easeOut' });
+      fadeOut(g, { alpha: 0, scale: full * 1.2 }, 520, 'Quad.easeIn', 200);
+      const g2 = scene.add.image(c.x, c.y, 'glow').setTint(0xffffff).setBlendMode(ADD).setAlpha(0.7).setScale(full * 0.9);
+      fadeOut(g2, { alpha: 0, scale: full * 0.5 }, 360, 'Quad.easeOut', 60);
+      ring(c, rect.height * 1.8, color, 520, { from: 1.2, alpha: 1 });
+      ring(c, rect.height * 1.2, 0xffffff, 420, { from: 1.6, alpha: 0.8, delay: 90 });
+      burst({ x: c.x, y: rect.top + rect.height * 0.95 }, 'dot', [color, 0xffd27a, 0xffffff], 18, 170 * (rect.height / 120), 760, 1.1 * (rect.height / 120), { angle: [235, 305], gravity: -80 });
     },
     crackle(rect) {
       let n = 0;
-      animated(320, (g) => {
+      const mid = { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.5 };
+      flare(mid, rect.height * 1.1, 0xff6a50, 420, 'glow');
+      animated(520, (g) => {
         n++;
         if (n % 2 === 0) return;
-        for (let i = 0; i < 9; i++) {
-          const a = { x: rect.left + rect.width * rnd(0.2, 0.8), y: rect.top + rect.height * rnd(0.15, 0.95) };
-          const b = { x: a.x + rnd(-0.22, 0.22) * rect.width, y: a.y + rnd(-0.08, 0.08) * rect.height };
-          g.lineStyle(Math.max(2, rect.height * 0.026), i % 2 ? 0xffffff : 0xff8a70, 0.95);
-          jag(g, a, b, rect.height * 0.03, 3);
+        for (let i = 0; i < 14; i++) {
+          const a = { x: rect.left + rect.width * rnd(0.15, 0.85), y: rect.top + rect.height * rnd(0.1, 0.95) };
+          const b = { x: a.x + rnd(-0.3, 0.3) * rect.width, y: a.y + rnd(-0.14, 0.14) * rect.height };
+          g.lineStyle(Math.max(3, rect.height * 0.05), 0xff5a3c, 0.5);
+          jag(g, a, b, rect.height * 0.05, 4);
+          g.lineStyle(Math.max(2, rect.height * 0.028), i % 2 ? 0xffffff : 0xffb0a0, 1);
+          jag(g, a, b, rect.height * 0.04, 4);
         }
       }, { blend: true });
+      sparksAt(mid, rect.height, 10, [0xff907b, 0xffffff]);
     },
     reticle(rect) {
       const c = { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.5 };
@@ -740,14 +762,21 @@ export async function createFx(host: HTMLElement): Promise<Fx> {
     hymn(box) {
       if (!room(4)) return;
       // A soft band of light, with a brighter core, travels from the outer edge toward the centre line.
-      for (const [w, a] of [[0.34, 0.45], [0.16, 0.6]] as const) {
-        const band = scene.add.image(box.left - box.width * 0.1, box.top + box.height / 2, 'glow').setTint(0x7fe0d2).setBlendMode(ADD).setAlpha(a);
-        band.setScale((box.width * w) / 64, (box.height * 1.25) / 64);
-        scene.tweens.add({ targets: band, x: box.right + box.width * 0.1, duration: S(700), ease: 'Sine.easeInOut', onComplete: () => band.destroy() });
+      for (const [w, a, col] of [[0.5, 0.85, 0x4fd0c0], [0.26, 1, 0x9ff5e8], [0.1, 1, 0xffffff]] as const) {
+        const band = scene.add.image(box.left - box.width * 0.1, box.top + box.height / 2, 'glow').setTint(col).setBlendMode(ADD).setAlpha(a);
+        band.setScale((box.width * w) / 64, (box.height * 1.35) / 64);
+        scene.tweens.add({ targets: band, x: box.right + box.width * 0.1, duration: S(900), ease: 'Sine.easeInOut', onComplete: () => band.destroy() });
       }
       const c = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-      ring(c, box.width * 0.9, 0x7fe0d2, 800, { from: 0.1, alpha: 0.5 });
-      for (let i = 0; i < 4; i++) burst({ x: lerp(box.left, box.right, (i + 0.5) / 4), y: box.top + box.height * 0.8 }, 'dot', [0x7fe0d2, 0xdffcf6], 5, 70, 900, 0.8, { angle: [250, 290], gravity: -50 });
+      ring(c, box.width * 1.1, 0x7fe0d2, 900, { from: 0.1, alpha: 0.85 });
+      ring(c, box.width * 0.7, 0xdffcf6, 700, { from: 0.1, alpha: 0.7, delay: 150 });
+      for (let i = 0; i < 7; i++) {
+        const x = lerp(box.left, box.right, (i + 0.5) / 7);
+        wait(i * 90, () => {
+          flare({ x, y: box.top + box.height * 0.55 }, 70, 0xbffcf2, 340);
+          burst({ x, y: box.top + box.height * 0.8 }, 'dot', [0x7fe0d2, 0xdffcf6, 0xffffff], 8, 110, 1000, 1.1, { angle: [250, 290], gravity: -70 });
+        });
+      }
     },
     ventSweep(box, dir) {
       if (!room(4)) return;

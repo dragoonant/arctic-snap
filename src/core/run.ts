@@ -77,7 +77,7 @@ export type Visit =
   | { type: 'tuneup' }
   | { type: 'trader'; stock: ShopCard[]; bought: string[] }
   | { type: 'rescue'; card: UnitCard | null; fighting: boolean; cache: number }
-  | { type: 'event'; eventId: string; result: string | null; pending: Pending[] }
+  | { type: 'event'; eventId: string; /** The choice taken, once one has been. */ choice: number | null; /** What the choice did, once taken. */ outcome: Fx[]; result: string | null; pending: Pending[] }
   /** The pick after an elite fight. */
   | { type: 'reward'; offers: CardDef[] };
 
@@ -303,7 +303,7 @@ export class Run {
       case 'trader':
         return { type: 'trader', stock: this.makeStock(), bought: [] };
       case 'event':
-        return { type: 'event', eventId: stop.eventId, result: null, pending: [] };
+        return { type: 'event', eventId: stop.eventId, choice: null, outcome: [], result: null, pending: [] };
       case 'rescue': {
         const owned = this.ownedUnits();
         const pool = this.content.recruits.filter((c) => !owned.has(c.unit.id));
@@ -707,7 +707,8 @@ export class Run {
   // ---- story events ----
 
   eventDef(): EventDef | undefined {
-    return this.visit?.type === 'event' ? this.content.events.find((e) => e.id === this.visit!.eventId) : undefined;
+    const v = this.visit;
+    return v?.type === 'event' ? this.content.events.find((e) => e.id === v.eventId) : undefined;
   }
 
   private needMet(n: Need): boolean {
@@ -748,7 +749,9 @@ export class Run {
       text = win ? g.winText : g.loseText;
     }
     for (const f of fx) this.applyFx(f, v);
+    v.choice = index;
     v.result = text;
+    v.outcome = fx;
     return text;
   }
 

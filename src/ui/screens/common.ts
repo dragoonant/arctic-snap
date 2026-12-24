@@ -10,20 +10,25 @@ export function problemLine(): HTMLElement | null {
 import { Run } from '../../core/run';
 import { place } from '../bands';
 
-/** The stops of the current band as a chalk line of numbered nodes. */
+const TRACK_LABEL: Record<string, string> = { fight: 'Fight', gate: 'Gate', holdfast: 'Holdfast', salvage: 'Wreck', workshop: 'Workshop', trader: 'Trader', tuneup: 'Tune-up', rescue: 'Rescue', event: 'Event' };
+
+/** The rows of the current band as a chalk line of numbered nodes: what was played, where the squad is, what is left. */
 export function bandTrack(run: Run): HTMLElement {
   const at = place(run);
-  const first = run.stops.findIndex((s) => s.band === run.stops[Math.min(run.index, run.stops.length - 1)].band);
-  const inBand = run.stops.filter((s) => s.band === run.stops[Math.min(run.index, run.stops.length - 1)].band);
+  const here = run.stops[Math.min(run.index, run.stops.length - 1)];
+  const played = new Map<number, Run['stops'][number]>();
+  for (const i of run.trail) if (run.stops[i]?.band === here.band) played.set(run.stops[i].row, run.stops[i]);
   return h(
     'ol',
-    { class: 'track', 'aria-label': `Stops in ${at.band}: stop ${at.stop} of ${at.stops}` },
-    inBand.map((s, n) => {
-      const i = first + n;
-      const cls = i < run.index ? 'done' : i === run.index ? 'here' : 'next';
-      const boss = s.kind === 'fight' && s.boss;
-      const label = s.kind === 'fight' ? (s.cradle ? 'Cradle' : boss ? 'Boss' : 'Fight') : 'Stop';
-      return h('li', { class: `${cls}${boss ? ' boss' : ''}` }, h('i', { class: 'node' }, String(n + 1)), h('span', { text: label }));
+    { class: 'track', 'aria-label': `Rows of ${at.band}: row ${at.stop} of ${at.stops}` },
+    Array.from({ length: at.stops }, (_, n) => {
+      const row = n + 1;
+      const stop = played.get(row);
+      const isHere = row === here.row;
+      const cls = isHere ? 'here' : row < here.row ? 'done' : 'next';
+      const boss = row === at.stops;
+      const label = boss ? (here.band === 'The Cradle' ? 'Cradle' : 'Boss') : stop ? (stop.kind === 'fight' && stop.elite ? 'Elite' : TRACK_LABEL[stop.kind]) : 'Choose';
+      return h('li', { class: `${cls}${boss ? ' boss' : ''}` }, h('i', { class: 'node' }, String(row)), h('span', { text: label }));
     }),
   );
 }

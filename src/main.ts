@@ -6,7 +6,9 @@ import '@fontsource/barlow/800.css';
 import './ui/wall.css';
 import './ui/ui.css';
 import './ui/board.css';
+import './ui/map.css';
 import './ui/rig/rig.css';
+import './ui/scene.css';
 import { applySettings } from './ui/settings';
 import { initAudio, playMusic, playSfx, stopMusic } from './ui/audio';
 import { closeTop } from './ui/layers';
@@ -21,6 +23,7 @@ import { endScreen } from './ui/screens/end';
 import { howtoScreen } from './ui/screens/howto';
 import { introScreen } from './ui/screens/intro';
 import { framesScreen } from './ui/screens/frames';
+import { fightUnitIds, preloadKits } from './ui/rig/figures';
 
 // KB rule 24 fallback for browsers that ignore the CSS: no text selection or context menu outside form fields.
 const typing = (target: EventTarget | null): boolean =>
@@ -55,7 +58,7 @@ document.addEventListener('click', (event) => {
   const el = event.target instanceof Element ? event.target.closest('button, [role="button"]') : null;
   if (el && !(el as HTMLButtonElement).disabled) playSfx(el.matches('.hold, .confirm, [data-confirm]') ? 'ui-confirm' : 'ui-click', 0.6);
 });
-const stop = (): Parameters<typeof stopMusic>[0] => (state.run && state.run.status === 'active' ? (state.run.current() as Parameters<typeof stopMusic>[0]) : null);
+const stop = (): Parameters<typeof stopMusic>[0] => (state.run && state.run.status === 'active' ? (state.run.current() ?? state.run.here()) as Parameters<typeof stopMusic>[0] : null);
 
 nav.title = () => (playMusic('title'), void show(titleScreen()));
 nav.pilots = () => (playMusic('title'), void show(pilotScreen()));
@@ -67,7 +70,12 @@ nav.map = () => {
   else playMusic(stopMusic({ band: stop()?.band }));
   void show(over ? endScreen() : mapScreen());
 };
-nav.fight = (resumed) => (playMusic(stopMusic(stop())), void show(fightScreen(resumed)));
+// The layers of the fight's figures are fetched first, so every figure is whole the moment the shutter lifts (it never waits more than 1.2 s).
+nav.fight = (resumed) => {
+  playMusic(stopMusic(stop()));
+  const run = state.run;
+  void (run ? preloadKits(fightUnitIds(run, stop()), 1200) : Promise.resolve()).then(() => show(fightScreen(resumed)));
+};
 nav.end = () => (endMusic(), void show(endScreen()));
 nav.howto = () => void show(howtoScreen());
 nav.intro = (then) => (playMusic('intro', false), void show(introScreen(then)));

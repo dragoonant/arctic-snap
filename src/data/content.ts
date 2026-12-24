@@ -339,7 +339,7 @@ const VIGIL_SKIRMISH: Encounter = {
 
 export const CLOUD_BAND: BandSpec = {
   name: 'The Cloud Layer',
-  rows: 4,
+  rows: 5,
   fights: [PILGRIM_STAIR, HALL_OF_SAINTS, BELL_TOWER],
   elites: [CENSER_PROCESSION, PENITENTS],
   boss: RELIQUARY_FIGHT,
@@ -419,7 +419,7 @@ const DOCK_SKIRMISH: Encounter = {
 
 export const DOCKS_BAND: BandSpec = {
   name: 'The Dead Docks',
-  rows: 4,
+  rows: 5,
   fights: [CARGO_RING, LONG_GANTRY, SHIP_YARD],
   elites: [BOARDING_PARTY, LOCKDOWN],
   boss: CAPTAINS_TABLE,
