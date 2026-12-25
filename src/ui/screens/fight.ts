@@ -531,7 +531,12 @@ export function fightScreen(resumed: boolean): Screen {
     const plate = plates.get(uid);
     plate?.classList.add('sk-armed');
     const say = plate?.querySelector('.sk-text');
-    if (say) say.textContent = sk.target === 'slot' ? 'Pick a spot' : 'Pick a target';
+    if (say) say.textContent = sk.target === 'none' ? 'Tap to use' : sk.target === 'slot' ? 'Pick a spot' : 'Pick a target';
+    if (sk.target === 'none') {
+      hint.textContent = `${sk.name}: ${sk.text} Tap ${u.def.name} again to use it. Escape or tap away to cancel.`;
+      hint.classList.add('on');
+      return;
+    }
     const actions = battle.legalActions().filter((a): a is Extract<Action, { type: 'skill' }> => a.type === 'skill' && a.uid === uid);
     for (const a of actions) {
       const t = a.target ?? {};
@@ -627,8 +632,14 @@ export function fightScreen(resumed: boolean): Screen {
     const u = battle.findUnit(uid);
     const sk = u?.def.skill;
     if (!u || !sk) return;
+    // A skill with no target asks first (owner, 2026-12-25): the first tap arms it, a second tap on the mech uses it.
+    if (sk.target === 'none') {
+      if (armedSkill === uid) return void perform({ type: 'skill', uid });
+      const why = battle.whyNot({ type: 'skill', uid });
+      if (why) return toast(why);
+      return armSkill(uid);
+    }
     if (armedSkill === uid) return armSkill(null);
-    if (sk.target === 'none') return void perform({ type: 'skill', uid });
     const probe = battle.legalActions().some((a) => a.type === 'skill' && a.uid === uid);
     if (!probe) {
       // Cooling, jammed or nothing to aim at: say why, the engine knows.
@@ -713,6 +724,8 @@ export function fightScreen(resumed: boolean): Screen {
   function tapUnit(uid: number, source: HTMLElement): void {
     const u = battle.findUnit(uid);
     if (!u) return;
+    // A skill with no target: a second tap on its mech uses it; a tap on any other unit puts it away.
+    if (armedSkill !== null && battle.findUnit(armedSkill)?.def.skill?.target === 'none') return armedSkill === uid ? tapSkill(uid) : armSkill(null);
     // Tapping the mech whose skill is armed again puts it away, unless it may aim the skill at itself.
     if (armedSkill === uid && !battle.legalActions().some((a) => a.type === 'skill' && a.uid === uid && (a.target as { uid?: number } | undefined)?.uid === uid)) return armSkill(null);
     if (armedSkill !== null) {

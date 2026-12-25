@@ -141,8 +141,11 @@ const sceneInfo = (page) =>
 async function tapToMove(page) {
   // A tap on a mech whose skill is ready uses the skill (D42), so pick one that is cooling; use a skill first if all are ready.
   if (!(await page.locator('.unit.ally:not(.sk-ready)').count())) {
-    await page.locator('.unit.ally.sk-ready').first().click();
-    if (await page.locator('.unit.sk-armed').count()) await page.keyboard.press('Escape');
+    const ready = page.locator('.unit.ally.sk-ready').first();
+    await ready.click();
+    // A skill with no target asks for a second tap; one that aims is put away again.
+    if (/again to use it/.test(await page.locator('.hint').innerText())) await ready.click();
+    else if (await page.locator('.unit.sk-armed').count()) await page.keyboard.press('Escape');
     await idle(page);
     await page.waitForTimeout(400);
   }
@@ -886,10 +889,18 @@ async function main() {
       check(box && box.width >= 44 && box.height >= 44, `the mech to tap is at least 44 px (${box && Math.round(box.width)}x${box && Math.round(box.height)})`);
       await shot(sk.page, 'm6-02-fight-skill-ready');
       await ace.click();
+      await sk.page.waitForTimeout(250);
+      check((await sk.page.locator('.unit.ally.is-ace.sk-armed.sk-ready').count()) === 1 && /tap to use/i.test(await sk.page.locator('.unit.ally.is-ace .sk-text').innerText()) && /again to use it/.test(await sk.page.locator('.hint').innerText()), 'the first tap on a mech whose skill needs no target only asks: "Tap to use"');
+      await sk.page.keyboard.press('Escape');
+      await sk.page.waitForTimeout(200);
+      check((await sk.page.locator('.unit.ally.is-ace.sk-ready:not(.sk-armed)').count()) === 1, 'Escape puts the skill away unused');
+      await ace.click();
+      await sk.page.waitForTimeout(200);
+      await ace.click();
       await idle(sk.page);
       await sk.page.waitForTimeout(400);
       const cool = sk.page.locator('.unit.ally.is-ace');
-      check(!(await cool.evaluate((e) => e.classList.contains('sk-ready'))) && /^\d+$/.test((await cool.getAttribute('data-skill')) ?? '') && /\d/.test(await cool.locator('.t-sk').innerText()), `tapping Mako's mech uses the skill and shows the turns left (${(await cool.getAttribute('data-skill'))})`);
+      check(!(await cool.evaluate((e) => e.classList.contains('sk-ready'))) && /^\d+$/.test((await cool.getAttribute('data-skill')) ?? '') && /\d/.test(await cool.locator('.t-sk').innerText()), `a second tap on Mako's mech uses the skill and shows the turns left (${(await cool.getAttribute('data-skill'))})`);
       const rigAt = await waitForHouseCard(sk.page, 'rig');
       check(rigAt >= 0, 'a Rig card reaches the hand');
       if (rigAt >= 0) {
